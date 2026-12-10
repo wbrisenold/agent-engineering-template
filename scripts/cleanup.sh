@@ -52,6 +52,23 @@ case "${1:-}" in
       "$root"/*) ;;
       *) printf 'refusing: %s is outside the repository\n' "$resolved" >&2; exit 1 ;;
     esac
+    relative=${resolved#"$root"/}
+    allowed=0
+    for a in "${artifacts[@]}"; do
+      case "$relative" in
+        "$a"|"$a"/*) allowed=1 ;;
+      esac
+    done
+    case "$relative" in
+      .env|.env.*|config/project.env|*.lock|*lock.json|AGENTS.md|GLOSSARY.md|README.md|LICENSE|.agents|.agents/*|docs|docs/*|scripts|scripts/*|bin|bin/*|src|src/*|tests|tests/*)
+        printf 'refusing: %s is protected\n' "$relative" >&2
+        exit 1
+        ;;
+    esac
+    if [ "$allowed" -ne 1 ]; then
+      printf 'refusing: %s is not a build artefact (%s)\n' "$relative" "${artifacts[*]}" >&2
+      exit 1
+    fi
     if git check-ignore -q "$resolved" && [ -e "$resolved" ]; then
       printf 'removing %s\n' "$resolved"
       rm -rf -- "$resolved"

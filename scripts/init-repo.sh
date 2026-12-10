@@ -36,15 +36,19 @@ if [ "$repo" != "wbrisenold/agent-engineering-template" ]; then
   python3 - "$repo" <<'PY'
 import pathlib, sys
 repo = sys.argv[1]
-for name in ("docs/agents/issue-tracker.md", "README.md"):
+title = " ".join(word.capitalize() for word in repo.split("/")[1].split("-"))
+for name in ("README.md", "AGENTS.md", "CONTRIBUTING.md",
+             "docs/agents/issue-tracker.md", "docs/getting-started.md"):
     path = pathlib.Path(name)
     if not path.exists():
         continue
     text = path.read_text()
     updated = text.replace("wbrisenold/agent-engineering-template", repo)
+    if name == "README.md":
+        updated = updated.replace("# Agent Engineering Template", f"# {title}", 1)
     if updated != text:
         path.write_text(updated)
-        print(f"  tracker points at {repo} in {name}")
+        print(f"  identity updated in {name}")
 PY
 fi
 

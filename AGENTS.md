@@ -49,13 +49,15 @@ Interpret it as: build the current session's changes incrementally, then
 launch the application that contains them. Never open an older installed
 build. Stop only the stale instance. If launching is impossible, give the
 exact verified command and say you did not run it. Procedure:
-`docs/engineering/build-strategy.md` §Launch and the `launch-app` skill.
+`docs/engineering/build-strategy.md` §Launch and the `launch-latest-app` skill.
 
 ## Agent skills
 
-Skills are installed at `.agents/skills/` from `mattpocock/skills`, pinned in
-`skills-lock.json`. Every harness loads the same Markdown; if one lacks slash
-commands, open the skill's `SKILL.md` and follow it directly.
+Skills are installed once, at `.agents/skills/`, from `mattpocock/skills` and
+pinned in `skills-lock.json`. A harness reads a skill by opening its
+`SKILL.md` and following it; no slash commands are installed. Do not run the
+installer with a per-harness flag that copies the skills into a second
+directory. See `docs/automation/agent-compatibility.md`.
 
 ### Issue tracker
 
@@ -96,6 +98,6 @@ Standards: `docs/engineering/coding-standards.md` and
 
 - Update skills deliberately: `scripts/skills.sh update`, then commit the lock.
 - Never edit installed `SKILL.md` files; put local policy in this file or in
-  `.agents/skills-local/`.
+  `.agents/custom-skills/`.
 - Template status and outstanding requirements:
   `docs/engineering/validation.md`.

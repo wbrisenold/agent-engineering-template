@@ -20,6 +20,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$agent_cmd" ] || { printf 'usage: ralph.sh --agent "<command reading stdin>" [--iterations N] [--max-minutes M] [--ticket N]\n' >&2; exit 2; }
+case "$iterations" in ''|*[!0-9]*) printf 'refusing: --iterations must be a whole number\n' >&2; exit 2 ;; esac
+case "$max_minutes" in ''|*[!0-9]*) printf 'refusing: --max-minutes must be a whole number\n' >&2; exit 2 ;; esac
+[ "$iterations" -gt 0 ] || { printf 'done after 0 iterations\n'; exit 0; }
 
 free_kb=$(df -Pk . | awk 'NR==2 {print $4}')
 [ "$free_kb" -gt 2097152 ] || { printf 'refusing: less than 2 GB free\n' >&2; exit 1; }
@@ -35,15 +38,26 @@ for i in $(seq 1 "$iterations"); do
   if [ $((now - start)) -gt $((max_minutes * 60)) ]; then
     printf 'stopping: time budget reached\n'; break
   fi
+  if [ -z "$ticket" ]; then
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+      ticket=$(gh issue list --label ready-for-agent --state open --limit 20 \
+        --json number,title,blockedBy \
+        --jq '[.[] | select((.blockedBy.nodes // []) | map(select(.state == "OPEN")) | length == 0)] | first | .number' 2>/dev/null || true)
+    fi
+    if [ -z "$ticket" ] || [ "$ticket" = "null" ]; then
+      printf 'no startable ready-for-agent issue; stopping\n'
+      break
+    fi
+  fi
   {
     printf 'Read AGENTS.md and docs/engineering/workflow.md.\n'
-    printf 'Pick exactly one actionable GitHub issue labelled ready-for-agent'
-    [ -n "$ticket" ] && printf ' (prefer #%s)' "$ticket"
-    printf ' whose blockers are closed.\n'
+    printf 'Implement GitHub issue #%s (labelled ready-for-agent; its blockers are closed).\n' "$ticket"
     printf 'Implement the smallest complete solution. Run ./bin/tpl check.\n'
     printf 'Commit the verified change. Do not push, merge, rebase or reset.\n'
+    printf 'Close issue #%s only after the check passes, with a comment naming the commit.\n' "$ticket"
     printf 'Append one line to %s: iteration, issue, commit, result.\n' "$progress"
   } > "$prompt"
+  ticket=""
   printf '== iteration %s\n' "$i"
   if ! bash -c "$agent_cmd" < "$prompt"; then
     fails=$((fails + 1))

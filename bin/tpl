@@ -23,11 +23,23 @@ run() {
 }
 
 usage() {
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
   cat <<'TXT'
-Commands:
-  bootstrap build build-clean build-release run open test lint format
-  typecheck check clean status doctor help
+The one command interface. Project commands come from config/project.env.
+
+  bootstrap      install or verify project prerequisites
+  build          warm build
+  build-clean    clean build, only when asked
+  build-release  release build
+  run            launch the application
+  open           warm build, then launch
+  test           run tests
+  lint           run linters
+  format         format sources
+  typecheck      static type checks
+  check          full quality gate
+  clean          remove build artefacts only
+  status         repository and environment status
+  doctor         environment audit
 TXT
 }
 

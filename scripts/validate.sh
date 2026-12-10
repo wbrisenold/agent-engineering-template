@@ -3,6 +3,8 @@
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root" || exit 1
+tmpdir=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmpdir"' EXIT
 pass=0
 fail=0
 ok() { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
@@ -36,7 +38,7 @@ fi
 if python3 scripts/check-links.py >/tmp/tpl-links.log 2>&1; then
   ok "C04 relative links"
 else
-  printf '     %s\n' "$(head -5 /tmp/tpl-links.log)"
+  printf '     %s\n' "$(head -5 "$tmpdir/links.log")"
   bad "C04 relative links"
 fi
 
@@ -50,7 +52,7 @@ fi
 # C06 no secrets in the tree
 if grep -rInE '(ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{24,})' \
   --exclude-dir=.git --exclude-dir=.agents . >/tmp/tpl-secrets.log 2>&1 && [ -s /tmp/tpl-secrets.log ]; then
-  printf '     %s\n' "$(head -3 /tmp/tpl-secrets.log)"
+  printf '     %s\n' "$(head -3 "$tmpdir/secrets.log")"
   bad "C06 no secrets"
 else
   ok "C06 no secrets"
@@ -136,6 +138,36 @@ if ! grep -qE 'git[[:space:]]+push|gh[[:space:]]+pr[[:space:]]+merge|git[[:space
   ok "C16 Ralph safety"
 else
   bad "C16 Ralph safety"
+fi
+
+# C17 native build smoke test
+if tests/smoke-build.sh >"$tmpdir/smoke.log" 2>&1; then
+  ok "C17 native build smoke"
+else
+  printf '     %s\n' "$(head -10 "$tmpdir/smoke.log")"
+  bad "C17 native build smoke"
+fi
+
+# C18 cleanup refuses protected paths and removes ignored artefacts
+if (
+  set -e
+  sandbox="$tmpdir/cleanup"
+  mkdir -p "$sandbox/scripts" "$sandbox/build"
+  cp scripts/cleanup.sh "$sandbox/scripts/cleanup.sh"
+  cd "$sandbox" || exit 1
+  git init -q
+  printf 'build/\n' > .gitignore
+  printf 'secret\n' > .env
+  touch build/out
+  if ./scripts/cleanup.sh --apply .env >/dev/null 2>&1; then exit 1; fi
+  [ -f .env ] || exit 1
+  ./scripts/cleanup.sh --apply build >/dev/null
+  [ ! -e build ] || exit 1
+) >"$tmpdir/cleanup.log" 2>&1; then
+  ok "C18 cleanup safety"
+else
+  printf '     %s\n' "$(head -6 "$tmpdir/cleanup.log")"
+  bad "C18 cleanup safety"
 fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"

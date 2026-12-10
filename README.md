@@ -29,11 +29,9 @@ Initialization is idempotent; running it twice changes nothing that exists.
 ## Operate it
 
 ```bash
-./bin/tpl doctor        # environment and resources
-./bin/tpl build         # warm build
-./bin/tpl open          # warm build, then launch
-./bin/tpl check         # the quality gate
-./bin/tpl clean         # artifacts only, never dependencies
+./bin/tpl doctor   # environment and resources
+./bin/tpl check    # the quality gate
+./bin/tpl help     # every command, one line each
 ```
 
 On a fresh repository no toolchain is configured yet: `build` says so and the
@@ -43,10 +41,9 @@ gate passes. Choose a language in `config/project.env` (see
 ## How agents use it
 
 - `AGENTS.md` is canonical. `CLAUDE.md` and `GEMINI.md` point at it.
-- Skills are Markdown at `.agents/skills/<name>/SKILL.md`; harnesses with
-  slash commands expose them as `/grill-me`, `/to-spec`, `/to-tickets`,
-  `/implement`, `/code-review`, `/retro` and so on. Harnesses without slash
-  commands read the same files directly.
+- Skills are Markdown at `.agents/skills/<name>/SKILL.md`, installed once.
+  An agent reads the file and follows it. No slash commands are installed,
+  and no per-harness copies exist to drift.
 - The workflow is documented phase by phase in
   `docs/engineering/workflow.md`; use only what the risk of the change needs.
 

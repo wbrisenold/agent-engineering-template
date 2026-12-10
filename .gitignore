@@ -26,6 +26,5 @@ config/project.env
 .DS_Store
 
 # Local agent state
-.agents/skills-local/
 .scratch/
 ralph.log
