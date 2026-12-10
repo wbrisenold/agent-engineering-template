@@ -29,7 +29,7 @@ and pull request.
 | Cleanup protects warm caches and secrets | Verified | C18 (`.env` refused, ignored `build/` removed) |
 | Launch latest build | Verified | C17: `open` builds then runs the just-built binary |
 | Idempotent new-project init | Verified | `scripts/init-repo.sh` ran twice on the live repository, no diff |
-| GitHub Actions valid | Verified | C12; validate run 48622697801 success |
+| GitHub Actions valid | Verified | C12; validate run 48623674221 success |
 | No container workflow | Verified | C05 |
 | No secrets in tree | Verified | C06 |
 | Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
@@ -72,7 +72,7 @@ and pull request.
 | Date | Where | Result |
 | --- | --- | --- |
 | 2026-12-10 | local, Linux x86_64 | 24 passed, 0 failed; shellcheck and actionlint clean |
-| 2026-12-10 | GitHub Actions 48622697801 | success, with shellcheck and actionlint |
+| 2026-12-10 | GitHub Actions 48623674221 | success, with shellcheck and actionlint |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull
