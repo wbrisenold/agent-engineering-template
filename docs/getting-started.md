@@ -41,10 +41,12 @@ $EDITOR config/project.env       # set BUILD_CMD, TEST_CMD, ...
 ./bin/tpl check
 ```
 
-`bootstrap` also runs `scripts/rtk.sh ensure`. On a new machine that installs
-RTK into `~/.local/bin` and prints the directory to add to `PATH`. If the
-install fails, bootstrap still runs your project command and says RTK is
-unavailable.
+`bootstrap` also runs `scripts/rtk.sh ensure`, before and once after your
+project command. On a new machine that installs RTK, through brew or winget
+when available and otherwise into `~/.local/bin`, then prints the directory to
+add to `PATH`. If the project command installs a prerequisite RTK needs, the
+second attempt can succeed. If both fail, bootstrap still keeps the project
+result and says RTK is unavailable.
 
 ## 4. First slice
 

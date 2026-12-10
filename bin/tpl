@@ -47,10 +47,29 @@ command=${1:-help}
 shift || true
 case "$command" in
   bootstrap)
-    if [ -x "$root/scripts/rtk.sh" ]; then
-      "$root/scripts/rtk.sh" ensure || say "rtk unavailable; continuing without it"
+    rtk_state=missing
+    try_rtk() {
+      [ -x "$root/scripts/rtk.sh" ] || return 0
+      if "$root/scripts/rtk.sh" ensure; then
+        rtk_state=ready
+      else
+        code=$?
+        if [ "$code" -eq 3 ]; then
+          rtk_state=refused
+          say "rtk on PATH is not rtk-ai/rtk; left untouched"
+        fi
+      fi
+    }
+    try_rtk
+    status=0
+    run bootstrap "${BOOTSTRAP_CMD:-}" || status=$?
+    [ "$rtk_state" = ready ] || try_rtk
+    if [ "$rtk_state" = ready ]; then
+      say "rtk ready"
+    else
+      say "rtk unavailable; run scripts/rtk.sh ensure later"
     fi
-    run bootstrap "${BOOTSTRAP_CMD:-}"
+    exit "$status"
     ;;
   build)     run build "${BUILD_CMD:-}" ;;
   build-clean) run "build-clean" "${BUILD_CLEAN_CMD:-}" ;;

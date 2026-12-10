@@ -34,7 +34,7 @@ and pull request.
 | No secrets in tree | Verified | C06 |
 | Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
 | Ralph fails loudly | Verified | C21: three failed iterations exit 1 |
-| Bootstrap installs RTK | Verified | C24: fake installer through `./bin/tpl bootstrap`, soft failure keeps bootstrap running, project failure still exits non-zero |
+| Bootstrap installs RTK | Verified | C24: fake install through `./bin/tpl bootstrap`, retry after the project step, foreign `rtk` left untouched, project failure still exits non-zero |
 | RTK installed when missing | Verified | C23: fixture install writes a usable `rtk`, warns when its directory is off PATH, refuses a foreign `rtk`, and a missing install exits non-zero; real v1.3.0 install on Linux with checksum verification |
 | Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |

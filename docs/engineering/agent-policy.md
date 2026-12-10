@@ -59,7 +59,7 @@ vendored here; this template installs it when it is missing.
   `export PATH="$RTK_DIR:$PATH"` or call the printed full path. An install
   that the session cannot call is not finished.
 - If another program named `rtk` is on PATH, the script refuses to replace it
-  and exits 1. Do not force the install; report it.
+  and exits 3. Do not force the install; report it.
 - If the install fails (offline, no curl), say so once, run raw commands and
   continue. Installation is best effort; it never blocks the task.
 - Use it: prefix noisy commands (`rtk git diff`, `rtk cargo test`, `rtk pytest`)

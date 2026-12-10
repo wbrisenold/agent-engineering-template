@@ -64,7 +64,7 @@ case "$action" in
     status=0
     check || status=$?
     [ "$status" -eq 0 ] && exit 0
-    [ "$status" -eq 3 ] && exit 1
+    [ "$status" -eq 3 ] && exit 3
     printf 'installing rtk into %s\n' "$install_dir"
     if install; then
       check
