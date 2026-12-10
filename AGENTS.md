@@ -30,9 +30,9 @@ Every session, every subagent and every Ralph iteration reads
   validation, security or accessibility. Skill: `.agents/skills/ponytail/`.
 - **Caveman** - terse, factual replies; code, paths, numbers and errors stay
   exact. Skill: `.agents/skills/caveman/`.
-- **RTK** - compact command output when `rtk` is installed; raw output when it
-  is not, and never a hidden failure. Not vendored; install only with the
-  user's agreement.
+- **RTK** - compact command output; `scripts/rtk.sh ensure` installs it when
+  missing, and a failed install falls back to raw output, never to a hidden
+  failure. Not vendored; no harness hook without the user's agreement.
 
 Read each `SKILL.md` before applying it. The quality gate outranks all three,
 and the user's explicit instruction outranks the gate.

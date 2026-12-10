@@ -22,8 +22,9 @@ Ponytail and Caveman are Markdown skills: any harness that reads `AGENTS.md`
 can follow them, and none needs a plugin. RTK is the only one that depends on
 the harness. With a hook (`rtk init -g` for Claude Code, `--codex`, `--gemini`,
 `--copilot`, `--agent <name>` for the rest) the harness rewrites commands
-automatically. Without one, prefix the noisy command yourself. Without RTK,
-run the raw command and say so once.
+automatically. Without one, prefix the noisy command yourself. When RTK is
+missing, run `scripts/rtk.sh ensure` first; if that fails, run the raw command
+and say so once.
 
 Discover capabilities; do not assume memory, subagents, shell access or
 network. When a harness cannot run a step, say which step and do the rest.

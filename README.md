@@ -50,7 +50,8 @@ gate passes. Choose a language in `config/project.env` (see
   `docs/engineering/agent-policy.md`: [Ponytail](https://github.com/DietrichGebert/ponytail)
   for the smallest complete change, [Caveman](https://github.com/JuliusBrussee/caveman)
   for terse exact reports, and [RTK](https://github.com/rtk-ai/rtk) for compact
-  command output when it is installed. Ralph iterations load the same policy.
+  command output; `scripts/rtk.sh ensure` installs RTK when it is missing, and
+  Ralph iterations load the same policy and run the same check.
 
 ## What is inside
 

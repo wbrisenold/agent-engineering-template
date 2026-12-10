@@ -181,13 +181,14 @@ if (
   set -e
   sandbox="$tmpdir/policy"
   mkdir -p "$sandbox/scripts"
-  cp scripts/ralph.sh "$sandbox/scripts/ralph.sh"
+  cp scripts/ralph.sh scripts/rtk.sh "$sandbox/scripts/"
   cd "$sandbox" || exit 1
   git init -q
   printf 'seed\n' > seed.txt
   git add -A
   git -c user.name=t -c user.email=t@t commit -qm seed
-  ./scripts/ralph.sh --agent cat --iterations 1 --ticket 0 > "$tmpdir/prompt.log" 2>&1
+  RTK_INSTALL_DIR="$sandbox/bin" RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
+    ./scripts/ralph.sh --agent cat --iterations 1 --ticket 0 > "$tmpdir/prompt.log" 2>&1
   grep -q 'docs/engineering/agent-policy.md' "$tmpdir/prompt.log"
   grep -q '.agents/skills/ponytail/SKILL.md' "$tmpdir/prompt.log"
   grep -q '.agents/skills/caveman/SKILL.md' "$tmpdir/prompt.log"
@@ -234,13 +235,14 @@ if (
   set -e
   sandbox="$tmpdir/ralph-fail"
   mkdir -p "$sandbox/scripts"
-  cp scripts/ralph.sh "$sandbox/scripts/ralph.sh"
+  cp scripts/ralph.sh scripts/rtk.sh "$sandbox/scripts/"
   cd "$sandbox" || exit 1
   git init -q
   printf 'seed\n' > seed.txt
   git add -A
   git -c user.name=t -c user.email=t@t commit -qm seed
-  if ./scripts/ralph.sh --agent false --iterations 3 --ticket 0 > "$tmpdir/ralph-fail.log" 2>&1; then
+  if RTK_INSTALL_DIR="$sandbox/bin" RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
+    ./scripts/ralph.sh --agent false --iterations 3 --ticket 0 > "$tmpdir/ralph-fail.log" 2>&1; then
     exit 1
   fi
   grep -q 'three consecutive failures' "$tmpdir/ralph-fail.log"
@@ -260,6 +262,33 @@ if [ -s licenses/ponytail-MIT.txt ] && [ -s licenses/caveman-Apache-2.0.txt ] \
   ok "C22 licence texts"
 else
   bad "C22 licence texts"
+fi
+
+# C23 RTK installs when missing and refuses to replace a foreign rtk
+if (
+  set -e
+  sandbox="$tmpdir/rtk"
+  mkdir -p "$sandbox/bin"
+  env PATH=/usr/bin:/bin RTK_INSTALL_DIR="$sandbox/bin" \
+    RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
+    ./scripts/rtk.sh ensure > "$tmpdir/rtk.log" 2>&1
+  grep -q 'rtk usable' "$tmpdir/rtk.log"
+  "$sandbox/bin/rtk" gain >/dev/null
+  mkdir -p "$sandbox/foreign"
+  printf '#!/bin/sh\nexit 1\n' > "$sandbox/foreign/rtk"
+  chmod +x "$sandbox/foreign/rtk"
+  if env PATH="$sandbox/foreign:/usr/bin:/bin" RTK_INSTALL_DIR="$sandbox/other" \
+    RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
+    ./scripts/rtk.sh ensure > "$tmpdir/rtk-foreign.log" 2>&1; then
+    exit 1
+  fi
+  grep -q 'refusing' "$tmpdir/rtk-foreign.log"
+  [ ! -e "$sandbox/other/rtk" ]
+); then
+  ok "C23 RTK auto-install"
+else
+  printf '     %s\n' "$(head -4 "$tmpdir/rtk.log" 2>/dev/null)"
+  bad "C23 RTK auto-install"
 fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"

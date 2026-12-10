@@ -18,10 +18,13 @@ prompt; the harness choice is yours.
 The prompt names `docs/engineering/agent-policy.md`, the Ponytail skill
 (`.agents/skills/ponytail/SKILL.md`) and the Caveman skill
 (`.agents/skills/caveman/SKILL.md`). Each iteration starts with a fresh context,
-so it must load the policy again. The loop may use RTK to compact verification
-output when `rtk` is installed; it must not install RTK, hooks or pipelines,
-and it must not hide a failure behind compression. Its progress line uses the
-caveman voice; commit messages do not.
+so it must load the policy again. Before iteration 1 the loop runs
+`scripts/rtk.sh ensure`, so it installs RTK when the machine lacks it; it never
+installs a harness hook and never hides a failure behind compression. A failed
+install is not fatal: the prompt says RTK is unavailable and commands run raw. Before iteration 1 the loop
+runs `scripts/rtk.sh ensure`; a failed install is not fatal, and the prompt then
+tells the agent to run raw commands. Its progress line uses the caveman voice;
+commit messages do not.
 
 ## One iteration
 

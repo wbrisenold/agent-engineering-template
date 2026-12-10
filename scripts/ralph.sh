@@ -43,6 +43,16 @@ prompt="$tmpdir/prompt"
 log="$tmpdir/check.log"
 trap 'rm -rf "$tmpdir"' EXIT
 
+printf '== rtk\n'
+rtk_note="unavailable; run verification commands raw"
+if scripts/rtk.sh ensure >"$tmpdir/rtk.log" 2>&1; then
+  rtk_note="available; prefix noisy verification commands with rtk"
+  printf 'rtk available for this run\n'
+else
+  printf 'rtk install failed; continuing with raw output\n'
+  tail -3 "$tmpdir/rtk.log" || true
+fi
+
 for i in $(seq 1 "$iterations"); do
   now=$(date +%s)
   if [ $((now - start)) -gt $((max_minutes * 60)) ]; then
@@ -63,7 +73,7 @@ for i in $(seq 1 "$iterations"); do
   {
     printf 'Read AGENTS.md and docs/engineering/workflow.md.\n'
     printf 'Default policy: read docs/engineering/agent-policy.md and follow .agents/skills/ponytail/SKILL.md and .agents/skills/caveman/SKILL.md.\n'
-    printf 'Use rtk for noisy verification output when rtk is installed; run raw when it is not. Never install tools or change harness config unattended.\n'
+    printf 'RTK is %s. Use rtk bypass when compacted output is unclear; do not install a harness hook.\n' "$rtk_note"
     printf 'Implement GitHub issue #%s (labelled ready-for-agent; its blockers are closed).\n' "$current_ticket"
     printf 'Implement the smallest complete solution. Run ./bin/tpl check.\n'
     printf 'Do not commit: the loop runs the gate and commits. Do not push, merge, rebase or reset.\n'

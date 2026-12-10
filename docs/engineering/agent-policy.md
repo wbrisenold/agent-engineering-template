@@ -43,29 +43,31 @@ full explanation, give it: correctness outranks brevity.
 
 ## RTK: compact command output
 
-RTK is an optional CLI proxy that compresses command output before the agent
-reads it (Apache-2.0 core, BUSL-1.1 engine, <https://github.com/rtk-ai/rtk>).
-It passes exit codes through and falls back to raw output when a filter fails.
-It is not required to use this template and is not vendored here.
+RTK is a CLI proxy that compresses command output before the agent reads it
+(Apache-2.0 core, BUSL-1.1 engine, <https://github.com/rtk-ai/rtk>). It passes
+exit codes through and falls back to raw output when a filter fails. It is not
+vendored here; this template installs it when it is missing.
 
-- Detect once per session: `command -v rtk`.
-- Present: route noisy verification commands through it, either with the
-  harness hook (`rtk init -g`, `rtk init -g --codex`, `--gemini`, `--copilot`,
-  `--agent <name>`) or by prefixing a command: `rtk git diff`, `rtk cargo
-  test`, `rtk pytest`. `rtk gain` reports savings; `rtk session` reports
-  adoption.
-- Absent: say it once ("rtk not installed; raw output"), then run the raw
-  command. Never install a binary, hook or pipeline without the user's
-  agreement; installation changes their machine.
+- Install at session start: run `scripts/rtk.sh ensure` before the first
+  verification command. The script uses `brew install rtk` or
+  `winget install rtk-ai.rtk` when available, otherwise the official installer
+  into `$HOME/.local/bin`. The official installer verifies the SHA-256
+  checksum and archive paths. The script then checks that `rtk gain` works.
+- If another program named `rtk` is on PATH, the script refuses to replace it
+  and exits 1. Do not force the install; report it.
+- If the install fails (offline, no curl), say so once, run raw commands and
+  continue. Installation is best effort; it never blocks the task.
+- Use it: prefix noisy commands (`rtk git diff`, `rtk cargo test`, `rtk pytest`)
+  or install the harness hook (`rtk init -g`, `rtk init -g --codex`, `--gemini`,
+  `--copilot`, `--agent <name>`). Hooks need a restart, so prefer the prefix in
+  the current session. `rtk gain` reports savings.
 - Never let compression hide a failure, a warning or a stack trace. Rerun the
   raw command with `rtk bypass <command>` when the compacted output is unclear.
 - Compression is for command output, not for evidence. Quote exact errors,
   paths and numbers in reports.
-
-Install, if the user agrees: `brew install rtk`, `winget install rtk-ai.rtk`,
-or the install script on the project page, then `rtk init -g`. The full build
-includes the BUSL-1.1 engine; `RTK_EDITION=oss` installs the Apache-2.0 build.
-Telemetry is off by default.
+- Editions: the default build includes the BUSL-1.1 engine; set
+  `RTK_EDITION=oss` for the Apache-2.0-only build. `RTK_VERSION=vX.Y.Z` pins a
+  release. Telemetry is off by default.
 
 ## Order of precedence
 
@@ -79,15 +81,16 @@ If two rules collide, take the safer option and say which one you dropped.
 ## Ralph
 
 `scripts/ralph.sh` writes this policy into every iteration prompt and names
-the Ponytail and Caveman skill files. An unattended loop must not install RTK
-or change harness configuration. When RTK is present it may prefix its own
-verification commands; when absent it runs them raw. The loop's progress line
-uses the caveman voice; commit messages do not.
+the Ponytail and Caveman skill files. Before the first iteration it runs
+`scripts/rtk.sh ensure`, so an unattended run installs RTK when the machine
+lacks it; it never installs a harness hook. If the install fails, the prompt
+says so and the loop uses raw output. The loop's progress line uses the
+caveman voice; commit messages do not.
 
 ## Session checklist
 
 1. Read `AGENTS.md`, then this file.
 2. Read `.agents/skills/ponytail/SKILL.md` and
    `.agents/skills/caveman/SKILL.md` in full.
-3. Run `command -v rtk`; note the result.
+3. Run `scripts/rtk.sh ensure`; use `rtk` for noisy commands.
 4. Work under all three without weakening verification.

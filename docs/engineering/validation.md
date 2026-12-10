@@ -6,7 +6,7 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 describes, or when the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-22 of 22. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+23 of 23. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -34,6 +34,7 @@ and pull request.
 | No secrets in tree | Verified | C06 |
 | Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
 | Ralph fails loudly | Verified | C21: three failed iterations exit 1 |
+| RTK installed when missing | Verified | C23: fixture installer writes a usable `rtk`, a foreign `rtk` is refused; real v1.3.0 install on Linux with checksum verification |
 | Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
@@ -58,10 +59,10 @@ and pull request.
   with no compiler is not evidence of a build.
 - CI proves the template's own checks on Linux. It does not prove a future
   project's application builds.
-- RTK was not installed on the verification machine. The policy is checked as
-  text (C19), and its compacted output was not exercised here; a session with
-  RTK must still confirm that a failure stays visible. The template does not
-  vendor RTK, so no RTK binary is downloaded by the gate.
+- RTK auto-install is proven with a fixture installer (C23) and was exercised
+  for real on the verification host: v1.3.0, checksum verified, `rtk gain` and
+  `rtk git status` ran. CI never downloads RTK; the gate stays offline. A
+  failed install falls back to raw output, so the policy never blocks work.
 - RepoClean reports every file as untracked when a checkout sets
   `extensions.worktreeConfig`; this repository does not.
 
@@ -69,7 +70,7 @@ and pull request.
 
 | Date | Where | Result |
 | --- | --- | --- |
-| 2026-12-10 | local, Linux x86_64 | 22 passed, 0 failed; shellcheck and actionlint clean |
+| 2026-12-10 | local, Linux x86_64 | 23 passed, 0 failed; shellcheck and actionlint clean |
 | 2026-12-10 | GitHub Actions 48619425067 | success, with shellcheck and actionlint |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any

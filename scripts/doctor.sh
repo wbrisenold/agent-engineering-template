@@ -50,7 +50,7 @@ else
 fi
 
 printf '\nOptional tools\n'
-for tool in node npm npx bun rtk shellcheck markdownlint actionlint jq make cargo rustc go swift ruby ruff; do
+for tool in node npm npx bun shellcheck markdownlint actionlint jq make cargo rustc go swift ruby ruff; do
   show "$tool" "$tool" optional
 done
 
@@ -62,6 +62,11 @@ else
 fi
 if [ -f skills-lock.json ]; then
   printf '  pinned         %s\n' "$(python3 -c 'import json;d=json.load(open("skills-lock.json"));print(next(iter(d["skills"].values()))["commit"][:12])' 2>/dev/null || echo unknown)"
+fi
+if command -v rtk >/dev/null 2>&1 && rtk gain >/dev/null 2>&1; then
+  printf '  %-14s %s\n' rtk "$(rtk --version 2>/dev/null | head -1)"
+else
+  printf '  %-14s missing (scripts/rtk.sh ensure)\n' rtk
 fi
 for policy_skill in ponytail caveman; do
   if [ -f ".agents/skills/$policy_skill/SKILL.md" ]; then

@@ -19,6 +19,7 @@ licence texts are copied verbatim into `licenses/`.
 
 ## RTK
 
-RTK is referenced by `docs/engineering/agent-policy.md` and is not vendored or
-downloaded by this repository. Its CLI is Apache-2.0; the bundled engine is
+RTK is referenced by `docs/engineering/agent-policy.md` and is not vendored.
+`scripts/rtk.sh` downloads the official release when RTK is missing and the
+user or agent asks for it. Its CLI is Apache-2.0; the bundled engine is
 BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
