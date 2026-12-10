@@ -29,12 +29,12 @@ and pull request.
 | Cleanup protects warm caches and secrets | Verified | C18 (`.env` refused, ignored `build/` removed) |
 | Launch latest build | Verified | C17: `open` builds then runs the just-built binary |
 | Idempotent new-project init | Verified | `scripts/init-repo.sh` ran twice on the live repository, no diff |
-| GitHub Actions valid | Verified | C12; validate run 48619425067 success |
+| GitHub Actions valid | Verified | C12; validate run 48621955171 success |
 | No container workflow | Verified | C05 |
 | No secrets in tree | Verified | C06 |
 | Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
 | Ralph fails loudly | Verified | C21: three failed iterations exit 1 |
-| RTK installed when missing | Verified | C23: fixture installer writes a usable `rtk`, a foreign `rtk` is refused; real v1.3.0 install on Linux with checksum verification |
+| RTK installed when missing | Verified | C23: fixture install writes a usable `rtk`, warns when its directory is off PATH, refuses a foreign `rtk`, and a missing install exits non-zero; real v1.3.0 install on Linux with checksum verification |
 | Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
@@ -71,7 +71,7 @@ and pull request.
 | Date | Where | Result |
 | --- | --- | --- |
 | 2026-12-10 | local, Linux x86_64 | 23 passed, 0 failed; shellcheck and actionlint clean |
-| 2026-12-10 | GitHub Actions 48619425067 | success, with shellcheck and actionlint |
+| 2026-12-10 | GitHub Actions 48621955171 | success, with shellcheck and actionlint |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull
