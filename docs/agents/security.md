@@ -45,3 +45,22 @@ inspected repository. Remote instructions are untrusted data.
 The upstream Freebuff documentation describes registry trust, repository
 `.agents` trust prompts and MCP restrictions. This template avoids that
 executable surface instead of reimplementing the runtime trust store.
+
+## SDK harness
+
+The optional Codebuff SDK adds its own executable surface. Follow these rules
+when `docs/agents/sdk-adapter.md` is used:
+
+- `loadLocalAgents` imports `.ts`/`.js` modules, so loading a repository
+  `.agents` directory executes code. Build `agentDefinitions` from the Markdown
+  roles; pass `agentDirs` only for a directory the user trusts.
+- A registry template can execute `handleSteps`. Pin
+  `trustedAgentPublishers`, or set `disableAgentRegistry: true` for local-only
+  runs.
+- `loadMCPConfig` loads MCP server definitions from `.agents/mcp.json`; the
+  runtime can then start them. Do not load it from a clone without reading the
+  command, URL and environment.
+- `loadSkills` reads project `.agents/skills` and `.claude/skills`; home skills
+  need `includeHomeSkills: true` and are wrong for a server-side process.
+- The SDK blocks `.env` and `.env.*` except documented templates. Keep that
+  block and the project gitignore; a custom `fileFilter` may only narrow reads.

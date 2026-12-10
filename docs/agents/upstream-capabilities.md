@@ -1,7 +1,7 @@
 # Upstream capability inventory: Freebuff
 
 This upgrade adapts engineering behaviour from Freebuff's agents, docs, evals,
-runtime and tmux helpers. No upstream TypeScript, model configuration or
+runtime, SDK and tmux helpers. No upstream TypeScript, model configuration or
 runtime is copied or executed.
 
 - Upstream: <https://github.com/CodebuffAI/freebuff/tree/5a66e51fde20223f0e9192326a0711ac7d1688e0>
@@ -10,8 +10,8 @@ runtime is copied or executed.
 - Licence: Apache-2.0. The licence and attribution are recorded in
   `THIRD_PARTY_NOTICES.md`.
 - Scope: `agents/` (120 files), `docs/` (2), `evals/` (50), `packages/` (276,
-  including 214 under `agent-runtime/src/`) and `scripts/` (19: 7 tmux shell
-  helpers plus a 12-file `tmux-viewer`).
+  including 214 under `agent-runtime/src/`), `sdk/` (227 files) and `scripts/`
+  (19: 7 tmux shell helpers plus a 12-file `tmux-viewer`).
 
 ## Method
 
@@ -27,10 +27,13 @@ runtime is copied or executed.
    prompt definitions, the tmux start/send/capture/stop helpers, the tmux
    README's bracketed-paste and log rules, and the viewer README and safe-path
    code.
-6. Grouped model-specific variants by capability. They differ in model IDs and
+6. Read the SDK README, `client.ts`, `run.ts`, agent and skill loaders, MCP
+   loader, custom-tool contract, agent-definition type and the SDK tests for
+   trust, compaction, limits and credentials.
+7. Grouped model-specific variants by capability. They differ in model IDs and
    provider settings, not engineering behaviour, so they are excluded as
    duplicates.
-7. Added only portable Markdown and deterministic shell. No dependency on
+8. Added only portable Markdown and deterministic shell. No dependency on
    Freebuff, Bun, TypeScript, a sandbox service or a model provider.
 
 ## Inventory
@@ -56,6 +59,10 @@ runtime is copied or executed.
 | `packages/agent-runtime/src/compact-history.ts`, `compaction-working-set.ts`, `conversation-summary.ts` | Deterministic compaction; preserve user messages, todos, recent reads; outline older files | Adapted | `docs/agents/context-management.md` working set and `scripts/checkpoint.sh` |
 | `packages/agent-runtime/src/tools/prompts.ts` and tool handlers | Tool contracts for read, search, terminal, todos, deep thinking, URL/docs | Adapted | `.agents/roles/*.md` and audit command rules |
 | `scripts/tmux` (7 helpers + 12-file viewer) | Start/send/capture/stop a TUI with bracketed paste and capture logs; viewer replays captures and exports GIFs | Adapted | Optional `scripts/tmux-agent.sh` with namespacing, bracketed paste and opt-in logs; viewer deferred (Bun/Ink, GIF) |
+| `sdk/src/client.ts`, `run.ts`, `index.ts` (`CodebuffClient`) | TypeScript client, run options, events, sessions, `previousRun`, trace id, `maxAgentSteps`, file filter | Adapted | Optional adapter contract in `docs/agents/sdk-adapter.md`; no dependency |
+| `sdk/src/agents/load-agents.ts`, `load-mcp-config.ts` | Executable `.agents` modules, agentDirs trust, registry publishers, MCP config | Adapted | `docs/agents/security.md` SDK rules; Markdown roles, no repo module import |
+| `sdk/src/skills/load-skills.ts`, `custom-tool.ts` | Project/home skill discovery; Zod custom tools | Adapted | Role/skill compatibility and adapter mapping; project-only default |
+| `sdk/e2e` (examples and tests) | Multi-turn, streaming, subagents, error recovery, limits | Consolidated | Eval scenarios and contract tests; no runtime copy |
 | `agents/types/*`, `constants.ts` | Runtime types and model IDs | Excluded | Role frontmatter is the portable contract |
 
 ## Adopted behaviour
@@ -86,12 +93,20 @@ runtime is copied or executed.
   payload. Vendor skill data stays non-executable and is never auto-run.
 - An optional tmux helper for TUI sessions: namespaced detached sessions,
   bracketed paste, capture with opt-in logs, and no template-wide dependency.
+- An optional SDK adapter contract: Markdown roles become `agentDefinitions`,
+  the model is injected by the harness, `AGENTS.md` is knowledge, project
+  skills load explicitly, `maxAgentSteps` bounds the run and `previousRun`
+  carries the session beside the checkpoint.
+- SDK trust rules: do not import repository `.agents` modules, disable the
+  registry when local-only, do not auto-load MCP and keep the built-in `.env`
+  filter.
 
 ## Excluded or deferred
 
 - **Runtime agents and orchestration code.** They depend on Freebuff's
   TypeScript runtime, `spawn_agents` and model routing. This template stays
-  Markdown plus shell.
+  Markdown plus shell. The SDK is documented as an optional adapter, not
+  vendored or required.
 - **Model-specific definitions.** Equivalent agents were consolidated. The
   harness picks the model; the repository does not pin one.
 - **Browser automation.** Valuable for web projects, but a mandatory browser,
@@ -117,10 +132,11 @@ telemetry, network calls or filesystem permission beyond this repository.
 New scripts use only standard shell, Git and Python 3 for JSON. They make no
 network calls. The checkpoint writes `docs/automation/state.md`, which Git
 ignores. The eval runner runs an explicitly supplied agent command in a
-temporary repository, never in this checkout.
+temporary repository, never in this checkout. The SDK was read, not installed
+or executed; its adapter is documentation only.
 
 ## Attribution
 
-Freebuff is Apache-2.0, Copyright CodebuffAI. This repository adapts ideas and
-workflow patterns, not source code. No upstream source code is copied. The
-upstream commit and links are recorded here and in `THIRD_PARTY_NOTICES.md`.
+Freebuff and the Codebuff SDK are Apache-2.0, Copyright CodebuffAI. This
+repository adapts ideas and workflow patterns, not source code. No upstream source code is copied. The upstream commit and links are recorded here and in
+`THIRD_PARTY_NOTICES.md`; official support links are recorded there too.

@@ -1,7 +1,7 @@
 # Third-party notices
 
-This template vendors two upstream skills under `.agents/skills/`. Their
-licence texts are copied verbatim into `licenses/`.
+This template vendors upstream skills under `.agents/skills/`. Their pins and
+licences are recorded below; full licence texts are in `licenses/`.
 
 ## Ponytail
 
@@ -17,6 +17,16 @@ licence texts are copied verbatim into `licenses/`.
 - Licence: Apache-2.0, Copyright Julius Brussee
 - Text: `licenses/caveman-Apache-2.0.txt`
 
+## Matt Pocock skills
+
+- Source: <https://github.com/mattpocock/skills>
+- Installed: 26 skills under `.agents/skills/`, pinned in `skills-lock.json`
+  at commit `de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e`
+- Licence: MIT, Copyright (c) 2026 Matt Pocock
+- Text: `licenses/mattpocock-MIT.txt`
+- Use: the engineering, productivity and review skills copied by
+  `scripts/skills.sh`; the template does not modify their `SKILL.md` files.
+
 ## RTK
 
 RTK is referenced by `docs/engineering/agent-policy.md` and is not vendored.
@@ -24,10 +34,31 @@ RTK is referenced by `docs/engineering/agent-policy.md` and is not vendored.
 user or agent asks for it. Its CLI is Apache-2.0; the bundled engine is
 BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
 
-## Freebuff
+## Freebuff and Codebuff SDK
 
 - Source: <https://github.com/CodebuffAI/freebuff>
+- SDK: <https://github.com/CodebuffAI/freebuff/tree/main/sdk>
+- Package: <https://www.npmjs.com/package/@codebuff/sdk>
 - Commit inspected: `5a66e51fde20223f0e9192326a0711ac7d1688e0`
 - Licence: Apache-2.0, Copyright CodebuffAI
 - Use: engineering concepts adapted into Markdown and shell; no upstream
-  source code is copied or executed. See `docs/agents/upstream-capabilities.md`.
+  source code is copied or executed. The SDK is an optional harness, not a
+  dependency. See `docs/agents/upstream-capabilities.md` and
+  `docs/agents/sdk-adapter.md`.
+- Credits: the agent roles, eval rubric, context rules, security boundary and
+  tmux helper adapt ideas from the Freebuff repository. The template does not
+  claim authorship of those ideas.
+
+## Support the upstream projects
+
+Freebuff is free and ad-funded. On 2026-12-10 it had no official donation page;
+these are its official support paths, not third-party donation links:
+
+- Website: <https://freebuff.com>
+- Optional paid plans: <https://freebuff.com/plans>
+- Advertise and fund free access: <https://freebuff.com/advertisers>
+- Community and support: <https://discord.gg/yXG3w7wxfs>
+- Codebuff API keys: <https://www.codebuff.com/api-keys>
+
+Do not add an unofficial donation link. If Freebuff publishes one, record it
+here with the date checked.

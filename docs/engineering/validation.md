@@ -6,7 +6,7 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 describes, or when the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-37 of 37. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+38 of 38. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -37,7 +37,7 @@ and pull request.
 | Bootstrap installs RTK | Verified | C24: fake install through `./bin/tpl bootstrap`, retry after the project step, foreign `rtk` left untouched, project failure still exits non-zero |
 | RTK hook installed | Verified | C25: named Codex hook, detection from fake `HOME` (Claude and Codex), and bootstrap installing the Gemini hook |
 | RTK installed when missing | Verified | C23: fixture install writes a usable `rtk`, warns when its directory is off PATH, refuses a foreign `rtk`, and a missing install exits non-zero; real v1.3.0 install on Linux with checksum verification |
-| Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present; C29: Freebuff attribution |
+| Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and the Matt Pocock, Ponytail and Caveman licence files present; C29: Freebuff attribution |
 | Per-prompt audit | Verified | C26, C27: audit doc and skill exist, `AGENTS.md` names them, captured Ralph prompt loads them |
 | Context management and recovery | Verified | C30: `tests/checkpoint.sh` proves write, read, required next action, stale HEAD/file warning and rejected input; Ralph writes it at each iteration boundary |
 | Skill routing | Verified | C28: routes cover bug, feature, refactor, build, research, launch, autonomous and review work |
@@ -53,6 +53,8 @@ and pull request.
 | Whole upstream tree reviewed | Verified | C36: inventory covers `agents/` 120, `docs/` 2, `evals/` 50, `packages/` 276 and `scripts/` 19 (7 helpers + 12-file viewer) |
 | Role contract enforcement | Verified | C32 `tests/agent-role.sh`: missing section, indented provider binding and missing field all fail |
 | Optional TUI sessions | Verified | C37: `tests/tmux-agent.sh` proves namespacing, bracketed paste, capture and list against a fake tmux |
+| Codebuff SDK adapter | Verified | C38: doc names `CodebuffClient`, `agentDefinitions`, `agentDirs`, `maxAgentSteps`, `previousRun` and `loadSkills`; credits and support links are recorded |
+| Upstream credits and support | Verified | C38: `THIRD_PARTY_NOTICES.md` and README name the Apache-2.0 credit, paid plans, advertisers and Discord; no unofficial donation link |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
 | Public repository | Verified | `gh repo view --json visibility` returns PUBLIC |
@@ -78,6 +80,7 @@ route the scenario; it does not prove a model followed them.
 | 11 | Model-neutral role use | C32 validates the role contract; `./bin/tpl role show reviewer` prints one | Contract |
 | 12 | Harness eval | C34 runs the real runner and a stub agent through a fixture and check | Real script, stub agent |
 | 13 | TUI harness | C37 runs the optional tmux helper against a fake tmux; the real tmux binary is not needed | Real script, fake tmux |
+| 14 | SDK harness adapter | C38 checks the documented mapping; no SDK run is claimed | Documentation contract |
 
 No model was run against these scenarios in this session. The real tests are
 the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
@@ -129,6 +132,12 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
   harness must set `AGENT_SUBAGENTS=1` truthfully; the gate cannot verify it.
 - C27 and C30 are simulated agent-contract tests: they run real scripts with a
   captured prompt, not a model. They prove wiring, not judgement.
+- The SDK adapter is documentation, not an installed or executed dependency.
+  C38 proves the mapping and credit text, not an SDK run. Install the SDK and
+  run a model to verify behaviour.
+- Freebuff has no official donation page as of 2026-12-10. The template links
+  its official paid plans, advertisers and community instead of inventing a
+  donation URL.
 
 ## Run log
 
@@ -140,6 +149,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | GitHub Actions 48630255869 | success at `4b3656b3`, with shellcheck and actionlint |
 | 2026-12-10 | GitHub Actions 48631560306 | success at `4c11a9d4`, checkpoint hardening |
 | 2026-12-10 | local, Linux x86_64 | 37 passed, 0 failed; role contract, secrets scan, eval redaction and optional tmux |
+| 2026-12-10 | local, Linux x86_64 | 38 passed, 0 failed; SDK adapter, credits and support |
 | 2026-12-10 | GitHub Actions 48633722462 | success at `de45871`, with shellcheck and actionlint |
 | 2026-12-10 | GitHub Actions 48635360275 | success at `9e6cd7b`, 37 checks plus both linters |
 

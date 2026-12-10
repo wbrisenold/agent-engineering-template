@@ -86,10 +86,18 @@ to `evals/results/`. The scenario contract and judge rubric are in
 `docs/agents/evaluation.md`. CI tests the runner with a stub agent, never a
 model.
 
+The optional Codebuff SDK adapter is documented in
+`docs/agents/sdk-adapter.md`. It maps Markdown roles to `agentDefinitions`,
+injects the model at runtime, passes `AGENTS.md` as knowledge and bounds the
+run with `maxAgentSteps`. The SDK is not installed or required. Do not import
+a repository `.agents` module; read the Markdown roles instead.
+
 Do not load executable agents, MCP servers or provider code from a clone.
 `.agents/roles/` and `.agents/custom-skills/` are Markdown only. Installed
 vendor skills may contain YAML metadata or shell templates; keep them
-non-executable and never auto-run them. See `docs/agents/security.md`.
+non-executable and never auto-run them. The SDK trust rules are in
+`docs/agents/security.md`; a repository `.agents` module executes on import.
+
 
 ## Skill routing and orchestration
 

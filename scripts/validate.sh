@@ -16,7 +16,7 @@ for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md \
   docs/agents/audit.md docs/agents/context-management.md docs/agents/routing.md \
   docs/agents/upstream-capabilities.md docs/agents/roles.md \
-  docs/agents/evaluation.md docs/agents/security.md \
+  docs/agents/evaluation.md docs/agents/security.md docs/agents/sdk-adapter.md \
   docs/engineering/validation.md docs/engineering/workflow.md \
   docs/automation/ralph.md bin/tpl scripts/validate.sh scripts/checkpoint.sh \
   scripts/agent-role.sh scripts/agent-capabilities.sh scripts/agent-eval.sh \
@@ -262,10 +262,13 @@ fi
 
 # C22 third-party licence texts
 if [ -s licenses/ponytail-MIT.txt ] && [ -s licenses/caveman-Apache-2.0.txt ] \
+  && [ -s licenses/mattpocock-MIT.txt ] \
   && grep -q 'MIT License' licenses/ponytail-MIT.txt \
   && grep -q 'Apache License' licenses/caveman-Apache-2.0.txt \
+  && grep -q 'MIT License' licenses/mattpocock-MIT.txt \
   && grep -q 'Ponytail' THIRD_PARTY_NOTICES.md \
-  && grep -q 'Caveman' THIRD_PARTY_NOTICES.md; then
+  && grep -q 'Caveman' THIRD_PARTY_NOTICES.md \
+  && grep -q 'Matt Pocock' THIRD_PARTY_NOTICES.md; then
   ok "C22 licence texts"
 else
   bad "C22 licence texts"
@@ -411,6 +414,7 @@ for f in .agents/custom-skills/audit/SKILL.md \
   docs/agents/audit.md docs/agents/context-management.md \
   docs/agents/routing.md docs/agents/upstream-capabilities.md \
   docs/agents/roles.md docs/agents/evaluation.md docs/agents/security.md \
+  docs/agents/sdk-adapter.md \
   .agents/roles/orchestrator.md .agents/roles/auditor.md \
   .agents/roles/reviewer.md .agents/roles/researcher.md \
   .agents/roles/librarian.md .agents/roles/thinker.md \
@@ -491,7 +495,7 @@ docs_problems=0
 for needle in "Agent intelligence" "Audit" "Context" "Routing" "Compatibility" "Upstream"; do
   grep -qF "$needle" README.md || docs_problems=$((docs_problems + 1))
 done
-for needle in "C26" "C27" "C28" "C29" "C30" "C31" "C32" "C33" "C34" "C35" "C36" "C37" "upstream" "checkpoint"; do
+for needle in "C26" "C27" "C28" "C29" "C30" "C31" "C32" "C33" "C34" "C35" "C36" "C37" "C38" "upstream" "checkpoint"; do
   grep -qiF "$needle" docs/engineering/validation.md || docs_problems=$((docs_problems + 1))
 done
 if [ "$docs_problems" -eq 0 ]; then ok "C31 capability docs"; else bad "C31 capability docs"; fi
@@ -543,7 +547,7 @@ if [ "$security_problems" -eq 0 ]; then ok "C35 agent security"; else bad "C35 a
 # C36 upstream inventory covers the whole inspected tree
 inventory_problems=0
 for needle in "docs/agents-and-tools.md" "docs/testing.md" "evals/buffbench" \
-  "packages/agent-runtime" "scripts/tmux" "tmux-viewer" "scripts/tmux-agent.sh" "120" "50" "276" "19"; do
+  "packages/agent-runtime" "sdk" "227" "CodebuffClient" "scripts/tmux" "tmux-viewer" "scripts/tmux-agent.sh" "120" "50" "276" "19"; do
   grep -qF "$needle" docs/agents/upstream-capabilities.md || inventory_problems=1
 done
 if [ "$inventory_problems" -eq 0 ]; then ok "C36 upstream scope"; else bad "C36 upstream scope"; fi
@@ -555,6 +559,19 @@ else
   printf '     %s\n' "$(head -5 "$tmpdir/tmux.log")"
   bad "C37 tmux helper"
 fi
+
+# C38 optional SDK adapter and upstream credits
+sdk_problems=0
+for needle in CodebuffClient agentDefinitions agentDirs maxAgentSteps previousRun loadSkills "disableAgentRegistry" "includeHomeSkills"; do
+  grep -qF "$needle" docs/agents/sdk-adapter.md || sdk_problems=1
+done
+for needle in "Credits and support" "freebuff.com/plans" "freebuff.com/advertisers" "discord.gg/yXG3w7wxfs"; do
+  grep -qF "$needle" README.md || sdk_problems=1
+done
+for needle in "Apache-2.0" "Matt Pocock" "freebuff.com/plans" "freebuff.com/advertisers" "no official donation page"; do
+  grep -qF "$needle" THIRD_PARTY_NOTICES.md || sdk_problems=1
+done
+if [ "$sdk_problems" -eq 0 ]; then ok "C38 SDK adapter and credits"; else bad "C38 SDK adapter and credits"; fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

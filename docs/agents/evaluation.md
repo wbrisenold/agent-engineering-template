@@ -71,6 +71,11 @@ The upstream source is Freebuff BuffBench (Apache-2.0). This template keeps the
 useful ideas (runners, deterministic checks, judge rubric, trace review) without
 the TypeScript runtime, sandbox service or provider dependency.
 
+If the harness is the optional Codebuff SDK adapter, record its
+`traceSessionId`, model, `maxAgentSteps` and `previousRun` handoff with the
+result. A trace proves what the run did; it does not replace the deterministic
+check. See `docs/agents/sdk-adapter.md`.
+
 ## Limits
 
 - A pass proves one task on one fixture, not production quality.

@@ -87,20 +87,39 @@ gate passes. Choose a language in `config/project.env` (see
 - **Evals**: `./bin/tpl eval` runs any harness command against an isolated
   fixture. `evals/scenarios/bug-fix` has a real failing test; results are
   ignored; CI tests the runner with a stub. See `docs/agents/evaluation.md`.
+- **SDK adapter**: `docs/agents/sdk-adapter.md` maps the optional Codebuff SDK
+  to the roles, skills, checkpoint, eval trace and trust rules. The SDK is not
+  a dependency; the model is injected by the harness at runtime.
 - **Security**: `docs/agents/security.md` covers the Markdown-only trust
   boundary, executable agents, MCP, secrets and eval isolation.
 - **TUI sessions**: `scripts/tmux-agent.sh` is an optional tmux helper with
   bracketed paste and capture logs. tmux is not required.
 - **Upstream**: `docs/agents/upstream-capabilities.md` records the Freebuff
-  investigation, commit, licence and what was adopted, consolidated, deferred
-  or excluded.
+  and Codebuff SDK investigation, commit, licence and what was adopted,
+  consolidated, deferred or excluded.
+
+## Credits and support
+
+This template adapts engineering ideas from
+[Freebuff](https://github.com/CodebuffAI/freebuff), including its agents,
+docs, evals, runtime and tmux helpers. The Codebuff SDK informed the optional
+adapter contract. Freebuff and the SDK are Apache-2.0, Copyright CodebuffAI.
+The 26 Matt Pocock skills are MIT, Ponytail is MIT and Caveman is Apache-2.0.
+No upstream source code is copied or executed. The full credit and licence
+record is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+Freebuff is free and ad-funded. On 2026-12-10 it had no official donation page.
+Official support paths are the [optional paid plans](https://freebuff.com/plans),
+[advertising that funds free access](https://freebuff.com/advertisers), and
+the [Discord community](https://discord.gg/yXG3w7wxfs). Do not use an
+unofficial donation link.
 
 ## What is inside
 
 ```
 AGENTS.md              canonical agent instructions
 GLOSSARY.md            domain language
-docs/agents/           issue tracker, audit, context, roles, evals, security
+docs/agents/           issue tracker, audit, context, roles, evals, security, SDK adapter
 docs/engineering/      workflow, standards, build, gates, cleanup, validation
 docs/automation/       Ralph loop, agent compatibility, progress, local state
 docs/adr/              architecture decisions

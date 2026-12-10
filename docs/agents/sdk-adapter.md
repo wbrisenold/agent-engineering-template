@@ -1,0 +1,121 @@
+# Codebuff SDK adapter
+
+The Codebuff SDK (`@codebuff/sdk`) is an optional harness, not a template
+dependency. Use it when a project wants a TypeScript runner, streaming events,
+custom tools or SDK-managed sessions. The template stays Markdown and shell;
+this document maps the SDK to the role and security contracts.
+
+- SDK: <https://github.com/CodebuffAI/freebuff/tree/main/sdk>
+- Package: <https://www.npmjs.com/package/@codebuff/sdk>
+- Licence: Apache-2.0
+- Pinned commit inspected: `5a66e51fde20223f0e9192326a0711ac7d1688e0`
+
+## Mapping
+
+| Template contract | SDK hook | Rule |
+| --- | --- | --- |
+| `.agents/roles/*.md` | `agentDefinitions` | Read the Markdown body into `instructionsPrompt`; the harness injects the model, never the role file. |
+| `AGENTS.md` | `knowledgeFiles` | Pass the canonical file as project knowledge. |
+| `.agents/skills/*/SKILL.md` | `skillsDir` / `loadSkills` | Load project skills only. Leave `includeHomeSkills` false unless the process belongs to that user. |
+| Native, Portable, Minimum | `spawnableAgents`, `rootOnlySpawning` | Use subagents only when the harness declares them; otherwise run role passes in order. |
+| Checkpoint and handoff | `previousRun`, `onCompaction` | Keep the SDK state and the on-disk checkpoint. A summary never replaces the request. |
+| Eval trace | `traceSessionId`, `handleEvent` | Record the trace with the eval result; a passing check still needs a readable trace. |
+| Command budget | `maxAgentSteps` | Set a ceiling (about 20 for a bounded task); stop and checkpoint when it is reached. |
+| Secret and file policy | `fileFilter`, built-in `.env` block | Do not override the SDK `.env` block; add exclusions, never broaden them. |
+
+The SDK `AgentDefinition` requires a `model` field. That is the one place a
+model enters the system. Inject it from the environment:
+
+```ts
+model: process.env.CODEBUFF_MODEL as AgentDefinition['model']
+```
+
+Fail when the variable is empty. Never write the value into `.agents/roles/` or
+commit it.
+
+## Adapter sketch
+
+This is an example, not an installed dependency. Install `@codebuff/sdk` and
+Node 22 or later in the project that wants it.
+
+```ts
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { CodebuffClient } from '@codebuff/sdk'
+import type { AgentDefinition } from '@codebuff/sdk'
+
+const root = process.cwd()
+const model = process.env.CODEBUFF_MODEL
+if (!model) throw new Error('CODEBUFF_MODEL is required')
+
+function readRoles(): AgentDefinition[] {
+  return readdirSync(join(root, '.agents/roles'))
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => {
+      const text = readFileSync(join(root, '.agents/roles', file), 'utf8')
+      return {
+        id: file.replace(/\.md$/, ''),
+        displayName: file.replace(/\.md$/, ''),
+        model: model as AgentDefinition['model'],
+        instructionsPrompt: text.replace(/^---\n[\s\S]*?\n---\n/, ''),
+      }
+    })
+}
+
+const client = new CodebuffClient({
+  apiKey: process.env.CODEBUFF_API_KEY,
+  cwd: root,
+  disableAgentRegistry: true,
+  includeHomeSkills: false,
+  skillsDir: join(root, '.agents/skills'),
+})
+
+const result = await client.run({
+  agent: 'orchestrator',
+  agentDefinitions: readRoles(),
+  prompt: process.argv.slice(2).join(' '),
+  knowledgeFiles: { 'AGENTS.md': readFileSync(join(root, 'AGENTS.md'), 'utf8') },
+  maxAgentSteps: Number(process.env.AGENT_MAX_STEPS ?? 20),
+  handleEvent: (event) => {
+    if (event.type === 'error') console.error(event)
+  },
+})
+
+if (result.output.type === 'error') process.exitCode = 1
+console.error(`trace: ${result.traceSessionId}`)
+```
+
+The next run can pass `result` as `previousRun`. Write a checkpoint before that
+handoff; the SDK state is not a substitute for the request or the diff.
+
+## Trust rules
+
+The SDK confirms the template's boundary:
+
+- `loadLocalAgents` imports `.ts`, `.tsx`, `.js`, `.mjs` and `.cjs` files as
+  modules. Importing runs top-level code. Its default directories are
+  `{cwd}/.agents`, `{cwd}/../.agents` and `~/.agents`; `run()` does not import a
+  repository `.agents` directory unless the host passes `agentDirs`.
+- Pass `agentDefinitions` made from Markdown instead of loading repository
+  code. If you pass `agentDirs`, include only a directory the user trusts.
+- Registry templates can execute `handleSteps`. Pin trusted publishers with
+  `trustedAgentPublishers`, or set `disableAgentRegistry: true` when all agents
+  are local.
+- `loadMCPConfig` reads `.agents/mcp.json`; the runtime can then start the named
+  servers. Do not enable it from a clone without reading the command, URL and
+  environment.
+- `loadSkills` searches project `.agents/skills` and `.claude/skills`; home
+  skills are opt-in. Keep the default for server-side processes.
+- The SDK blocks `.env` and `.env.*` except `.env.example`, `.env.sample` and
+  `.env.template`. Keep that policy; a custom filter must not weaken it.
+
+## Verification
+
+An SDK adapter is not verified by this template. To verify one:
+
+1. Run `./bin/tpl role check` and `./bin/tpl capabilities` against the same
+   checkout.
+2. Run `./bin/tpl eval --scenario bug-fix --agent "node adapter.mjs"`.
+3. Record the SDK version, model name, `maxAgentSteps`, trace id and check
+   result. A model run is a sample, not a general quality proof.
