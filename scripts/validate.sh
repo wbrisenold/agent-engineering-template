@@ -596,7 +596,6 @@ fi
 if [ "$ctx_problems" -eq 0 ]; then ok "C39 Context Mode entry point"; else bad "C39 Context Mode entry point"; fi
 
 # C40 RTK does not add a hook when Context Mode already owns the shell output
-rtk_own_problems=0
 if (
   set -e
   sandbox="$tmpdir/rtk-own"
