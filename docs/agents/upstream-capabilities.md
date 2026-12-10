@@ -51,7 +51,10 @@ TypeScript, model configuration or runtime is copied or executed.
 - Review that checks the original request, missing requirements, dead code,
   unnecessary complexity and style, with no write access.
 - Command execution that preserves exit status and raw failure evidence, and
-  does not spend a model call to shorten short output.
+  does not spend a model call to shorten short output. The audit doc records
+  the working-directory, timeout and raw-evidence rules.
+- Review checks for missing requirements, dead code, reuse, scope and style;
+  `docs/agents/audit.md` §Review pass carries them.
 - Terminal, research and external-repository rules that prefer primary
   sources, citation and read-only access.
 - Task routing by request type, with native, portable and minimum levels.

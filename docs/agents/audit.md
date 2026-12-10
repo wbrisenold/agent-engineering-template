@@ -108,6 +108,29 @@ was not checked and what the user must verify.
 `code-review` owns the detailed review of a diff. Audit owns the requirement
 and evidence check around it; the two do not replace each other.
 
+## Review pass
+
+When the route reaches review, the reviewer is read-only and checks:
+
+- the original request and every requirement, including missing ones;
+- dead code, unused imports and sections deleted without reason;
+- reuse of existing functions instead of a duplicate;
+- the smallest change that satisfies the request;
+- style that matches the surrounding code;
+- unnecessary `try`/`catch` or error handling that hides a failure.
+
+Findings need a path, a line, severity and a required fix. A review that cannot
+run says so; it never invents findings or an independent reviewer.
+
+## Command execution
+
+For terminal work, pass a working directory and an explicit timeout for long
+or network commands. Keep the exit status. Extract only the lines that answer
+the question, but preserve the raw text of a failure, warning or stack trace.
+Short output stays raw; do not spend a model call to summarise it. Use
+`rtk bypass <command>` when compression hides the cause. A command that fails
+is evidence, not a reason to rewrite the check.
+
 ## Tests and limits
 
 `scripts/validate.sh` checks the contract: the docs and skill exist, `AGENTS.md`
