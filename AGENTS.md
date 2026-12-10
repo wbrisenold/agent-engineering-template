@@ -1,0 +1,101 @@
+# AGENTS.md
+
+Canonical instructions for every AI coding agent in this repository. Read this
+file first. It is model-independent and harness-independent. `CLAUDE.md`,
+`GEMINI.md` and other harness files point here; they do not restate it.
+
+## What this repository is
+
+A reusable, local-first template for building software with AI coding agents.
+It carries engineering standards, agent instructions, skills, scripts and
+quality gates. It is not an application. Each project created from it owns its
+own source, dependencies, tests, history and issue tracker.
+
+## Non-negotiables
+
+- Local-first, native builds. No containers, no Dockerfiles, no devcontainers.
+- One canonical checkout per repository. Reuse it; do not clone duplicates.
+- Keep warm build caches. Only `./bin/tpl clean` removes artifacts.
+- Never commit secrets, dependency directories, compiler caches or build output.
+- Every change is verified by `./bin/tpl check` before it is called done.
+- GitHub is the source of truth for work items: `docs/agents/issue-tracker.md`.
+- Do not push to a remote you were not asked to push to.
+
+## Commands
+
+| Command | Meaning |
+| --- | --- |
+| `./bin/tpl bootstrap` | Install or verify project prerequisites |
+| `./bin/tpl doctor` | Audit environment, tools, resources |
+| `./bin/tpl build` | Warm build (incremental) |
+| `./bin/tpl build-clean` | Clean build, only when asked |
+| `./bin/tpl build-release` | Release build |
+| `./bin/tpl run` | Launch the application |
+| `./bin/tpl open` | Warm build, then launch |
+| `./bin/tpl test` | Run tests |
+| `./bin/tpl lint` | Run linters |
+| `./bin/tpl format` | Format sources |
+| `./bin/tpl typecheck` | Static type checks |
+| `./bin/tpl check` | Full quality gate |
+| `./bin/tpl clean` | Remove build artifacts only |
+| `./bin/tpl status` | Repository and environment status |
+
+Toolchain commands live in `config/project.env`; the runner is
+`bin/tpl`. Read `docs/engineering/build-strategy.md` before changing them.
+
+## When the user says "open the app"
+
+Interpret it as: build the current session's changes incrementally, then
+launch the application that contains them. Never open an older installed
+build. Stop only the stale instance. If launching is impossible, give the
+exact verified command and say you did not run it. Procedure:
+`docs/engineering/build-strategy.md` §Launch and the `launch-app` skill.
+
+## Agent skills
+
+Skills are installed at `.agents/skills/` from `mattpocock/skills`, pinned in
+`skills-lock.json`. Every harness loads the same Markdown; if one lacks slash
+commands, open the skill's `SKILL.md` and follow it directly.
+
+### Issue tracker
+
+GitHub Issues in this repository, through the `gh` CLI. See
+`docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five canonical roles mapped to labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+
+## Engineering workflow
+
+Phases, skills and exit criteria: `docs/engineering/workflow.md`. In short:
+discover, prototype, specify, ticket, implement one vertical slice, review,
+retro. Use the smallest workflow that fits the risk.
+
+Standards: `docs/engineering/coding-standards.md` and
+`docs/engineering/architecture.md`. Quality gate:
+`docs/engineering/quality-gates.md`. Git and GitHub rules:
+`docs/engineering/git-workflow.md`.
+
+## Local work rules
+
+- Warm builds reuse dependencies and caches. Invalidate only what changed;
+  `docs/engineering/build-strategy.md` lists what invalidates what.
+- Keep the canonical checkout recorded in `docs/engineering/repositories.md`.
+  A second checkout needs a written reason and a removal date.
+- Cleanup: `./bin/tpl clean` for artifacts, `scripts/cleanup.sh --report` to
+  inspect. Read `docs/engineering/cleanup.md` before deleting anything.
+- Autonomous work: `scripts/ralph.sh` with bounded iterations; progress in
+  `docs/automation/progress.md`. Never push or merge from that loop.
+
+## Maintenance
+
+- Update skills deliberately: `scripts/skills.sh update`, then commit the lock.
+- Never edit installed `SKILL.md` files; put local policy in this file or in
+  `.agents/skills-local/`.
+- Template status and outstanding requirements:
+  `docs/engineering/validation.md`.

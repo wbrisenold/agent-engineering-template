@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# The one command interface. Project commands come from config/project.env.
+set -euo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root"
+
+config="$root/config/project.env"
+if [ -f "$config" ]; then
+  # shellcheck disable=SC1090
+  . "$config"
+fi
+
+say() { printf '%s\n' "$*"; }
+run() {
+  local label=$1 command=${2:-}
+  if [ -z "$command" ]; then
+    say "$label: not configured (copy config/project.env.example to config/project.env)"
+    return 0
+  fi
+  say "==> $label: $command"
+  # shellcheck disable=SC2086
+  bash -c "$command"
+}
+
+usage() {
+  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  cat <<'TXT'
+Commands:
+  bootstrap build build-clean build-release run open test lint format
+  typecheck check clean status doctor help
+TXT
+}
+
+command=${1:-help}
+shift || true
+case "$command" in
+  bootstrap) run bootstrap "${BOOTSTRAP_CMD:-}" ;;
+  build)     run build "${BUILD_CMD:-}" ;;
+  build-clean) run "build-clean" "${BUILD_CLEAN_CMD:-}" ;;
+  build-release) run "build-release" "${BUILD_RELEASE_CMD:-}" ;;
+  run|open)
+    if [ "$command" = open ]; then
+      if [ -n "${BUILD_CMD:-}" ]; then run build "$BUILD_CMD"; fi
+    fi
+    exec "$root/scripts/launch.sh" ;;
+  test)      run test "${TEST_CMD:-}" ;;
+  lint)      run lint "${LINT_CMD:-}" ;;
+  format)    run format "${FORMAT_CMD:-}" ;;
+  typecheck) run typecheck "${TYPECHECK_CMD:-}" ;;
+  check)
+    run lint "${LINT_CMD:-}"
+    run typecheck "${TYPECHECK_CMD:-}"
+    run test "${TEST_CMD:-}"
+    exec "$root/scripts/validate.sh" ;;
+  clean)     exec "$root/scripts/cleanup.sh" --clean-artifacts ;;
+  status)    exec "$root/scripts/status.sh" ;;
+  doctor)    exec "$root/scripts/doctor.sh" ;;
+  help|-h|--help) usage ;;
+  *) say "unknown command: $command"; usage; exit 2 ;;
+esac

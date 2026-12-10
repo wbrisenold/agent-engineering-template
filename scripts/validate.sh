@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# The template's own quality gate. Same script runs locally and in CI.
+set -uo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root"
+pass=0
+fail=0
+ok() { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
+bad() { printf 'FAIL %s\n' "$1"; fail=$((fail + 1)); }
+
+# C01 required files
+missing=0
+for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
+  docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md \
+  docs/engineering/validation.md docs/engineering/workflow.md \
+  docs/automation/ralph.md bin/tpl scripts/validate.sh skills-lock.json; do
+  [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
+done
+[ "$missing" -eq 0 ] && ok "C01 required files" || bad "C01 required files"
+
+# C02 AGENTS.md carries the required sections
+sections=0
+for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app"; do
+  grep -qF "$s" AGENTS.md || { printf '     no %s\n' "$s"; sections=1; }
+done
+[ "$sections" -eq 0 ] && ok "C02 AGENTS.md sections" || bad "C02 AGENTS.md sections"
+
+# C03 skill configuration present
+if [ -f docs/agents/issue-tracker.md ] && [ -f docs/agents/domain.md ] && [ -f docs/agents/triage-labels.md ]; then
+  ok "C03 skill configuration"
+else
+  bad "C03 skill configuration"
+fi
+
+# C04 relative links resolve
+if python3 scripts/check-links.py >/tmp/tpl-links.log 2>&1; then
+  ok "C04 relative links"
+else
+  printf '     %s\n' "$(head -5 /tmp/tpl-links.log)"
+  bad "C04 relative links"
+fi
+
+# C05 no container files
+if find . -path ./.git -prune -o \( -iname 'Dockerfile*' -o -iname 'docker-compose*' -o -name '.devcontainer' \) -print | grep -q .; then
+  bad "C05 no container files"
+else
+  ok "C05 no container files"
+fi
+
+# C06 no secrets in the tree
+if grep -rInE '(ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{24,})' \
+  --exclude-dir=.git --exclude-dir=.agents . >/tmp/tpl-secrets.log 2>&1 && [ -s /tmp/tpl-secrets.log ]; then
+  printf '     %s\n' "$(head -3 /tmp/tpl-secrets.log)"
+  bad "C06 no secrets"
+else
+  ok "C06 no secrets"
+fi
+
+# C07 scripts are executable
+notexec=0
+for f in bin/tpl scripts/*.sh; do
+  [ -x "$f" ] || { printf '     not executable: %s\n' "$f"; notexec=1; }
+done
+[ "$notexec" -eq 0 ] && ok "C07 executable bits" || bad "C07 executable bits"
+
+# C08 shell syntax
+shellbad=0
+for f in bin/tpl scripts/*.sh; do
+  bash -n "$f" || shellbad=1
+done
+[ "$shellbad" -eq 0 ] && ok "C08 shell syntax" || bad "C08 shell syntax"
+
+# C09 Python syntax
+if python3 -m py_compile scripts/check-links.py >/dev/null 2>&1; then
+  rm -rf scripts/__pycache__
+  ok "C09 Python syntax"
+else
+  bad "C09 Python syntax"
+fi
+
+# C10 skills installed and pinned
+if [ -f skills-lock.json ] && python3 - <<'PY' >/dev/null 2>&1 && [ "$(find .agents/skills -name SKILL.md 2>/dev/null | wc -l)" -ge 10 ]; then
+import json, sys
+lock = json.load(open("skills-lock.json"))
+skills = lock.get("skills", {})
+assert len(skills) >= 10, "too few pinned skills"
+assert all(len(s.get("commit", "")) >= 7 for s in skills.values()), "missing commit"
+PY
+  ok "C10 skills installed and pinned"
+else
+  bad "C10 skills installed and pinned"
+fi
+
+# C11 custom skills have the required shape
+custom=0
+for f in .agents/custom-skills/*/SKILL.md; do
+  [ -f "$f" ] || { custom=1; printf '     no custom skills\n'; break; }
+  for s in "name:" "description:" "## When to use" "## Procedure" "## Verification" "## Failure handling" "## Safety"; do
+    grep -qF "$s" "$f" || { printf '     %s lacks %s\n' "$f" "$s"; custom=1; }
+  done
+done
+[ "$custom" -eq 0 ] && ok "C11 custom skills" || bad "C11 custom skills"
+
+# C12 workflow present and container-free
+if [ -f .github/workflows/validate.yml ] && grep -q 'runs-on:' .github/workflows/validate.yml \
+  && ! grep -qE '^[[:space:]]*container:' .github/workflows/validate.yml; then
+  ok "C12 workflow"
+else
+  bad "C12 workflow"
+fi
+
+# C13 ignored artefacts
+if grep -q '^target/$' .gitignore && grep -q '^node_modules/$' .gitignore && grep -q '^\.env$' .gitignore; then
+  ok "C13 ignored artefacts"
+else
+  bad "C13 ignored artefacts"
+fi
+
+# C14 harness files stay pointers
+if [ "$(wc -l < CLAUDE.md)" -le 20 ] && [ "$(wc -l < GEMINI.md)" -le 20 ] \
+  && grep -q 'AGENTS.md' CLAUDE.md && grep -q 'AGENTS.md' GEMINI.md; then
+  ok "C14 harness pointers"
+else
+  bad "C14 harness pointers"
+fi
+
+# C15 command interface answers
+if ./bin/tpl status >/dev/null 2>&1; then
+  ok "C15 command interface"
+else
+  bad "C15 command interface"
+fi
+
+# C16 Ralph cannot push or merge
+if ! grep -qE 'git[[:space:]]+push|gh[[:space:]]+pr[[:space:]]+merge|git[[:space:]]+reset[[:space:]]+--hard' scripts/ralph.sh; then
+  ok "C16 Ralph safety"
+else
+  bad "C16 Ralph safety"
+fi
+
+printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

@@ -1,0 +1,31 @@
+# Build artifacts
+target/
+dist/
+build/
+out/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+
+# Dependencies and caches
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.cache/
+.sccache/
+.ccache/
+
+# Local configuration
+.env
+.env.local
+config/project.env
+.DS_Store
+
+# Local agent state
+.agents/skills-local/
+.scratch/
+ralph.log
