@@ -5,10 +5,10 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 **Verified** when its check passed on a commit that contains the code it
 describes, or when the command in its evidence returns the stated result.
 
-Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-38 of 38. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
-findings. GitHub Actions runs the same checks plus both linters on every push
-and pull request.
+Last local run: 2026-12-10, Linux x86_64: `./bin/tpl check` passed 44 of 44.
+Linters: `shellcheck` and `actionlint` are not installed in this workspace, so
+neither ran here. GitHub Actions runs the same checks plus both linters on
+every push and pull request.
 
 ## Requirement status
 
@@ -56,6 +56,12 @@ and pull request.
 | Codebuff SDK adapter | Verified | C38 `scripts/check-sdk-contract.py`: 9 role rows match the role pack, read-only roles have no write tools, SDK pinned 0.10.7 |
 | Upstream credits and support | Verified | C38: `THIRD_PARTY_NOTICES.md` and README name the Apache-2.0 credit, paid plans, advertisers and Discord; no unofficial donation link |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
+| Context Mode entry point | Verified | C39: `./bin/tpl context` help and status JSON are valid; `tests/context-mode.sh` passes 11 fixtures |
+| RTK and Context Mode do not double-filter | Verified | C40: with Context Mode hooks `configured`, `scripts/rtk.sh hook` makes no `rtk init` call and prints the reason |
+| Context Mode licence and provenance | Verified | C41: Elastic-2.0 text in `licenses/`, notices name version 2.2.12 and its sha256, no upstream bundle in the tree |
+| Context Mode in instructions and policy | Verified | C42: `AGENTS.md`, README, agent policy, context skill, context doc and context-manager role name the tools |
+| No machine-specific paths | Verified | C43: no `/home/ken`, `/opt/Freebuff` or `gnome-libsecret` anywhere in the tree |
+| Capability probe reports Context Mode | Verified | C44: `agent-capabilities.sh --json` carries `context_mode` with a readiness value |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
 | Public repository | Verified | `gh repo view --json visibility` returns PUBLIC |
 
@@ -138,6 +144,19 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 - Freebuff has no official donation page as of 2026-12-10. The template links
   its official paid plans, advertisers and community instead of inventing a
   donation URL.
+- The Freebuff Context Mode route was configured, not run. This workspace has
+  no Freebuff Desktop, no `~/.agents` and no keyring, so the MCP handshake,
+  hook execution, user approval and encrypted storage are `not-tested`. Only a
+  machine with the host and the owner present can prove them.
+- The Freebuff hook matcher is the owner-reported set
+  (`Bash|Read|Grep|Edit|Write`). Upstream 2.2.12 ships a Codex matcher of
+  `Bash|apply_patch|mcp__context_mode__ctx_.*`. The difference is documented, not
+  hidden.
+- Context Mode is Elastic-2.0 and is never vendored. Installation is opt-in,
+  needs Node 24.15 with `node:sqlite`, and a failed install leaves the fallback
+  intact.
+- No launcher rewrite and no keyring repair are automated. A credential-store
+  fault is reported, never bypassed.
 
 ## Run log
 
@@ -154,6 +173,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | GitHub Actions 48635360275 | success at `9e6cd7b`, 37 checks plus both linters |
 | 2026-12-10 | GitHub Actions 48636923508 | success at `1449287`, 38 checks plus both linters |
 | 2026-12-10 | GitHub Actions 48638203229 | success at `c8cf262`, SDK contract and credit gate |
+| 2026-12-10 | local, Linux x86_64 | 44 passed, 0 failed; Context Mode entry point, merge, RTK ownership, licence and docs |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull

@@ -3,7 +3,7 @@ role: context-manager
 purpose: Preserve the facts a task needs across compaction, handoff and model changes.
 inputs: [request, active state, diff, failing checks, file list]
 outputs: [checkpoint, compact working set, next action]
-tools: [read, checkpoint script]
+tools: [read, checkpoint script, ctx_* when the host provides them]
 level: all
 ---
 
@@ -26,6 +26,11 @@ real context window.
    referenced file changes.
 6. On recovery, read the checkpoint, diff and current files, then re-run the
    smallest failing check.
+7. Route large evidence through Context Mode when the session exposes it:
+   `ctx_execute` or `ctx_batch` for output, `ctx_index` and `ctx_search` for
+   documents, `ctx_resume` for the last state block. Put the pointer in the
+   checkpoint. When the tools are absent, record `fallback` and keep the raw
+   output. Never treat a shortened view as evidence.
 
 ## Output contract
 

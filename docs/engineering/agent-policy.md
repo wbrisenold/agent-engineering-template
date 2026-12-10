@@ -42,6 +42,27 @@ Commit messages, code comments and `docs/` follow their own standards, not the
 caveman voice. Stop on "stop caveman" or "normal mode". If the user needs a
 full explanation, give it: correctness outranks brevity.
 
+## Context Mode: large evidence
+
+Context Mode is the preferred engine for large tool output. Read
+`docs/agents/context-management.md` and
+`.agents/custom-skills/context-management/SKILL.md`. `./bin/tpl context
+status` reports it; ask once per session.
+
+- `ctx_execute` or `ctx_batch` for large logs, diffs and search output;
+  `ctx_index` and `ctx_search` for large documents; `ctx_resume` at a recovery
+  boundary.
+- Keep the full output and a pointer. A bounded view is not evidence. Re-run
+  raw after a failure, a warning or a security finding.
+- Never index secrets or `.env` values. Never call `ctx_purge` or
+  `ctx_upgrade` without an explicit instruction.
+- No Context Mode: the reading policy, RTK and the checkpoint carry the work.
+  Write `fallback` in the report.
+- Do not claim a context-window change. Context Mode changes what enters the
+  context, not the size of the window.
+- Freebuff has no native adapter. It uses the Codex server adapter as a
+  compatibility shim: `docs/agents/context-mode.md`.
+
 ## RTK: compact command output
 
 RTK is a CLI proxy that compresses command output before the agent reads it
@@ -73,6 +94,12 @@ vendored here; this template installs it when it is missing.
   you to trust the hook in `/hooks`; the others patch without a prompt.
   `./bin/tpl doctor` reports the hook state. Without a hook, nothing breaks.
   `rtk gain` reports savings.
+- Ownership: Context Mode and the RTK hook both rewrite shell output, so two
+  interceptors must not touch one command. When `./bin/tpl context status`
+  says the hooks are `configured` for this host, `scripts/rtk.sh hook`
+  refuses to add the RTK hook and RTK stays explicit: `rtk <command>`. Do not
+  force both. When Context Mode is absent or `fallback`, the RTK hook is
+  normal.
 - Never let compression hide a failure, a warning or a stack trace. Rerun the
   raw command with `rtk bypass <command>` when the compacted output is unclear.
 - Compression is for command output, not for evidence. Quote exact errors,
@@ -134,6 +161,7 @@ caveman voice; commit messages do not.
 2. Read `.agents/skills/ponytail/SKILL.md`,
    `.agents/skills/caveman/SKILL.md` and the audit skill in full.
 3. Run `scripts/rtk.sh ensure`, or `./bin/tpl bootstrap` on a new machine;
-   use `rtk` for noisy commands.
+   use `rtk` for noisy commands. Run `./bin/tpl context status` once and
+   record the readiness label.
 4. Work under the audit, policy and context rules without weakening
    verification.

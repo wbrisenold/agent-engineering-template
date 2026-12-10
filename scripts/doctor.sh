@@ -78,6 +78,13 @@ for policy_skill in ponytail caveman; do
   fi
 done
 
+printf '\nContext Mode (optional)\n'
+if [ -x scripts/context-mode.sh ]; then
+  scripts/context-mode.sh status 2>/dev/null | sed 's/^/  /'
+else
+  printf '  script         missing\n'
+fi
+
 printf '\nSummary\n'
 if [ "$missing_required" -eq 1 ]; then
   printf '  required tools missing: install them before work\n'

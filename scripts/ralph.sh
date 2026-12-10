@@ -59,6 +59,15 @@ else
   tail -3 "$tmpdir/rtk.log" || true
 fi
 
+ctx_note="unavailable; keep raw output"
+if ctx_json=$(scripts/context-mode.sh status --json 2>/dev/null); then
+  if printf '%s' "$ctx_json" | grep -q '"readiness": "configured"'; then
+    ctx_note="ready; route large logs, diffs and searches through ctx_execute or ctx_batch, then re-run raw after a failure"
+  else
+    ctx_note="present but not configured; keep raw output"
+  fi
+fi
+
 for i in $(seq 1 "$iterations"); do
   now=$(date +%s)
   if [ $((now - start)) -gt $((max_minutes * 60)) ]; then
@@ -91,6 +100,7 @@ for i in $(seq 1 "$iterations"); do
     printf 'Default policy: read docs/engineering/agent-policy.md and follow .agents/skills/ponytail/SKILL.md and .agents/skills/caveman/SKILL.md.\n'
     printf 'Also read .agents/custom-skills/audit/SKILL.md, .agents/custom-skills/context-management/SKILL.md and .agents/custom-skills/codebase-discovery/SKILL.md.\n'
     printf 'RTK is %s. Use rtk bypass when compacted output is unclear; do not install a harness hook.\n' "$rtk_note"
+    printf 'Context Mode is %s.\n' "$ctx_note"
     printf 'Implement GitHub issue #%s (labelled ready-for-agent; its blockers are closed).\n' "$current_ticket"
     printf 'Run the proportionate pre-execution audit; follow the routing table; keep a checkpoint with scripts/checkpoint.sh when work spans steps.\n'
     printf 'Implement the smallest complete solution. Run ./bin/tpl check.\n'

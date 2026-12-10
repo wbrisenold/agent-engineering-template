@@ -39,6 +39,7 @@ The one command interface. Project commands come from config/project.env.
   check          full quality gate
   role           list, show or check model-neutral roles
   capabilities   report harness capability level and tools
+  context        install, configure or report Context Mode for one host
   eval           run an agent eval scenario
   clean          remove build artefacts only
   status         repository and environment status
@@ -98,6 +99,7 @@ case "$command" in
     exec "$root/scripts/validate.sh" ;;
   role)         exec "$root/scripts/agent-role.sh" "$@" ;;
   capabilities) exec "$root/scripts/agent-capabilities.sh" "$@" ;;
+  context)      exec "$root/scripts/context-mode.sh" "$@" ;;
   eval)         exec "$root/scripts/agent-eval.sh" "$@" ;;
   clean)     exec "$root/scripts/cleanup.sh" --clean-artifacts ;;
   status)    exec "$root/scripts/status.sh" ;;

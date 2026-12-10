@@ -49,6 +49,24 @@ BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
   tmux helper adapt ideas from the Freebuff repository. The template does not
   claim authorship of those ideas.
 
+## Context Mode
+
+- Source: <https://github.com/mksglu/context-mode>
+- Release: `v2.2.12`, asset `context-mode.tar.gz`, sha256
+  `7f3bf7064f717333ebda319ed21c43dd92afdd4dd76a1777594f76858d6e84d4`
+- Licence: Elastic License 2.0, Copyright Mert Koseoglu
+- Text: `licenses/context-mode-Elastic-2.0.txt`
+- Use: installed by the user with `./bin/tpl context install --apply` and
+  configured for one host at a time. **Not vendored**: no upstream source,
+  bundle or archive is stored in this repository, and no upstream file is
+  relicensed under MIT. The template only writes its own launcher, readme text
+  and JSON entries.
+- Limits: Elastic-2.0 restricts providing the software to others as a hosted
+  or managed service. Installing and using it locally is what this template
+  does. Do not copy its source into this repository.
+- See `docs/adr/0003-context-mode-as-context-engine.md` and
+  `docs/agents/context-mode.md`.
+
 ## Support the upstream projects
 
 Freebuff is free and ad-funded. On 2026-12-10 it had no official donation page;

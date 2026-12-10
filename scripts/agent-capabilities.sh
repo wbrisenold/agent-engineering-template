@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Report the capability level and tools the current harness provides.
 set -euo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 json=0
 case "${1:-}" in
   --json) json=1 ;;
@@ -56,9 +57,22 @@ compact=${TPL_CONTEXT_COMPACT:-$((budget * 3 / 5))}
 valid_tokens "$compact" || { printf 'TPL_CONTEXT_COMPACT must be a positive integer: %s\n' "$compact" >&2; exit 2; }
 [ "$compact" -lt "$budget" ] || { printf 'TPL_CONTEXT_COMPACT must be below TPL_CONTEXT_BUDGET\n' >&2; exit 2; }
 
+ctx_block=null
+ctx_ready=unknown
+if [ -x "$root/scripts/context-mode.sh" ]; then
+  ctx_out=$("$root/scripts/context-mode.sh" status --json 2>/dev/null || true)
+  case "$ctx_out" in
+    \{*)
+      ctx_block=$ctx_out
+      ctx_ready=$(printf '%s\n' "$ctx_out" | sed -n 's/.*"readiness": "\([a-z-]*\)".*/\1/p')
+      [ -n "$ctx_ready" ] || ctx_ready=unknown
+      ;;
+  esac
+fi
+
 if [ "$json" -eq 1 ]; then
-  printf '{"level":"%s","subagents":%s,"level_source":"%s","tools":{"shell":%s,"git":%s,"rtk":%s,"gh":%s,"rg":%s,"tmux":%s,"python3":%s,"network":"%s"},"context":{"budget_tokens":%s,"compact_tokens":%s}}\n' \
-    "$level" "$subagents" "$level_source" "$shell" "$git" "$rtk" "$gh" "$rg" "$tmux" "$python" "$network" "$budget" "$compact"
+  printf '{"level":"%s","subagents":%s,"level_source":"%s","tools":{"shell":%s,"git":%s,"rtk":%s,"gh":%s,"rg":%s,"tmux":%s,"python3":%s,"network":"%s"},"context":{"budget_tokens":%s,"compact_tokens":%s},"context_mode":%s}\n' \
+    "$level" "$subagents" "$level_source" "$shell" "$git" "$rtk" "$gh" "$rg" "$tmux" "$python" "$network" "$budget" "$compact" "$ctx_block"
   exit 0
 fi
 
@@ -74,4 +88,5 @@ printf 'ripgrep:          %s\n' "$rg"
 printf 'tmux:             %s\n' "$tmux"
 printf 'Python:           %s\n' "$python"
 printf 'Context budget:   %s tokens (compact near %s)\n' "$budget" "$compact"
+printf 'Context Mode:     %s (./bin/tpl context status)\n' "$ctx_ready"
 printf '\nSubagents are declared by the harness, not detected. Set AGENT_SUBAGENTS=1 only when true.\n'

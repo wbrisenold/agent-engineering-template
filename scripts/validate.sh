@@ -574,5 +574,102 @@ for needle in "Apache-2.0" "Matt Pocock" "freebuff.com/plans" "freebuff.com/adve
 done
 if [ "$sdk_problems" -eq 0 ]; then ok "C38 SDK adapter and credits"; else bad "C38 SDK adapter and credits"; fi
 
+# C39 Context Mode entry point, status contract and offline fixtures
+ctx_problems=0
+[ -x scripts/context-mode.sh ] || ctx_problems=1
+[ -x tests/context-mode.sh ] || ctx_problems=1
+./bin/tpl context help >/dev/null 2>&1 || ctx_problems=1
+if ! scripts/context-mode.sh status --json >"$tmpdir/ctx.json" 2>/dev/null; then
+  ctx_problems=1
+fi
+if ! python3 -c 'import json,sys
+d = json.load(open(sys.argv[1]))
+for key in ("harness", "context_adapter", "install", "mcp", "hooks", "readiness", "hook_approval"):
+    assert key in d, key
+assert d["readiness"] in ("fallback", "installed-only", "mcp-ready", "configured"), d["readiness"]' "$tmpdir/ctx.json" 2>/dev/null; then
+  ctx_problems=1
+fi
+if ! tests/context-mode.sh >"$tmpdir/ctx-test.log" 2>&1; then
+  printf '     %s\n' "$(head -3 "$tmpdir/ctx-test.log")"
+  ctx_problems=1
+fi
+if [ "$ctx_problems" -eq 0 ]; then ok "C39 Context Mode entry point"; else bad "C39 Context Mode entry point"; fi
+
+# C40 RTK does not add a hook when Context Mode already owns the shell output
+rtk_own_problems=0
+if (
+  set -e
+  sandbox="$tmpdir/rtk-own"
+  mkdir -p "$sandbox/scripts" "$sandbox/bin"
+  cp scripts/rtk.sh "$sandbox/scripts/rtk.sh"
+  cat >"$sandbox/scripts/context-mode.sh" <<'CM'
+#!/bin/sh
+echo '{ "harness": "freebuff", "hooks": "configured", "readiness": "configured" }'
+CM
+  chmod +x "$sandbox/scripts/context-mode.sh"
+  cat >"$sandbox/bin/rtk" <<'RTK'
+#!/bin/sh
+case "${1:-}" in
+  gain) exit 0 ;;
+  --version) echo "rtk fixture" ;;
+  init) printf '%s\n' "$*" >> "$RTK_HOOK_LOG" ;;
+  *) exit 0 ;;
+esac
+RTK
+  chmod +x "$sandbox/bin/rtk"
+  : >"$tmpdir/rtk-own.log"
+  PATH="$sandbox/bin:/usr/bin:/bin" RTK_HOOK_LOG="$tmpdir/rtk-own.log" \
+    "$sandbox/scripts/rtk.sh" hook codex >"$tmpdir/rtk-own.out" 2>&1
+  [ ! -s "$tmpdir/rtk-own.log" ] || exit 1
+  grep -q 'context-mode owns the hooks' "$tmpdir/rtk-own.out"
+); then ok "C40 RTK hook ownership"; else bad "C40 RTK hook ownership"; fi
+
+# C41 Context Mode licence, provenance and no vendored bundle
+license_problems=0
+[ -s licenses/context-mode-Elastic-2.0.txt ] || license_problems=1
+grep -qi 'elastic license' licenses/context-mode-Elastic-2.0.txt || license_problems=1
+for needle in "Context Mode" "Elastic-2.0" "2.2.12" "Not vendored"; do
+  grep -qF "$needle" THIRD_PARTY_NOTICES.md || license_problems=1
+done
+if find . -path ./.git -prune -o \( -name 'server.mjs' -o -name 'hook.mjs' -o -name 'context-mode*.tar.gz' \) -print | grep -q .; then
+  license_problems=1
+fi
+if [ "$license_problems" -eq 0 ]; then ok "C41 Context Mode licence"; else bad "C41 Context Mode licence"; fi
+
+# C42 Context Mode is wired into the instructions, policy and context docs
+ctx_docs=0
+for needle in "./bin/tpl context" "docs/agents/context-mode.md"; do
+  grep -qF "$needle" AGENTS.md || ctx_docs=1
+done
+grep -qF "Context Mode" README.md || ctx_docs=1
+for needle in ctx_execute ctx_batch; do
+  grep -qF "$needle" docs/engineering/agent-policy.md || ctx_docs=1
+  grep -qF "$needle" docs/agents/context-management.md || ctx_docs=1
+  grep -qF "$needle" .agents/custom-skills/context-management/SKILL.md || ctx_docs=1
+done
+grep -qF "ctx_execute" .agents/roles/context-manager.md || ctx_docs=1
+if [ "$ctx_docs" -eq 0 ]; then ok "C42 Context Mode wiring"; else bad "C42 Context Mode wiring"; fi
+
+# C43 no machine-specific path reaches the template
+path_problems=0
+if grep -rn --exclude-dir=.git --exclude=.git --exclude=validate.sh --exclude=validation.md \
+  -e '/home/ken' -e '/opt/Freebuff' -e 'gnome-libsecret' . >"$tmpdir/paths.log" 2>&1; then
+  printf '     %s\n' "$(head -3 "$tmpdir/paths.log")"
+  path_problems=1
+fi
+if [ "$path_problems" -eq 0 ]; then ok "C43 no machine paths"; else bad "C43 no machine paths"; fi
+
+# C44 the capability probe reports Context Mode separately
+cap_ctx_problems=0
+scripts/agent-capabilities.sh --json >"$tmpdir/cap-ctx.json" 2>/dev/null || cap_ctx_problems=1
+if ! python3 -c 'import json,sys
+d = json.load(open(sys.argv[1]))
+c = d["context_mode"]
+assert isinstance(c, dict), c
+assert c["readiness"] in ("fallback", "installed-only", "mcp-ready", "configured", "unknown"), c' "$tmpdir/cap-ctx.json" 2>/dev/null; then
+  cap_ctx_problems=1
+fi
+if [ "$cap_ctx_problems" -eq 0 ]; then ok "C44 capability probe reports context"; else bad "C44 capability probe reports context"; fi
+
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

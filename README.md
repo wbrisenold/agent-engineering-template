@@ -69,6 +69,11 @@ gate passes. Choose a language in `config/project.env` (see
   `.agents/custom-skills/context-management/` keep the request, unresolved
   work, errors and next action under a budget. `scripts/checkpoint.sh` writes
   `docs/automation/state.md` at handoff and compaction boundaries.
+- **Context Mode**: optional local engine for large tool output. One command,
+  `./bin/tpl context status`, reports the install, the MCP entry, the hooks and
+  the readiness label. Freebuff has no native adapter and uses the Codex server
+  adapter as a compatibility shim. Nothing is vendored. See
+  `docs/agents/context-mode.md`.
 - **Routing**: `docs/agents/routing.md` maps bug, feature, refactor, build
   failure, research, launch, autonomous and review work to existing skills.
 - **Discovery and orchestration**: search first, read narrowly; native
@@ -106,7 +111,8 @@ docs, evals, runtime and tmux helpers. The Codebuff SDK informed the optional
 adapter contract. Freebuff and the SDK are Apache-2.0, Copyright CodebuffAI.
 The 26 Matt Pocock skills are MIT, Ponytail is MIT and Caveman is Apache-2.0.
 No upstream Freebuff files are vendored; the tmux helper adapts the
-bracketed-paste sequence. The full credit and licence
+bracketed-paste sequence. Context Mode is Elastic-2.0 and is installed by the
+user, never vendored. The full credit and licence
 record is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 Freebuff is free and ad-funded. On 2026-12-10 it had no official donation page.

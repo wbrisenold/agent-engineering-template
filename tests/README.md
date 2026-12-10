@@ -13,5 +13,10 @@ C17 runs it on every `./bin/tpl check`. It needs a C compiler and prints
 stale-HEAD warning and rejection of a missing task, a multiline value and an
 unknown command. Check C30 runs it.
 
+`context-mode.sh` tests the Context Mode entry point offline: a fixture home,
+a fake binary, a merge that keeps unrelated servers and hooks, idempotence,
+refusal of invalid JSON, scoped removal and the fallback status. Check C39 runs
+it. The RTK ownership rule has its own fixture in check C40.
+
 Template checks do not live here: they are `scripts/validate.sh`, run by
 `./bin/tpl check` and CI.

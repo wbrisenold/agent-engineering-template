@@ -14,5 +14,13 @@ else
 fi
 printf 'Remote:     %s\n' "$(git remote get-url origin 2>/dev/null || echo none)"
 printf 'Skills:     %s installed\n' "$(find .agents/skills -name SKILL.md 2>/dev/null | wc -l | tr -d ' ')"
+ctx_line=off
+if [ -x scripts/context-mode.sh ]; then
+  ctx_json=$(scripts/context-mode.sh status --json 2>/dev/null || true)
+  ctx_ready=$(printf '%s\n' "$ctx_json" | sed -n 's/.*"readiness": "\([a-z-]*\)".*/\1/p')
+  ctx_version=$(printf '%s\n' "$ctx_json" | sed -n 's/.*"version": "\([^"]*\)".*/\1/p')
+  [ -n "$ctx_ready" ] && ctx_line="${ctx_version:-unknown} ($ctx_ready)"
+fi
+printf 'Context:    %s\n' "$ctx_line"
 printf 'Artifacts:  %s\n' "$(du -sh target dist build out 2>/dev/null | tr '\n' ' ' || echo none)"
 printf 'Disk free:  %s\n' "$(df -h . | awk 'NR==2 {print $4}')"

@@ -7,6 +7,7 @@ agent_arg=${2:-}
 install_dir=${RTK_INSTALL_DIR:-$HOME/.local/bin}
 installer_url=${RTK_INSTALLER_URL:-https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh}
 caller_path=$PATH
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 usable() {
   command -v rtk >/dev/null 2>&1 && rtk gain >/dev/null 2>&1
@@ -72,6 +73,15 @@ ensure_rtk() {
   check
 }
 
+# Context Mode and the RTK hook would filter the same shell command twice.
+# When Context Mode owns the hooks for this host, RTK stays explicit-only.
+context_owns_hooks() {
+  [ -x "$root/scripts/context-mode.sh" ] || return 1
+  local out
+  out=$("$root/scripts/context-mode.sh" status --json 2>/dev/null) || return 1
+  printf '%s' "$out" | grep -q '"hooks": "configured"'
+}
+
 hook() {
   local agent=${1:-${RTK_AGENT:-}}
   if [ -z "$agent" ]; then
@@ -87,6 +97,12 @@ hook() {
       printf 'no harness detected; pass one: claude, codex, gemini, copilot, opencode, cursor\n' >&2
       return 2
     fi
+  fi
+  if context_owns_hooks && [ "${RTK_ALLOW_HOOK_WITH_CONTEXT_MODE:-0}" != 1 ]; then
+    printf 'context-mode owns the hooks for this host; rtk hook not installed\n'
+    printf 'rtk stays explicit: rtk <command>\n'
+    printf 'set RTK_ALLOW_HOOK_WITH_CONTEXT_MODE=1 to install both anyway (not recommended)\n'
+    return 0
   fi
   case "$agent" in
     claude) rtk init -g --hook-only --auto-patch ;;

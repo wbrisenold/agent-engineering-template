@@ -11,6 +11,42 @@ Reduce context consumption, never the completeness of the work. Context
 management is a reading and recording policy. It never changes the model's real context window, and no report may claim
 that it does.
 
+## Evidence routing
+
+Context Mode is the preferred engine for large evidence when the host has it.
+`./bin/tpl context status` reports the state. Ask once per session, not on
+every prompt.
+
+| Workload | First choice | Fallback |
+| --- | --- | --- |
+| Short command, small edit, exact read | native tool | the same, no summariser |
+| Large build or test log, big diff, wide search output | `ctx_execute` or `ctx_batch` | paged raw read |
+| Large external document or data | `ctx_index`, then `ctx_search` | targeted read of the source |
+| Independent commands | `ctx_batch` | run them one by one, keep each exit status |
+| Session recovery | `ctx_resume` plus the checkpoint | the checkpoint alone |
+
+Rules:
+
+- Store the full output first, then return a bounded view with a pointer.
+  Never drop the only copy of a failure.
+- A shortened view is a pointer, not evidence. Re-run raw when a check fails,
+  or when a warning, stack trace or security result is in doubt.
+- Do not send an RTK-compressed result into `ctx_*` and treat it as the
+  original. One lossy layer per output.
+- Do not index secrets, `.env` values, keys or unrelated home files.
+- The database is auxiliary. The checkpoint, the issue and Git stay the
+  record of the task.
+- `fallback` means the reading policy below is the whole mechanism. Say so in
+  the report.
+
+The nine tools are `ctx_execute`, `ctx_batch`, `ctx_index`, `ctx_search`,
+`ctx_resume`, `ctx_stats`, `ctx_doctor`, `ctx_upgrade` and `ctx_purge`. Read
+the real names and parameters from the session, never from memory. Never call
+`ctx_purge` or `ctx_upgrade` on your own.
+
+Details, including the Freebuff compatibility limit:
+[context-mode.md](context-mode.md).
+
 ## Budget
 
 - Use the window the harness reports. If it reports none, assume a conservative
@@ -111,7 +147,8 @@ before continuing.
 
 1. Read `docs/automation/state.md`, `docs/automation/progress.md` and `git log`.
 2. Read the current diff and the files named in the checkpoint.
-3. Re-run the smallest failing check to regenerate evidence.
+3. Re-run the smallest failing check to regenerate evidence. When Context
+   Mode is ready, use `ctx_resume` and `ctx_search` for the stored evidence.
 4. Compare the request with the checkpoint; restore any missing requirement.
 5. Continue from `Next`; update the checkpoint after the next boundary.
 
@@ -134,3 +171,5 @@ replaces the issue or the diff.
   number, not a measurement.
 - If the harness compacts without warning, recover from disk and re-check the
   files. Do not trust a reconstructed summary alone.
+- The local database holds tool evidence, not the task. Losing it must not
+  lose the work; the checkpoint and the diff still recover it.

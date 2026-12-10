@@ -34,19 +34,25 @@ diff, failing-test evidence and any earlier checkpoint.
    Read a 100-250 line window around the needed symbol in a long file. Do not
    re-read unchanged lines. Use `rtk bypass` when compressed output loses a
    failure or stack trace.
-4. **Write a checkpoint** before compaction, handoff, a long command, a risky
+4. **Route the evidence.** When `./bin/tpl context status` reports a ready
+   Context Mode, send large output through it: `ctx_execute` or `ctx_batch`
+   for logs, diffs and searches, `ctx_index` and `ctx_search` for large
+   documents, `ctx_resume` at a recovery boundary. Keep the full output and
+   the pointer. Re-run raw after a failure. When the tools are absent, say
+   `fallback` and use the reading policy alone.
+5. **Write a checkpoint** before compaction, handoff, a long command, a risky
    edit or the end of an iteration:
    `scripts/checkpoint.sh write --task "..." --next "..." --validation "..."`.
    Keep it one line per field; no secrets.
-5. **Compact into a working set.** Keep recent evidence verbatim and keep the
+6. **Compact into a working set.** Keep recent evidence verbatim and keep the
    newest read of an unedited file. Replace older file reads with a path and
    symbol outline, and older tool output with command, exit status and the one
    fact learned. Keep the user's words, unresolved errors and decisions
    intact. Do not stack two lossy summaries over the same evidence.
-6. **Recover.** Read the checkpoint, then the current diff and files. A summary
+7. **Recover.** Read the checkpoint, then the current diff and files. A summary
    is historical; it cannot add requirements or override the user. Invalidate
    it when `HEAD`, the task or a referenced file changed.
-7. **Hand off.** Give the next session the checkpoint, the next action and the
+8. **Hand off.** Give the next session the checkpoint, the next action and the
    exact verification command. Use `/handoff` when it is installed.
 
 ## Output contract
@@ -62,6 +68,8 @@ lacks the task, next action or failing evidence is not a usable checkpoint.
 - The user request and every unresolved requirement are still present.
 - Failing tests, errors and security findings survived compaction.
 - The next action names a file, symbol or command.
+- Large output has a stored pointer, and the exact failure text is
+  recoverable through it.
 - A fresh session can continue from the checkpoint, the diff and the gate.
 
 ## Failure handling
@@ -75,5 +83,7 @@ re-run the smallest command that regenerates it.
 
 Never store secrets, tokens, personal data or full user assets in a
 checkpoint. Never delete the original request, failed-test output or security
-findings to save tokens. Do not claim the ability to change a model's context
+findings to save tokens. Never index secrets, `.env` values or private keys in
+a context store, and never call `ctx_purge` or `ctx_upgrade` without an
+explicit instruction. Do not claim the ability to change a model's context
 window externally.

@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Offline fixtures for scripts/context-mode.sh. No network, no real HOME.
+set -uo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+pass=0
+fail=0
+# Keep the fixtures hermetic: no real host signal may leak in.
+unset FREEBUFF_BUN FREEBUFF_SESSION CODEBUFF_API_KEY CLAUDE_CODE_ENTRYPOINT \
+  CLAUDE_PROJECT_DIR CONTEXT_MODE_HARNESS AGENT_HARNESS CONTEXT_MODE_BIN \
+  CONTEXT_MODE_HOME CONTEXT_MODE_BIN_DIR
+ok() { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
+bad() { printf 'FAIL %s\n' "$1"; fail=$((fail + 1)); }
+
+fake_home="$work/home"
+mkdir -p "$fake_home/.agents" "$fake_home/.local/bin"
+script="$root/scripts/context-mode.sh"
+[ -x "$script" ] || { printf 'FAIL script not executable\n'; exit 1; }
+
+# A fake context-mode binary: status and doctor only.
+cat >"$fake_home/.local/bin/context-mode" <<'FAKE'
+#!/bin/sh
+case "${1:-}" in
+  --version) echo "2.2.12" ;;
+  doctor) echo "fake doctor: all checks pass" ;;
+  *) exit 0 ;;
+esac
+FAKE
+chmod +x "$fake_home/.local/bin/context-mode"
+
+cat >"$fake_home/.agents/mcp.json" <<'JSON'
+{
+  "mcpServers": {
+    "super-productivity": {
+      "url": "http://127.0.0.1:3000/mcp"
+    }
+  },
+  "unrelated": true
+}
+JSON
+cat >"$fake_home/.agents/hooks.json" <<'JSON'
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          { "type": "command", "command": "/usr/local/bin/security-check" }
+        ]
+      }
+    ]
+  }
+}
+JSON
+before_mcp=$(cksum <"$fake_home/.agents/mcp.json")
+before_hooks=$(cksum <"$fake_home/.agents/hooks.json")
+
+run() { HOME="$fake_home" CONTEXT_MODE_STATE_DIR="$work/state" "$script" "$@" 2>&1; }
+
+# 1 dry run changes nothing
+if out=$(run setup --harness freebuff) &&
+  [ "$(cksum <"$fake_home/.agents/mcp.json")" = "$before_mcp" ] &&
+  [ "$(cksum <"$fake_home/.agents/hooks.json")" = "$before_hooks" ]; then
+  ok "dry run writes nothing"
+else
+  bad "dry run writes nothing"; printf '%s\n' "$out"
+fi
+
+# 2 apply merges and preserves unrelated settings
+if out=$(run setup --harness freebuff --apply) && python3 - "$fake_home" <<'PY'
+import json, sys
+home = sys.argv[1]
+mcp = json.load(open(f"{home}/.agents/mcp.json", encoding="utf-8"))
+servers = mcp["mcpServers"]
+entry = servers["context-mode"]
+assert entry["args"] == ["server", "--agent", "codex"], entry
+assert entry["command"].endswith("/.local/bin/context-mode"), entry
+assert "super-productivity" in servers
+assert mcp["unrelated"] is True
+hooks = json.load(open(f"{home}/.agents/hooks.json", encoding="utf-8"))["hooks"]
+pre = hooks["PreToolUse"]
+assert any(g["matcher"] == "^Bash$" for g in pre), pre
+ctx = [g for g in pre if g.get("matcher") != "^Bash$"]
+assert len(ctx) == 1, ctx
+assert ctx[0]["hooks"][0]["command"].endswith(" hook --agent codex")
+assert len(hooks["PostToolUse"]) == 1
+PY
+then ok "apply merges and preserves"; else bad "apply merges and preserves"; printf '%s\n' "$out"; fi
+
+# 3 repeat apply is a no-op
+before=$(cksum <"$fake_home/.agents/mcp.json")
+out=$(run setup --harness freebuff --apply)
+if [ "$(cksum <"$fake_home/.agents/mcp.json")" = "$before" ] &&
+  printf '%s' "$out" | grep -q 'mcp: entry matches' &&
+  printf '%s' "$out" | grep -q 'hooks: entries match'; then
+  ok "repeat apply is a no-op"
+else
+  bad "repeat apply is a no-op"; printf '%s\n' "$out"
+fi
+
+# 4 status json is valid and labelled
+out=$(run status --harness freebuff --json)
+if printf '%s' "$out" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["harness"] == "freebuff", d
+assert d["context_adapter"] == "codex", d
+assert d["native_adapter"] is False, d
+assert d["mcp"] == "configured", d
+assert d["hooks"] == "configured", d
+assert d["readiness"] == "configured", d
+assert d["hook_approval"] == "not-tested", d
+'; then ok "status json"; else bad "status json"; printf '%s\n' "$out"; fi
+
+# 5 unknown host is blocked and writes nothing
+before=$(cksum <"$fake_home/.agents/mcp.json")
+code=0
+out=$(HOME="$work/empty" CONTEXT_MODE_STATE_DIR="$work/state" "$script" setup 2>&1) || code=$?
+if [ "$code" -eq 3 ] && [ "$(cksum <"$fake_home/.agents/mcp.json")" = "$before" ]; then
+  ok "unknown host is blocked"
+else
+  bad "unknown host is blocked (exit $code)"; printf '%s\n' "$out"
+fi
+
+# 6 a native host delegates to upstream and writes nothing
+before=$(cksum <"$fake_home/.agents/mcp.json")
+if out=$(run setup --harness codex) && printf '%s' "$out" | grep -q 'context-mode setup --agents codex' &&
+  [ "$(cksum <"$fake_home/.agents/mcp.json")" = "$before" ]; then
+  ok "native host delegates"
+else
+  bad "native host delegates"; printf '%s\n' "$out"
+fi
+
+# 7 --no-hooks leaves hooks untouched
+cp "$fake_home/.agents/hooks.json" "$work/hooks.before"
+run setup --harness freebuff --apply --no-hooks >/dev/null
+if cmp -s "$fake_home/.agents/hooks.json" "$work/hooks.before"; then
+  ok "--no-hooks leaves hooks alone"
+else
+  bad "--no-hooks leaves hooks alone"
+fi
+
+# 8 remove deletes only owned entries
+if out=$(run remove --harness freebuff --apply) && python3 - "$fake_home" <<'PY'
+import json, sys
+home = sys.argv[1]
+mcp = json.load(open(f"{home}/.agents/mcp.json", encoding="utf-8"))
+assert "context-mode" not in mcp["mcpServers"], mcp
+assert "super-productivity" in mcp["mcpServers"], mcp
+assert mcp["unrelated"] is True
+hooks = json.load(open(f"{home}/.agents/hooks.json", encoding="utf-8"))["hooks"]
+pre = hooks["PreToolUse"]
+assert len(pre) == 1 and pre[0]["matcher"] == "^Bash$", pre
+assert hooks["PostToolUse"] == [], hooks
+PY
+then ok "remove keeps unrelated settings"; else bad "remove keeps unrelated settings"; printf '%s\n' "$out"; fi
+
+# 9 remove without a manifest touches nothing
+rm -f "$work/state/context-mode-owned.json"
+if out=$(run remove --harness freebuff --apply) && printf '%s' "$out" | grep -q 'nothing to do'; then
+  ok "remove without manifest is safe"
+else
+  bad "remove without manifest is safe"; printf '%s\n' "$out"
+fi
+
+# 10 invalid JSON is refused and left byte for byte
+printf '{ broken' >"$fake_home/.agents/mcp.json"
+before=$(cksum <"$fake_home/.agents/mcp.json")
+code=0
+out=$(run setup --harness freebuff --apply) || code=$?
+if [ "$code" -ne 0 ] && [ "$(cksum <"$fake_home/.agents/mcp.json")" = "$before" ]; then
+  ok "invalid JSON is refused"
+else
+  bad "invalid JSON is refused (exit $code)"; printf '%s\n' "$out"
+fi
+
+# 11 missing binary reports fallback, not ready
+cat >"$fake_home/.agents/mcp.json" <<'JSON'
+{"mcpServers": {}}
+JSON
+out=$(env -u CONTEXT_MODE_BIN PATH=/usr/bin:/bin HOME="$work/nobin" \
+  CONTEXT_MODE_BIN_DIR="$work/nobin/bin" CONTEXT_MODE_STATE_DIR="$work/state" \
+  "$script" status --json 2>&1)
+if printf '%s' "$out" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["install"]["path"] is None, d
+assert d["readiness"] == "fallback", d
+'; then ok "missing binary is fallback"; else bad "missing binary is fallback"; printf '%s\n' "$out"; fi
+
+printf '\n%s passed, %s failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]
