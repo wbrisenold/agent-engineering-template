@@ -66,6 +66,11 @@ case "$command" in
     [ "$rtk_state" = ready ] || try_rtk
     if [ "$rtk_state" = ready ]; then
       say "rtk ready"
+      if "$root/scripts/rtk.sh" hook; then
+        say "rtk hook installed"
+      else
+        say "rtk hook not installed; run scripts/rtk.sh hook <harness>"
+      fi
     else
       say "rtk unavailable; run scripts/rtk.sh ensure later"
     fi

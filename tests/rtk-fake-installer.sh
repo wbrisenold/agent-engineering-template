@@ -8,6 +8,7 @@ cat > "$dir/rtk" <<'RTK'
 case "${1:-}" in
   gain) echo "rtk gain (fixture)"; exit 0 ;;
   --version) echo "rtk 0.0.0-fixture" ;;
+  init) printf '%s\n' "$*" >> "${RTK_HOOK_LOG:-/dev/null}" ;;
   *) exit 0 ;;
 esac
 RTK

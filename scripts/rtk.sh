@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# RTK: check whether rtk-ai/rtk is usable, or install it when missing.
+# RTK: check, install, or add the harness hook for rtk-ai/rtk.
 # The official installer verifies the SHA-256 checksum and archive paths.
 set -euo pipefail
 action=${1:-ensure}
+agent_arg=${2:-}
 install_dir=${RTK_INSTALL_DIR:-$HOME/.local/bin}
 installer_url=${RTK_INSTALLER_URL:-https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh}
 caller_path=$PATH
@@ -58,23 +59,61 @@ install() {
   usable
 }
 
+ensure_rtk() {
+  local status=0
+  check || status=$?
+  [ "$status" -eq 0 ] && return 0
+  [ "$status" -eq 3 ] && return 3
+  printf 'installing rtk into %s\n' "$install_dir"
+  install || {
+    printf 'rtk install failed; run verification commands raw and say so once\n' >&2
+    return 1
+  }
+  check
+}
+
+hook() {
+  local agent=${1:-${RTK_AGENT:-}}
+  if [ -z "$agent" ]; then
+    if [ -d "$HOME/.claude" ]; then
+      agent=claude
+    elif [ -d "$HOME/.codex" ]; then
+      agent=codex
+    elif [ -d "$HOME/.gemini" ]; then
+      agent=gemini
+    elif [ -d "$HOME/.config/opencode" ]; then
+      agent=opencode
+    else
+      printf 'no harness detected; pass one: claude, codex, gemini, copilot, opencode, cursor\n' >&2
+      return 2
+    fi
+  fi
+  case "$agent" in
+    claude) rtk init -g --hook-only --auto-patch ;;
+    codex) rtk init -g --codex ;;
+    gemini) rtk init -g --gemini --auto-patch ;;
+    copilot) rtk init -g --copilot --auto-patch ;;
+    opencode) rtk init -g --opencode --auto-patch ;;
+    cursor) rtk init -g --agent cursor --hook-only --auto-patch ;;
+    *)
+      printf 'unsupported harness: %s (use rtk init manually)\n' "$agent" >&2
+      return 2
+      ;;
+  esac
+  printf 'rtk hook installed for %s; restart it so the hook loads\n' "$agent"
+}
+
 case "$action" in
   check) check ;;
-  ensure)
+  ensure) ensure_rtk ;;
+  hook)
     status=0
-    check || status=$?
-    [ "$status" -eq 0 ] && exit 0
-    [ "$status" -eq 3 ] && exit 3
-    printf 'installing rtk into %s\n' "$install_dir"
-    if install; then
-      check
-    else
-      printf 'rtk install failed; run verification commands raw and say so once\n' >&2
-      exit 1
-    fi
+    ensure_rtk || status=$?
+    [ "$status" -eq 0 ] || exit "$status"
+    hook "$agent_arg"
     ;;
   *)
-    printf 'usage: scripts/rtk.sh [check|ensure]\n' >&2
+    printf 'usage: scripts/rtk.sh [check|ensure|hook [claude|codex|gemini|copilot|opencode|cursor]]\n' >&2
     exit 2
     ;;
 esac

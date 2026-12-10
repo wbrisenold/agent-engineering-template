@@ -62,10 +62,13 @@ vendored here; this template installs it when it is missing.
   and exits 3. Do not force the install; report it.
 - If the install fails (offline, no curl), say so once, run raw commands and
   continue. Installation is best effort; it never blocks the task.
-- Use it: prefix noisy commands (`rtk git diff`, `rtk cargo test`, `rtk pytest`)
-  or install the harness hook (`rtk init -g`, `rtk init -g --codex`, `--gemini`,
-  `--copilot`, `--agent <name>`). Hooks need a restart, so prefer the prefix in
-  the current session. `rtk gain` reports savings.
+- Use it: prefix noisy commands (`rtk git diff`, `rtk cargo test`, `rtk pytest`).
+- Hook: `scripts/rtk.sh hook` installs the harness hook for the detected harness
+  (`claude`, `codex`, `gemini`, `copilot`, `opencode`, `cursor`), or pass one.
+  `./bin/tpl bootstrap` does this after the install. The harness must restart
+  before the hook rewrites commands; until then, use the prefix. Codex asks you
+  to trust the hook in `/hooks`. Without a hook, nothing breaks.
+  `rtk gain` reports savings.
 - Never let compression hide a failure, a warning or a stack trace. Rerun the
   raw command with `rtk bypass <command>` when the compacted output is unclear.
 - Compression is for command output, not for evidence. Quote exact errors,
@@ -88,7 +91,7 @@ If two rules collide, take the safer option and say which one you dropped.
 `scripts/ralph.sh` writes this policy into every iteration prompt and names
 the Ponytail and Caveman skill files. Before the first iteration it runs
 `scripts/rtk.sh ensure`, so an unattended run installs RTK when the machine
-lacks it; it never installs a harness hook. If the install fails, the prompt
+lacks it; the hook comes from `./bin/tpl bootstrap`, not from the loop. If the install fails, the prompt
 says so and the loop uses raw output. The loop's progress line uses the
 caveman voice; commit messages do not.
 

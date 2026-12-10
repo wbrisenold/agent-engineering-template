@@ -347,5 +347,42 @@ else
   bad "C24 bootstrap installs RTK"
 fi
 
+# C25 RTK hook installs for a named or detected harness, and from bootstrap
+if (
+  sandbox="$tmpdir/hook"
+  mkdir -p "$sandbox/bin" "$sandbox/scripts" "$sandbox/config"
+  cp scripts/rtk.sh "$sandbox/scripts/rtk.sh"
+  cp bin/tpl "$sandbox/bin/tpl"
+  cat > "$sandbox/bin/rtk" <<'RTK'
+#!/bin/sh
+case "${1:-}" in
+  gain) exit 0 ;;
+  --version) echo "rtk fixture" ;;
+  init) printf '%s\n' "$*" >> "$RTK_HOOK_LOG" ;;
+  *) exit 0 ;;
+esac
+RTK
+  chmod +x "$sandbox/bin/rtk"
+  printf 'BOOTSTRAP_CMD="true"\n' > "$sandbox/config/project.env"
+  PATH="$sandbox/bin:/usr/bin:/bin" RTK_HOOK_LOG="$tmpdir/hook.log" \
+    ./scripts/rtk.sh hook codex > "$tmpdir/hook-codex.log" 2>&1 || exit 1
+  grep -q -- 'init -g --codex' "$tmpdir/hook.log" || exit 1
+  : > "$tmpdir/hook.log"
+  env RTK_AGENT=claude RTK_HOOK_LOG="$tmpdir/hook.log" PATH="$sandbox/bin:/usr/bin:/bin" \
+    ./scripts/rtk.sh hook > "$tmpdir/hook-auto.log" 2>&1 || exit 1
+  grep -q -- 'init -g --hook-only --auto-patch' "$tmpdir/hook.log" || exit 1
+  cd "$sandbox" || exit 1
+  env RTK_AGENT=gemini RTK_HOOK_LOG="$tmpdir/hook-bootstrap.log" PATH="$sandbox/bin:/usr/bin:/bin" \
+    ./bin/tpl bootstrap > "$tmpdir/bootstrap-hook.log" 2>&1 || exit 1
+  grep -q 'rtk hook installed' "$tmpdir/bootstrap-hook.log" || exit 1
+  grep -q -- 'init -g --gemini --auto-patch' "$tmpdir/hook-bootstrap.log" || exit 1
+  true
+); then
+  ok "C25 RTK hook"
+else
+  printf '     %s\n' "$(head -4 "$tmpdir/hook-codex.log" 2>/dev/null)"
+  bad "C25 RTK hook"
+fi
+
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
