@@ -87,7 +87,9 @@ to `evals/results/`. The scenario contract and judge rubric are in
 model.
 
 Do not load executable agents, MCP servers or provider code from a clone.
-`.agents/` is Markdown only; see `docs/agents/security.md`.
+`.agents/roles/` and `.agents/custom-skills/` are Markdown only. Installed
+vendor skills may contain YAML metadata or shell templates; keep them
+non-executable and never auto-run them. See `docs/agents/security.md`.
 
 ## Skill routing and orchestration
 

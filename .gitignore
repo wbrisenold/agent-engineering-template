@@ -34,3 +34,6 @@ docs/automation/state.md
 
 # Local eval output
 evals/results/
+
+# Local tmux eval logs
+debug/

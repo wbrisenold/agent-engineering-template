@@ -56,6 +56,13 @@ It cannot detect subagents, so set `AGENT_SUBAGENTS=1` only when the harness
 really has them, or set `AGENT_CAPABILITY_LEVEL` to the level you verified.
 Wrong declarations produce false review claims; see `docs/agents/roles.md`.
 
+## Optional TUI sessions
+
+`scripts/tmux-agent.sh` starts a namespaced detached session, sends text with
+bracketed paste (TUI apps drop rapid keystrokes without it), captures the pane
+and can save an ignored log. It needs `tmux` and is never part of the gate's
+required toolchain. Use the harness's own background process support first.
+
 ## Skills and commands
 
 No skill depends on a slash command. Each `SKILL.md` is a procedure a harness

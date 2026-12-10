@@ -21,8 +21,11 @@ Each run:
 4. writes a Markdown result to `evals/results/` (ignored by Git);
 5. exits non-zero when the agent or the check fails.
 
-The agent never runs in this repository. Results include exit status, duration,
-changed-file count, diff summary, check output and the agent output tail.
+The agent starts in the temporary repository, not this checkout. This isolates
+artifacts, not the process: the agent inherits the environment and can read
+absolute paths. Do not run an untrusted agent or expose secrets. Results
+include exit status, duration, changed-file count, diff summary, check output
+and the agent output tail, with common secret patterns redacted.
 
 ## Scenario contract
 
@@ -59,6 +62,10 @@ completion, quality, duration and cost when the harness reports it. Read the
 trace: which files were read, which commands ran, where the agent looped. A
 pattern seen twice becomes a check, a doc or a ticket; a single run is not a
 trend.
+
+`evals/judge-prompt.md` is the runnable, model-neutral judge prompt for the
+rubric above. Give it the task, diff, check output and summary; do not give it
+the harness name. It returns JSON scores and two named findings.
 
 The upstream source is Freebuff BuffBench (Apache-2.0). This template keeps the
 useful ideas (runners, deterministic checks, judge rubric, trace review) without

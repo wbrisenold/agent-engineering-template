@@ -17,5 +17,8 @@ only for failures that would be a real incident. Prefer a deterministic check
 over an AI judge; if a judge is needed, use the rubric in the evaluation doc and
 hide the harness identity.
 
+`judge-prompt.md` is the optional model-neutral judge. Give it the task, diff,
+check output and summary, not the harness name.
+
 CI runs `tests/agent-eval.sh`, which proves the runner with a stub agent. CI
 does not call a model.

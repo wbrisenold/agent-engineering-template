@@ -47,7 +47,14 @@ rg=$(has rg)
 tmux=$(has tmux)
 python=$(has python3)
 budget=${TPL_CONTEXT_BUDGET:-100000}
-compact=${TPL_CONTEXT_COMPACT:-60000}
+valid_tokens() {
+  case "$1" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$1" -gt 0 ]
+}
+valid_tokens "$budget" || { printf 'TPL_CONTEXT_BUDGET must be a positive integer: %s\n' "$budget" >&2; exit 2; }
+compact=${TPL_CONTEXT_COMPACT:-$((budget * 3 / 5))}
+valid_tokens "$compact" || { printf 'TPL_CONTEXT_COMPACT must be a positive integer: %s\n' "$compact" >&2; exit 2; }
+[ "$compact" -lt "$budget" ] || { printf 'TPL_CONTEXT_COMPACT must be below TPL_CONTEXT_BUDGET\n' >&2; exit 2; }
 
 if [ "$json" -eq 1 ]; then
   printf '{"level":"%s","subagents":%s,"level_source":"%s","tools":{"shell":%s,"git":%s,"rtk":%s,"gh":%s,"rg":%s,"tmux":%s,"python3":%s,"network":"%s"},"context":{"budget_tokens":%s,"compact_tokens":%s}}\n' \

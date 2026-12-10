@@ -13,11 +13,17 @@ set -euo pipefail
 test "$(cat value.txt)" = fixed
 CHECK
 
+secret=$(printf 'sk-%s' abcdefghijklmnopqrstuvwx)
 EVAL_RESULTS_DIR="$sandbox/results" "$root/scripts/agent-eval.sh" \
-  --scenario "$sandbox/scenario" --agent "printf 'fixed\n' > value.txt" >"$sandbox/run.log" 2>&1
+  --scenario "$sandbox/scenario" --agent "printf 'fixed\n' > value.txt # $secret" >"$sandbox/run.log" 2>&1
 grep -q 'status:   pass' "$sandbox/run.log"
 result=$(find "$sandbox/results" -name '*.md' -type f | head -1)
 [ -n "$result" ] && grep -q 'Status: \*\*pass\*\*' "$result"
+grep -q '\[redacted\]' "$result"
+if grep -qF "$secret" "$result"; then
+  printf 'eval result leaked a secret\n' >&2
+  exit 1
+fi
 
 if EVAL_RESULTS_DIR="$sandbox/results" "$root/scripts/agent-eval.sh" \
   --scenario "$sandbox/scenario" --agent "false" >"$sandbox/fail.log" 2>&1; then

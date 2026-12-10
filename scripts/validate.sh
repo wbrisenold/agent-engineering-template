@@ -20,7 +20,9 @@ for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   docs/engineering/validation.md docs/engineering/workflow.md \
   docs/automation/ralph.md bin/tpl scripts/validate.sh scripts/checkpoint.sh \
   scripts/agent-role.sh scripts/agent-capabilities.sh scripts/agent-eval.sh \
-  tests/checkpoint.sh tests/agent-eval.sh skills-lock.json; do
+  scripts/check-roles.py scripts/tmux-agent.sh \
+  tests/checkpoint.sh tests/agent-eval.sh tests/agent-role.sh tests/tmux-agent.sh \
+  evals/judge-prompt.md skills-lock.json; do
   [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
 done
 if [ "$missing" -eq 0 ]; then ok "C01 required files"; else bad "C01 required files"; fi
@@ -56,7 +58,7 @@ fi
 
 # C06 no secrets in the tree
 if grep -rInE '(ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{24,})' \
-  --exclude-dir=.git --exclude-dir=.agents . >/tmp/tpl-secrets.log 2>&1 && [ -s /tmp/tpl-secrets.log ]; then
+  --exclude-dir=.git . >/tmp/tpl-secrets.log 2>&1 && [ -s /tmp/tpl-secrets.log ]; then
   printf '     %s\n' "$(head -3 "$tmpdir/secrets.log")"
   bad "C06 no secrets"
 else
@@ -65,14 +67,14 @@ fi
 
 # C07 scripts are executable
 notexec=0
-for f in bin/tpl scripts/*.sh; do
+for f in bin/tpl scripts/*.sh tests/*.sh evals/scenarios/*/check.sh; do
   [ -x "$f" ] || { printf '     not executable: %s\n' "$f"; notexec=1; }
 done
 if [ "$notexec" -eq 0 ]; then ok "C07 executable bits"; else bad "C07 executable bits"; fi
 
 # C08 shell syntax
 shellbad=0
-for f in bin/tpl scripts/*.sh; do
+for f in bin/tpl scripts/*.sh tests/*.sh evals/scenarios/*/check.sh; do
   bash -n "$f" || shellbad=1
 done
 if [ "$shellbad" -eq 0 ]; then ok "C08 shell syntax"; else bad "C08 shell syntax"; fi
@@ -489,13 +491,13 @@ docs_problems=0
 for needle in "Agent intelligence" "Audit" "Context" "Routing" "Compatibility" "Upstream"; do
   grep -qF "$needle" README.md || docs_problems=$((docs_problems + 1))
 done
-for needle in "C26" "C27" "C28" "C29" "C30" "C31" "C32" "C33" "C34" "C35" "C36" "upstream" "checkpoint"; do
+for needle in "C26" "C27" "C28" "C29" "C30" "C31" "C32" "C33" "C34" "C35" "C36" "C37" "upstream" "checkpoint"; do
   grep -qiF "$needle" docs/engineering/validation.md || docs_problems=$((docs_problems + 1))
 done
 if [ "$docs_problems" -eq 0 ]; then ok "C31 capability docs"; else bad "C31 capability docs"; fi
 
-# C32 model-neutral role pack
-if scripts/agent-role.sh check >"$tmpdir/roles.log" 2>&1 && grep -q 'no model binding' "$tmpdir/roles.log"; then
+# C32 model-neutral role contract, including negative fixtures
+if tests/agent-role.sh >"$tmpdir/roles.log" 2>&1; then
   ok "C32 model-neutral roles"
 else
   printf '     %s\n' "$(head -5 "$tmpdir/roles.log")"
@@ -511,25 +513,28 @@ python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["level"] =
 AGENT_CAPABILITY_LEVEL=native AGENT_SUBAGENTS=0 scripts/agent-capabilities.sh --json >"$tmpdir/cap-native.json" 2>&1 || cap_problems=1
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["subagents"] is False' "$tmpdir/cap-native.json" || cap_problems=1
 if AGENT_CAPABILITY_LEVEL=bogus scripts/agent-capabilities.sh --json >/dev/null 2>&1; then cap_problems=1; fi
+if TPL_CONTEXT_BUDGET='1"' scripts/agent-capabilities.sh --json >/dev/null 2>&1; then cap_problems=1; fi
+if TPL_CONTEXT_BUDGET=-1 scripts/agent-capabilities.sh --json >/dev/null 2>&1; then cap_problems=1; fi
+if TPL_CONTEXT_BUDGET=1000 TPL_CONTEXT_COMPACT=2000 scripts/agent-capabilities.sh --json >/dev/null 2>&1; then cap_problems=1; fi
 if [ "$cap_problems" -eq 0 ]; then ok "C33 capability probe"; else bad "C33 capability probe"; fi
 
-# C34 eval runner contract with a stub agent
-if tests/agent-eval.sh >"$tmpdir/eval.log" 2>&1; then
+# C34 eval runner contract with a stub agent and a model-neutral judge prompt
+if tests/agent-eval.sh >"$tmpdir/eval.log" 2>&1 && [ -f evals/judge-prompt.md ]; then
   ok "C34 eval runner"
 else
   printf '     %s\n' "$(head -5 "$tmpdir/eval.log")"
   bad "C34 eval runner"
 fi
 
-# C35 Markdown-only agent surface
+# C35 Markdown-only agent surface; vendor skill data is non-executable
 security_problems=0
-if find .agents -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name 'mcp.json' \) | grep -q .; then
+if find .agents/roles .agents/custom-skills -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name 'mcp.json' \) | grep -q .; then
   security_problems=1
 fi
 if find .agents -type f -perm /111 | grep -q .; then
   security_problems=1
 fi
-for needle in "Trust boundary" "MCP" "secrets" "temporary repository"; do
+for needle in "Trust boundary" "MCP" "secrets" "temporary repository" "never auto-run"; do
   grep -qF "$needle" docs/agents/security.md || security_problems=1
 done
 grep -qF "docs/agents/security.md" AGENTS.md || security_problems=1
@@ -538,10 +543,18 @@ if [ "$security_problems" -eq 0 ]; then ok "C35 agent security"; else bad "C35 a
 # C36 upstream inventory covers the whole inspected tree
 inventory_problems=0
 for needle in "docs/agents-and-tools.md" "docs/testing.md" "evals/buffbench" \
-  "packages/agent-runtime" "scripts/tmux" "120" "50" "276"; do
+  "packages/agent-runtime" "scripts/tmux" "tmux-viewer" "scripts/tmux-agent.sh" "120" "50" "276" "19"; do
   grep -qF "$needle" docs/agents/upstream-capabilities.md || inventory_problems=1
 done
 if [ "$inventory_problems" -eq 0 ]; then ok "C36 upstream scope"; else bad "C36 upstream scope"; fi
+
+# C37 optional tmux TUI helper
+if tests/tmux-agent.sh >"$tmpdir/tmux.log" 2>&1; then
+  ok "C37 tmux helper"
+else
+  printf '     %s\n' "$(head -5 "$tmpdir/tmux.log")"
+  bad "C37 tmux helper"
+fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

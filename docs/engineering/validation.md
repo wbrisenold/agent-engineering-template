@@ -6,7 +6,7 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 describes, or when the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-36 of 36. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+37 of 37. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -50,7 +50,9 @@ and pull request.
 | Capability probe | Verified | C33: JSON is valid, `AGENT_CAPABILITY_LEVEL=minimum` is honoured, an invalid level exits non-zero |
 | Portable agent evaluation | Verified | C34: `tests/agent-eval.sh` runs a stub agent in an isolated fixture, writes a result and fails a failing agent |
 | Agent security boundary | Verified | C35: no executable files or MCP config under `.agents/`; security doc covers trust, MCP, secrets and eval isolation |
-| Whole upstream tree reviewed | Verified | C36: inventory covers `agents/` 120, `docs/` 2, `evals/` 50, `packages/` 276 and `scripts/` 19 with 7 tmux helpers |
+| Whole upstream tree reviewed | Verified | C36: inventory covers `agents/` 120, `docs/` 2, `evals/` 50, `packages/` 276 and `scripts/` 19 (7 helpers + 12-file viewer) |
+| Role contract enforcement | Verified | C32 `tests/agent-role.sh`: missing section, indented provider binding and missing field all fail |
+| Optional TUI sessions | Verified | C37: `tests/tmux-agent.sh` proves namespacing, bracketed paste, capture and list against a fake tmux |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
 | Public repository | Verified | `gh repo view --json visibility` returns PUBLIC |
@@ -75,6 +77,7 @@ route the scenario; it does not prove a model followed them.
 | 10 | Cross-repository research | Routing and upstream docs require remote-first, cited, read-only research | Not exercised offline |
 | 11 | Model-neutral role use | C32 validates the role contract; `./bin/tpl role show reviewer` prints one | Contract |
 | 12 | Harness eval | C34 runs the real runner and a stub agent through a fixture and check | Real script, stub agent |
+| 13 | TUI harness | C37 runs the optional tmux helper against a fake tmux; the real tmux binary is not needed | Real script, fake tmux |
 
 No model was run against these scenarios in this session. The real tests are
 the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
@@ -119,6 +122,9 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
   tmux runner are deferred and optional.
 - Evals prove the runner and one real fixture with a stub agent. No model ran
   in CI, and one pass does not measure a model's general quality.
+- Eval isolation is a temporary checkout, not an OS sandbox. The runner
+  redacts common secret patterns but cannot stop an agent from reading absolute
+  paths or the environment. Do not run untrusted agents.
 - The capability probe reports declared tools, not detected subagents. A
   harness must set `AGENT_SUBAGENTS=1` truthfully; the gate cannot verify it.
 - C27 and C30 are simulated agent-contract tests: they run real scripts with a
@@ -133,7 +139,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | local, Linux x86_64 | 31 passed, 0 failed; audit/context upgrade |
 | 2026-12-10 | GitHub Actions 48630255869 | success at `4b3656b3`, with shellcheck and actionlint |
 | 2026-12-10 | GitHub Actions 48631560306 | success at `4c11a9d4`, checkpoint hardening |
-| 2026-12-10 | local, Linux x86_64 | 36 passed, 0 failed; model-neutral roles, capability probe and eval runner |
+| 2026-12-10 | local, Linux x86_64 | 37 passed, 0 failed; role contract, secrets scan, eval redaction and optional tmux |
 | 2026-12-10 | GitHub Actions 48633722462 | success at `de45871`, with shellcheck and actionlint |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any

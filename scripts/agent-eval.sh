@@ -16,8 +16,13 @@ usage: agent-eval.sh --scenario NAME_OR_PATH --agent "COMMAND READING STDIN"
        agent-eval.sh --list
 
 A scenario has task.md, fixture/ (optional) and check.sh.
-Fixtures are copied to a temp repository; the agent must not touch this repo.
+The agent starts in a temp repository, not this checkout. This is not a
+security sandbox: it inherits the environment and can read absolute paths.
 TXT
+}
+
+redact() {
+  sed -E 's/(sk-[A-Za-z0-9_-]{8,})/[redacted]/g; s/(ghp_[A-Za-z0-9]{8,})/[redacted]/g; s/(AKIA[0-9A-Z]{8,})/[redacted]/g; s/(xox[baprs]-[A-Za-z0-9-]{8,})/[redacted]/g'
 }
 
 while [ $# -gt 0 ]; do
@@ -76,8 +81,9 @@ duration=$((end - start))
 
 check_status=0
 (cd "$workspace" && bash "$scenario_dir/check.sh") >"$work/check.log" 2>&1 || check_status=$?
+git add -A
 changed=$(git status --porcelain | wc -l | tr -d ' ')
-diffstat=$(git diff --stat | tail -1 || true)
+diffstat=$(git diff --cached --stat | tail -1 || true)
 
 status=fail
 [ "$agent_status" -eq 0 ] && [ "$check_status" -eq 0 ] && status=pass
@@ -87,19 +93,20 @@ stamp=$(date -u +%Y%m%dT%H%M%SZ)
 result="$results/$stamp-$$-$(basename "$scenario_dir").md"
 tick='`'
 fence='```'
+display_cmd=$(printf '%s' "$agent_cmd" | redact)
 {
   printf '# Eval: %s\n\n' "$(basename "$scenario_dir")"
   printf -- '- Status: **%s**\n' "$status"
-  printf -- '- Agent command: %s%s%s\n' "$tick" "$agent_cmd" "$tick"
+  printf -- '- Agent command: %s%s%s\n' "$tick" "$display_cmd" "$tick"
   printf -- '- Agent exit: %s\n' "$agent_status"
   printf -- '- Check exit: %s\n' "$check_status"
   printf -- '- Duration: %s s\n' "$duration"
   printf -- '- Changed files: %s\n' "$changed"
   printf -- '- Diff: %s\n\n' "${diffstat:-none}"
   printf '## Check output\n\n%stext\n' "$fence"
-  tail -30 "$work/check.log" 2>/dev/null || true
+  redact < "$work/check.log" 2>/dev/null | tail -30 || true
   printf '%s\n\n## Agent output tail\n\n%stext\n' "$fence" "$fence"
-  tail -30 "$log" 2>/dev/null || true
+  redact < "$log" 2>/dev/null | tail -30 || true
   printf '```\n'
 } > "$result"
 

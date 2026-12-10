@@ -89,6 +89,8 @@ gate passes. Choose a language in `config/project.env` (see
   ignored; CI tests the runner with a stub. See `docs/agents/evaluation.md`.
 - **Security**: `docs/agents/security.md` covers the Markdown-only trust
   boundary, executable agents, MCP, secrets and eval isolation.
+- **TUI sessions**: `scripts/tmux-agent.sh` is an optional tmux helper with
+  bracketed paste and capture logs. tmux is not required.
 - **Upstream**: `docs/agents/upstream-capabilities.md` records the Freebuff
   investigation, commit, licence and what was adopted, consolidated, deferred
   or excluded.

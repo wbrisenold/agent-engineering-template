@@ -7,7 +7,12 @@ MCP servers or provider SDKs from a repository.
 
 - `.agents/roles/` and `.agents/custom-skills/` hold Markdown only. The gate
   rejects executable `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs` files and `mcp.json`
-  under `.agents/`.
+  there.
+- Installed `.agents/skills/` include vendor YAML metadata and shell
+  templates. Treat them as data: keep every `.agents` file non-executable and
+  never auto-run one. C35 enforces the executable bit across `.agents/` and
+  rejects code extensions under the template-owned role and custom-skill
+  directories.
 - Do not run an agent definition downloaded with a repository. A file that
   looks like a prompt can execute code in harnesses that support programmatic
   agents. Trust the source first.
@@ -24,8 +29,10 @@ MCP servers or provider SDKs from a repository.
   commands, keeps the exit status and preserves raw failure evidence.
 - Destructive commands need explicit user permission. Do not push, deploy,
   reset or delete data as part of a review or eval.
-- Evals run in a temporary repository with a fixture. Do not give an eval agent
-  production credentials or access to this checkout.
+- Evals start in a temporary repository with a fixture, but this is not a
+  security sandbox: the agent inherits the environment and can read absolute
+  paths. Do not run an untrusted agent, and do not give any eval agent
+  production credentials or this checkout.
 - RTK compression is never allowed to hide a failure; use `rtk bypass` when the
   cause is unclear.
 

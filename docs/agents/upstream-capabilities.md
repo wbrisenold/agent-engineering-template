@@ -10,8 +10,8 @@ runtime is copied or executed.
 - Licence: Apache-2.0. The licence and attribution are recorded in
   `THIRD_PARTY_NOTICES.md`.
 - Scope: `agents/` (120 files), `docs/` (2), `evals/` (50), `packages/` (276,
-  including 214 under `agent-runtime/src/`) and `scripts/` (19, with 7 tmux
-  helpers).
+  including 214 under `agent-runtime/src/`) and `scripts/` (19: 7 tmux shell
+  helpers plus a 12-file `tmux-viewer`).
 
 ## Method
 
@@ -24,7 +24,9 @@ runtime is copied or executed.
 4. Read `docs/agents-and-tools.md`, `docs/testing.md`, the BuffBench README,
    runner, judge, trace/lesson analyzers and tool overrides.
 5. Read the deterministic compaction and working-set runtime code, the tool
-   prompt definitions and the tmux start/send/capture/stop helpers.
+   prompt definitions, the tmux start/send/capture/stop helpers, the tmux
+   README's bracketed-paste and log rules, and the viewer README and safe-path
+   code.
 6. Grouped model-specific variants by capability. They differ in model IDs and
    provider settings, not engineering behaviour, so they are excluded as
    duplicates.
@@ -53,7 +55,7 @@ runtime is copied or executed.
 | `evals/buffbench` (50 files) | Multi-harness runners, task fixtures, judge rubric, trace and meta analysis | Adapted | `scripts/agent-eval.sh`, `evals/`, `docs/agents/evaluation.md` |
 | `packages/agent-runtime/src/compact-history.ts`, `compaction-working-set.ts`, `conversation-summary.ts` | Deterministic compaction; preserve user messages, todos, recent reads; outline older files | Adapted | `docs/agents/context-management.md` working set and `scripts/checkpoint.sh` |
 | `packages/agent-runtime/src/tools/prompts.ts` and tool handlers | Tool contracts for read, search, terminal, todos, deep thinking, URL/docs | Adapted | `.agents/roles/*.md` and audit command rules |
-| `scripts/tmux` (7 helpers) | Start/send/capture/stop a TUI in a named tmux session | Deferred | Optional harness capability; no tmux dependency in the template |
+| `scripts/tmux` (7 helpers + 12-file viewer) | Start/send/capture/stop a TUI with bracketed paste and capture logs; viewer replays captures and exports GIFs | Adapted | Optional `scripts/tmux-agent.sh` with namespacing, bracketed paste and opt-in logs; viewer deferred (Bun/Ink, GIF) |
 | `agents/types/*`, `constants.ts` | Runtime types and model IDs | Excluded | Role frontmatter is the portable contract |
 
 ## Adopted behaviour
@@ -80,7 +82,10 @@ runtime is copied or executed.
 - A portable eval runner with isolated fixtures, deterministic checks, a
   model-neutral judge rubric and a lessons loop. CI tests the runner with a
   stub agent.
-- Markdown-only `.agents/` with no executable agent or MCP payload.
+- Template-owned `.agents/` Markdown with no executable agent or MCP
+  payload. Vendor skill data stays non-executable and is never auto-run.
+- An optional tmux helper for TUI sessions: namespaced detached sessions,
+  bracketed paste, capture with opt-in logs, and no template-wide dependency.
 
 ## Excluded or deferred
 
@@ -92,10 +97,12 @@ runtime is copied or executed.
 - **Browser automation.** Valuable for web projects, but a mandatory browser,
   Chrome DevTools MCP or network service would break the local-first rule.
   Treat it as an optional harness capability.
-- **tmux runner.** The upstream tmux helpers are for Freebuff's TUI tests. A
-  template-wide tmux dependency adds no value to harnesses with background
-  processes, so `scripts/tmux` is not copied. Use the harness's own session
-  support; the executor role covers command timeouts and evidence.
+- **tmux-viewer.** The 12-file Bun/Ink viewer replays capture logs and exports
+  GIFs. It is useful for humans but adds a Bun/TS runtime, image/font dependencies
+  and a large surface for a template that does not require TUI tests. The
+  portable helper keeps the capture logs; replay stays optional.
+- **Mandatory tmux.** `scripts/tmux-agent.sh` is optional. Harnesses with
+  background commands need no tmux, and the template never requires it.
 - **Librarian clone flow.** Useful for external code, but cloning into `/tmp`
   by default adds disk and licence risk. Research inspects remote sources
   first; clone only with a reason.

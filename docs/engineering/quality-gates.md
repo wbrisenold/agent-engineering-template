@@ -10,9 +10,9 @@ A failing command fails the gate; nothing is skipped when a command is set.
 
 ## Template gates
 
-`scripts/validate.sh` runs 36 checks. Beyond the original 25 (files, sections,
+`scripts/validate.sh` runs 37 checks. Beyond the original 25 (files, sections,
 links, containers, secrets, syntax, skills, workflow, artefacts, Ralph safety,
-native smoke build, cleanup, policy, licences and RTK install/hook), C26-C36
+native smoke build, cleanup, policy, licences and RTK install/hook), C26-C37
 check the agent-intelligence upgrade:
 
 - C26: the four new skills and four docs exist.
@@ -32,7 +32,9 @@ check the agent-intelligence upgrade:
 - C35: `.agents/` has no executable agent or MCP payload, and the security
   rules are documented.
 - C36: the upstream inventory covers agents, docs, evals, packages and tmux,
-  and records the adaptation.
+  including the 19-file tmux area and viewer, and records the adaptation.
+- C37: the optional tmux helper passes its namespacing, bracketed-paste and
+  capture contract test; tmux stays out of the required toolchain.
 
 ## Rules
 
