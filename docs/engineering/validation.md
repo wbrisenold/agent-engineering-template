@@ -29,7 +29,7 @@ and pull request.
 | Cleanup protects warm caches and secrets | Verified | C18 (`.env` refused, ignored `build/` removed) |
 | Launch latest build | Verified | C17: `open` builds then runs the just-built binary |
 | Idempotent new-project init | Verified | `scripts/init-repo.sh` ran twice on the live repository, no diff |
-| GitHub Actions valid | Verified | C12; validate run 48636923508 success at `1449287` |
+| GitHub Actions valid | Verified | C12; validate run 48638203229 success at `c8cf262` |
 | No container workflow | Verified | C05 |
 | No secrets in tree | Verified | C06 |
 | Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
@@ -153,6 +153,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | GitHub Actions 48633722462 | success at `de45871`, with shellcheck and actionlint |
 | 2026-12-10 | GitHub Actions 48635360275 | success at `9e6cd7b`, 37 checks plus both linters |
 | 2026-12-10 | GitHub Actions 48636923508 | success at `1449287`, 38 checks plus both linters |
+| 2026-12-10 | GitHub Actions 48638203229 | success at `c8cf262`, SDK contract and credit gate |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull
