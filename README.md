@@ -105,7 +105,8 @@ This template adapts engineering ideas from
 docs, evals, runtime and tmux helpers. The Codebuff SDK informed the optional
 adapter contract. Freebuff and the SDK are Apache-2.0, Copyright CodebuffAI.
 The 26 Matt Pocock skills are MIT, Ponytail is MIT and Caveman is Apache-2.0.
-No upstream source code is copied or executed. The full credit and licence
+No upstream Freebuff files are vendored; the tmux helper adapts the
+bracketed-paste sequence. The full credit and licence
 record is in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 Freebuff is free and ad-funded. On 2026-12-10 it had no official donation page.

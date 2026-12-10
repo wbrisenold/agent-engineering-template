@@ -20,7 +20,7 @@ for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   docs/engineering/validation.md docs/engineering/workflow.md \
   docs/automation/ralph.md bin/tpl scripts/validate.sh scripts/checkpoint.sh \
   scripts/agent-role.sh scripts/agent-capabilities.sh scripts/agent-eval.sh \
-  scripts/check-roles.py scripts/tmux-agent.sh \
+  scripts/check-roles.py scripts/check-sdk-contract.py scripts/tmux-agent.sh \
   tests/checkpoint.sh tests/agent-eval.sh tests/agent-role.sh tests/tmux-agent.sh \
   evals/judge-prompt.md skills-lock.json; do
   [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
@@ -80,7 +80,7 @@ done
 if [ "$shellbad" -eq 0 ]; then ok "C08 shell syntax"; else bad "C08 shell syntax"; fi
 
 # C09 Python syntax
-if python3 -m py_compile scripts/check-links.py >/dev/null 2>&1; then
+if python3 -m py_compile scripts/check-links.py scripts/check-roles.py scripts/check-sdk-contract.py >/dev/null 2>&1; then
   rm -rf scripts/__pycache__
   ok "C09 Python syntax"
 else
@@ -471,7 +471,7 @@ if [ "$route_problems" -eq 0 ]; then ok "C28 routing and compatibility"; else ba
 upstream_problems=0
 for needle in 5a66e51fde20223f0e9192326a0711ac7d1688e0 Apache-2.0 "120" \
   "context-pruner" "file-explorer" "reviewer" "basher" "researcher" "librarian" \
-  "browser-use" "No upstream source code is copied"; do
+  "browser-use" "No upstream Freebuff files are vendored"; do
   grep -qF "$needle" docs/agents/upstream-capabilities.md || upstream_problems=$((upstream_problems + 1))
 done
 grep -qF "5a66e51fde20223f0e9192326a0711ac7d1688e0" THIRD_PARTY_NOTICES.md || upstream_problems=$((upstream_problems + 1))
@@ -562,7 +562,8 @@ fi
 
 # C38 optional SDK adapter and upstream credits
 sdk_problems=0
-for needle in CodebuffClient agentDefinitions agentDirs maxAgentSteps previousRun loadSkills "disableAgentRegistry" "includeHomeSkills"; do
+scripts/check-sdk-contract.py >"$tmpdir/sdk.log" 2>&1 || sdk_problems=1
+for needle in "0.10.7" CodebuffClient agentDefinitions agentDirs maxAgentSteps previousRun loadSkills toolNames "disableAgentRegistry" "includeHomeSkills" "run_terminal_command" "read_files"; do
   grep -qF "$needle" docs/agents/sdk-adapter.md || sdk_problems=1
 done
 for needle in "Credits and support" "freebuff.com/plans" "freebuff.com/advertisers" "discord.gg/yXG3w7wxfs"; do

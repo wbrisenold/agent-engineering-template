@@ -138,5 +138,6 @@ or executed; its adapter is documentation only.
 ## Attribution
 
 Freebuff and the Codebuff SDK are Apache-2.0, Copyright CodebuffAI. This
-repository adapts ideas and workflow patterns, not source code. No upstream source code is copied. The upstream commit and links are recorded here and in
+repository adapts ideas and workflow patterns. No upstream Freebuff files are vendored;
+the tmux helper adapts the bracketed-paste sequence. The upstream commit and links are recorded here and in
 `THIRD_PARTY_NOTICES.md`; official support links are recorded there too.

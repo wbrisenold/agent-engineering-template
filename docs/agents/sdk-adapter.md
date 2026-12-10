@@ -7,6 +7,7 @@ this document maps the SDK to the role and security contracts.
 
 - SDK: <https://github.com/CodebuffAI/freebuff/tree/main/sdk>
 - Package: <https://www.npmjs.com/package/@codebuff/sdk>
+- Pinned package: `0.10.7`
 - Licence: Apache-2.0
 - Pinned commit inspected: `5a66e51fde20223f0e9192326a0711ac7d1688e0`
 
@@ -21,7 +22,28 @@ this document maps the SDK to the role and security contracts.
 | Checkpoint and handoff | `previousRun`, `onCompaction` | Keep the SDK state and the on-disk checkpoint. A summary never replaces the request. |
 | Eval trace | `traceSessionId`, `handleEvent` | Record the trace with the eval result; a passing check still needs a readable trace. |
 | Command budget | `maxAgentSteps` | Set a ceiling (about 20 for a bounded task); stop and checkpoint when it is reached. |
-| Secret and file policy | `fileFilter`, built-in `.env` block | Do not override the SDK `.env` block; add exclusions, never broaden them. |
+| Secret and file policy | `fileFilter`, built-in `.env` block | Do not override the SDK `.env` block; add exclusions, never broaden them. The block covers SDK-mediated file reads, not terminal commands. |
+
+The SDK `AgentDefinition` also accepts `toolNames`. Set it from the role, not
+from the prompt: a read-only role must not receive `write_file`,
+`str_replace` or `apply_patch`. The minimum map is:
+
+| Role | `toolNames` |
+| --- | --- |
+| auditor | `read_files`, `code_search`, `glob`, `list_directory`, `read_tool_output`, `read_subtree`, `run_terminal_command` |
+| context-manager | `read_files`, `read_tool_output`, `run_terminal_command` |
+| executor | `read_files`, `read_tool_output`, `run_terminal_command` |
+| explorer | `read_files`, `code_search`, `glob`, `list_directory`, `read_tool_output`, `read_subtree` |
+| librarian | `read_files`, `read_url`, `read_docs`, `read_tool_output` |
+| orchestrator | `read_files`, `code_search`, `glob`, `list_directory`, `read_tool_output`, `run_terminal_command`, `spawn_agents`, `write_todos` |
+| researcher | `read_files`, `read_url`, `read_docs`, `web_search`, `read_tool_output` |
+| reviewer | `read_files`, `code_search`, `glob`, `list_directory`, `read_tool_output`, `read_subtree` |
+| thinker | none |
+
+`run_terminal_command` is a shell capability, not a read-only guarantee. The
+auditor gets it only to run checks; the executor owns mutations. The role prompt
+still states the policy, and a harness must not claim enforcement it did not
+apply.
 
 The SDK `AgentDefinition` requires a `model` field. That is the one place a
 model enters the system. Inject it from the environment:
@@ -49,15 +71,29 @@ const root = process.cwd()
 const model = process.env.CODEBUFF_MODEL
 if (!model) throw new Error('CODEBUFF_MODEL is required')
 
+const tools: Record<string, string[]> = {
+  auditor: ['read_files', 'code_search', 'glob', 'list_directory', 'read_tool_output', 'read_subtree', 'run_terminal_command'],
+  'context-manager': ['read_files', 'read_tool_output', 'run_terminal_command'],
+  executor: ['read_files', 'read_tool_output', 'run_terminal_command'],
+  explorer: ['read_files', 'code_search', 'glob', 'list_directory', 'read_tool_output', 'read_subtree'],
+  librarian: ['read_files', 'read_url', 'read_docs', 'read_tool_output'],
+  orchestrator: ['read_files', 'code_search', 'glob', 'list_directory', 'read_tool_output', 'run_terminal_command', 'spawn_agents', 'write_todos'],
+  researcher: ['read_files', 'read_url', 'read_docs', 'web_search', 'read_tool_output'],
+  reviewer: ['read_files', 'code_search', 'glob', 'list_directory', 'read_tool_output', 'read_subtree'],
+  thinker: [],
+}
+
 function readRoles(): AgentDefinition[] {
   return readdirSync(join(root, '.agents/roles'))
     .filter((file) => file.endsWith('.md'))
     .map((file) => {
+      const id = file.replace(/\.md$/, '')
       const text = readFileSync(join(root, '.agents/roles', file), 'utf8')
       return {
-        id: file.replace(/\.md$/, ''),
-        displayName: file.replace(/\.md$/, ''),
+        id,
+        displayName: id,
         model: model as AgentDefinition['model'],
+        toolNames: tools[id] as AgentDefinition['toolNames'],
         instructionsPrompt: text.replace(/^---\n[\s\S]*?\n---\n/, ''),
       }
     })
@@ -108,7 +144,9 @@ The SDK confirms the template's boundary:
 - `loadSkills` searches project `.agents/skills` and `.claude/skills`; home
   skills are opt-in. Keep the default for server-side processes.
 - The SDK blocks `.env` and `.env.*` except `.env.example`, `.env.sample` and
-  `.env.template`. Keep that policy; a custom filter must not weaken it.
+  `.env.template` for SDK-mediated file reads. Keep that policy; a custom
+  filter must not weaken it. It does not restrict terminal commands, so pass a
+  clean environment and do not expose production secrets to an eval.
 
 ## Verification
 

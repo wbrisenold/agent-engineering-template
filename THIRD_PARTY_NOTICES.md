@@ -42,7 +42,7 @@ BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
 - Commit inspected: `5a66e51fde20223f0e9192326a0711ac7d1688e0`
 - Licence: Apache-2.0, Copyright CodebuffAI
 - Use: engineering concepts adapted into Markdown and shell; no upstream
-  source code is copied or executed. The SDK is an optional harness, not a
+  Freebuff files are vendored; the tmux helper adapts the bracketed-paste sequence. The SDK is an optional harness, not a
   dependency. See `docs/agents/upstream-capabilities.md` and
   `docs/agents/sdk-adapter.md`.
 - Credits: the agent roles, eval rubric, context rules, security boundary and

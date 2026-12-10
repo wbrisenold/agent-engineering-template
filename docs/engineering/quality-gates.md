@@ -35,8 +35,10 @@ check the agent-intelligence upgrade:
   including the 19-file tmux area and viewer, and records the adaptation.
 - C37: the optional tmux helper passes its namespacing, bracketed-paste and
   capture contract test; tmux stays out of the required toolchain.
-- C38: the optional SDK adapter names the exact API hooks, role injection,
-  trust rules and upstream support links; the SDK stays optional.
+- C38: `scripts/check-sdk-contract.py` checks the SDK adapter's role-to-tool
+  map against the actual role pack, rejects write tools for read-only roles,
+  and checks the pinned SDK 0.10.7 and upstream support links. The SDK stays
+  optional.
 
 ## Rules
 

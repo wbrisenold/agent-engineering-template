@@ -53,7 +53,7 @@ and pull request.
 | Whole upstream tree reviewed | Verified | C36: inventory covers `agents/` 120, `docs/` 2, `evals/` 50, `packages/` 276 and `scripts/` 19 (7 helpers + 12-file viewer) |
 | Role contract enforcement | Verified | C32 `tests/agent-role.sh`: missing section, indented provider binding and missing field all fail |
 | Optional TUI sessions | Verified | C37: `tests/tmux-agent.sh` proves namespacing, bracketed paste, capture and list against a fake tmux |
-| Codebuff SDK adapter | Verified | C38: doc names `CodebuffClient`, `agentDefinitions`, `agentDirs`, `maxAgentSteps`, `previousRun` and `loadSkills`; credits and support links are recorded |
+| Codebuff SDK adapter | Verified | C38 `scripts/check-sdk-contract.py`: 9 role rows match the role pack, read-only roles have no write tools, SDK pinned 0.10.7 |
 | Upstream credits and support | Verified | C38: `THIRD_PARTY_NOTICES.md` and README name the Apache-2.0 credit, paid plans, advertisers and Discord; no unofficial donation link |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
