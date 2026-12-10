@@ -65,9 +65,12 @@ vendored here; this template installs it when it is missing.
 - Use it: prefix noisy commands (`rtk git diff`, `rtk cargo test`, `rtk pytest`).
 - Hook: `scripts/rtk.sh hook` installs the harness hook for the detected harness
   (`claude`, `codex`, `gemini`, `copilot`, `opencode`, `cursor`), or pass one.
+  Detection looks for `~/.claude`, then `~/.codex`, `~/.gemini`, then
+  `~/.config/opencode`; pass a name when you use more than one.
   `./bin/tpl bootstrap` does this after the install. The harness must restart
-  before the hook rewrites commands; until then, use the prefix. Codex asks you
-  to trust the hook in `/hooks`. Without a hook, nothing breaks.
+  before the hook rewrites commands; until then, use the prefix. Codex may ask
+  you to trust the hook in `/hooks`; the others patch without a prompt.
+  `./bin/tpl doctor` reports the hook state. Without a hook, nothing breaks.
   `rtk gain` reports savings.
 - Never let compression hide a failure, a warning or a stack trace. Rerun the
   raw command with `rtk bypass <command>` when the compacted output is unclear.

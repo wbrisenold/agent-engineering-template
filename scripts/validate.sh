@@ -371,6 +371,16 @@ RTK
   env RTK_AGENT=claude RTK_HOOK_LOG="$tmpdir/hook.log" PATH="$sandbox/bin:/usr/bin:/bin" \
     ./scripts/rtk.sh hook > "$tmpdir/hook-auto.log" 2>&1 || exit 1
   grep -q -- 'init -g --hook-only --auto-patch' "$tmpdir/hook.log" || exit 1
+  : > "$tmpdir/hook.log"
+  mkdir -p "$sandbox/home-codex/.codex"
+  env -u RTK_AGENT HOME="$sandbox/home-codex" RTK_HOOK_LOG="$tmpdir/hook.log" \
+    PATH="$sandbox/bin:/usr/bin:/bin" ./scripts/rtk.sh hook > "$tmpdir/hook-detect-codex.log" 2>&1 || exit 1
+  grep -q -- 'init -g --codex' "$tmpdir/hook.log" || exit 1
+  : > "$tmpdir/hook.log"
+  mkdir -p "$sandbox/home-claude/.claude"
+  env -u RTK_AGENT HOME="$sandbox/home-claude" RTK_HOOK_LOG="$tmpdir/hook.log" \
+    PATH="$sandbox/bin:/usr/bin:/bin" ./scripts/rtk.sh hook > "$tmpdir/hook-detect-claude.log" 2>&1 || exit 1
+  grep -q -- 'init -g --hook-only --auto-patch' "$tmpdir/hook.log" || exit 1
   cd "$sandbox" || exit 1
   env RTK_AGENT=gemini RTK_HOOK_LOG="$tmpdir/hook-bootstrap.log" PATH="$sandbox/bin:/usr/bin:/bin" \
     ./bin/tpl bootstrap > "$tmpdir/bootstrap-hook.log" 2>&1 || exit 1

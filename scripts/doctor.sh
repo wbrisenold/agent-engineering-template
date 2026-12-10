@@ -65,6 +65,8 @@ if [ -f skills-lock.json ]; then
 fi
 if command -v rtk >/dev/null 2>&1 && rtk gain >/dev/null 2>&1; then
   printf '  %-14s %s\n' rtk "$(rtk --version 2>/dev/null | head -1)"
+  hook_line=$(rtk init --show 2>/dev/null | grep -m1 'Hook:' | sed 's/^ *//')
+  printf '  %-14s %s\n' "rtk hook" "${hook_line:-not reported; run scripts/rtk.sh hook}"
 else
   printf '  %-14s missing (scripts/rtk.sh ensure)\n' rtk
 fi
