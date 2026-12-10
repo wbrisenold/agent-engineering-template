@@ -189,10 +189,10 @@ if (
   git -c user.name=t -c user.email=t@t commit -qm seed
   RTK_INSTALL_DIR="$sandbox/bin" RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
     ./scripts/ralph.sh --agent cat --iterations 1 --ticket 0 > "$tmpdir/prompt.log" 2>&1
-  grep -q 'docs/engineering/agent-policy.md' "$tmpdir/prompt.log"
-  grep -q '.agents/skills/ponytail/SKILL.md' "$tmpdir/prompt.log"
-  grep -q '.agents/skills/caveman/SKILL.md' "$tmpdir/prompt.log"
-  grep -q 'rtk' "$tmpdir/prompt.log"
+  grep -q 'docs/engineering/agent-policy.md' "$tmpdir/prompt.log" || exit 1
+  grep -q '.agents/skills/ponytail/SKILL.md' "$tmpdir/prompt.log" || exit 1
+  grep -q '.agents/skills/caveman/SKILL.md' "$tmpdir/prompt.log" || exit 1
+  grep -q 'RTK is available at' "$tmpdir/prompt.log"
 ); then :; else policy_problems=$((policy_problems + 1)); fi
 if [ ! -f .agents/skills/ponytail/SKILL.md ] || [ ! -f .agents/skills/caveman/SKILL.md ]; then
   policy_problems=$((policy_problems + 1))
@@ -272,8 +272,12 @@ if (
   env PATH=/usr/bin:/bin RTK_INSTALL_DIR="$sandbox/bin" \
     RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
     ./scripts/rtk.sh ensure > "$tmpdir/rtk.log" 2>&1
-  grep -q 'rtk usable' "$tmpdir/rtk.log"
-  "$sandbox/bin/rtk" gain >/dev/null
+  grep -q 'rtk usable' "$tmpdir/rtk.log" || exit 1
+  grep -q '^RTK_DIR=' "$tmpdir/rtk.log" || exit 1
+  grep -q 'rtk is not on PATH' "$tmpdir/rtk.log" || exit 1
+  rtk_dir=$(sed -n 's/^RTK_DIR=//p' "$tmpdir/rtk.log" | head -1)
+  env PATH="$rtk_dir:/usr/bin:/bin" rtk gain >/dev/null || exit 1
+  env PATH=/usr/bin:/bin ./scripts/rtk.sh check > "$tmpdir/rtk-check.log" 2>&1 && exit 1
   mkdir -p "$sandbox/foreign"
   printf '#!/bin/sh\nexit 1\n' > "$sandbox/foreign/rtk"
   chmod +x "$sandbox/foreign/rtk"
@@ -282,8 +286,8 @@ if (
     ./scripts/rtk.sh ensure > "$tmpdir/rtk-foreign.log" 2>&1; then
     exit 1
   fi
-  grep -q 'refusing' "$tmpdir/rtk-foreign.log"
-  [ ! -e "$sandbox/other/rtk" ]
+  grep -q 'refusing' "$tmpdir/rtk-foreign.log" || exit 1
+  [ ! -e "$sandbox/other/rtk" ] || exit 1
 ); then
   ok "C23 RTK auto-install"
 else

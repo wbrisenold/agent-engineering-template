@@ -45,10 +45,16 @@ trap 'rm -rf "$tmpdir"' EXIT
 
 printf '== rtk\n'
 rtk_note="unavailable; run verification commands raw"
-if scripts/rtk.sh ensure >"$tmpdir/rtk.log" 2>&1; then
-  rtk_note="available; prefix noisy verification commands with rtk"
-  printf 'rtk available for this run\n'
+if rtk_out=$(scripts/rtk.sh ensure 2>&1); then
+  rtk_dir=$(printf '%s\n' "$rtk_out" | sed -n 's/^RTK_DIR=//p' | head -1)
+  if [ -n "$rtk_dir" ]; then
+    PATH="$rtk_dir:$PATH"
+    export PATH
+  fi
+  rtk_note="available at $(command -v rtk); prefix noisy verification commands with rtk"
+  printf 'rtk available at %s for this run\n' "$(command -v rtk)"
 else
+  printf '%s\n' "$rtk_out" > "$tmpdir/rtk.log"
   printf 'rtk install failed; continuing with raw output\n'
   tail -3 "$tmpdir/rtk.log" || true
 fi

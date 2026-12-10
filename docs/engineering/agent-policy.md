@@ -52,7 +52,12 @@ vendored here; this template installs it when it is missing.
   verification command. The script uses `brew install rtk` or
   `winget install rtk-ai.rtk` when available, otherwise the official installer
   into `$HOME/.local/bin`. The official installer verifies the SHA-256
-  checksum and archive paths. The script then checks that `rtk gain` works.
+  checksum and archive paths. The script then checks that `rtk gain` works,
+  prints the binary path and `RTK_DIR`, and warns when that directory is not
+  on `PATH`.
+- Usable in this session: if `RTK_DIR` is not on `PATH`, run
+  `export PATH="$RTK_DIR:$PATH"` or call the printed full path. An install
+  that the session cannot call is not finished.
 - If another program named `rtk` is on PATH, the script refuses to replace it
   and exits 1. Do not force the install; report it.
 - If the install fails (offline, no curl), say so once, run raw commands and
