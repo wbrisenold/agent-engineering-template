@@ -2,7 +2,7 @@
 # Environment audit: required, project, optional, resources. Never prints secrets.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+cd "$root" || exit 1
 strict=0
 [ "${1:-}" = "--strict" ] && strict=1
 missing_required=0

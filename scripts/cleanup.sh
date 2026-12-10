@@ -2,7 +2,7 @@
 # Safe cleanup: report first, delete only on request. Warm caches are protected.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+cd "$root" || exit 1
 artifacts=(target dist build out .sccache .ccache)
 protected=(AGENTS.md GLOSSARY.md docs/adr docs/automation/progress.md .agents skills-lock.json node_modules .venv)
 
@@ -22,6 +22,10 @@ report() {
 }
 
 clean_artifacts() {
+  if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    printf 'not a Git checkout: keeping artifacts (cannot confirm they are ignored)\n' >&2
+    exit 1
+  fi
   local freed=0
   for p in "${artifacts[@]}"; do
     [ -e "$p" ] || continue

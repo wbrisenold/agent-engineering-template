@@ -2,7 +2,7 @@
 # The template's own quality gate. Same script runs locally and in CI.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+cd "$root" || exit 1
 pass=0
 fail=0
 ok() { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
@@ -16,14 +16,14 @@ for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   docs/automation/ralph.md bin/tpl scripts/validate.sh skills-lock.json; do
   [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
 done
-[ "$missing" -eq 0 ] && ok "C01 required files" || bad "C01 required files"
+if [ "$missing" -eq 0 ]; then ok "C01 required files"; else bad "C01 required files"; fi
 
 # C02 AGENTS.md carries the required sections
 sections=0
 for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app"; do
   grep -qF "$s" AGENTS.md || { printf '     no %s\n' "$s"; sections=1; }
 done
-[ "$sections" -eq 0 ] && ok "C02 AGENTS.md sections" || bad "C02 AGENTS.md sections"
+if [ "$sections" -eq 0 ]; then ok "C02 AGENTS.md sections"; else bad "C02 AGENTS.md sections"; fi
 
 # C03 skill configuration present
 if [ -f docs/agents/issue-tracker.md ] && [ -f docs/agents/domain.md ] && [ -f docs/agents/triage-labels.md ]; then
@@ -61,14 +61,14 @@ notexec=0
 for f in bin/tpl scripts/*.sh; do
   [ -x "$f" ] || { printf '     not executable: %s\n' "$f"; notexec=1; }
 done
-[ "$notexec" -eq 0 ] && ok "C07 executable bits" || bad "C07 executable bits"
+if [ "$notexec" -eq 0 ]; then ok "C07 executable bits"; else bad "C07 executable bits"; fi
 
 # C08 shell syntax
 shellbad=0
 for f in bin/tpl scripts/*.sh; do
   bash -n "$f" || shellbad=1
 done
-[ "$shellbad" -eq 0 ] && ok "C08 shell syntax" || bad "C08 shell syntax"
+if [ "$shellbad" -eq 0 ]; then ok "C08 shell syntax"; else bad "C08 shell syntax"; fi
 
 # C09 Python syntax
 if python3 -m py_compile scripts/check-links.py >/dev/null 2>&1; then
@@ -99,7 +99,7 @@ for f in .agents/custom-skills/*/SKILL.md; do
     grep -qF "$s" "$f" || { printf '     %s lacks %s\n' "$f" "$s"; custom=1; }
   done
 done
-[ "$custom" -eq 0 ] && ok "C11 custom skills" || bad "C11 custom skills"
+if [ "$custom" -eq 0 ]; then ok "C11 custom skills"; else bad "C11 custom skills"; fi
 
 # C12 workflow present and container-free
 if [ -f .github/workflows/validate.yml ] && grep -q 'runs-on:' .github/workflows/validate.yml \

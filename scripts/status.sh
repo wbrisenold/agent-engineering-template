@@ -2,10 +2,10 @@
 # Repository and environment status, one screen.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+cd "$root" || exit 1
 
 printf 'Repository: %s\n' "$(basename "$root")"
-printf 'Branch:     %s\n' "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo none)"
+printf 'Branch:     %s\n' "$(git symbolic-ref --short -q HEAD 2>/dev/null || echo none)"
 printf 'Commit:     %s\n' "$(git rev-parse --short HEAD 2>/dev/null || echo none)"
 if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
   printf 'Tree:       dirty (%s files)\n' "$(git status --porcelain | wc -l | tr -d ' ')"

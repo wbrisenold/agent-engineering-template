@@ -3,7 +3,7 @@
 # Never pushes, merges or resets. Progress: docs/automation/progress.md.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+cd "$root" || exit 1
 iterations=1
 max_minutes=60
 agent_cmd=""

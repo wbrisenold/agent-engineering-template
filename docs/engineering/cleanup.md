@@ -4,7 +4,8 @@ Space is cheap; rebuild time is not. Keep warm caches, remove junk.
 
 ## Safe routine (default)
 
-`./bin/tpl clean` removes only ignored build output: `target/`, `dist/`,
+`./bin/tpl clean` removes only ignored build output, and only inside a Git
+checkout, where "ignored" can be confirmed: `target/`, `dist/`,
 `build/`, `out/` and similar, each confirmed ignored by Git first.
 
 `scripts/cleanup.sh --report` lists candidate directories with sizes and says

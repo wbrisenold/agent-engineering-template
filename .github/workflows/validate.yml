@@ -24,5 +24,13 @@ jobs:
         run: |
           python3 --version
           bash --version | head -1
+      - name: Lint shell scripts
+        run: shellcheck -S style -x bin/tpl scripts/*.sh
+      - name: Lint workflow
+        run: |
+          curl -sSfL -o /tmp/actionlint.tgz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          tar -xzf /tmp/actionlint.tgz -C /tmp actionlint
+          /tmp/actionlint
       - name: Validate template
         run: ./bin/tpl check

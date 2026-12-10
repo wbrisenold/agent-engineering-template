@@ -2,7 +2,7 @@
 # Install, update or list the engineering skills. Pinned in skills-lock.json.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+cd "$root" || exit 1
 argument=${1:-install}
 agent=${SKILLS_AGENT:-codex}
 

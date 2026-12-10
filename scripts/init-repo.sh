@@ -3,7 +3,7 @@
 # Idempotent: safe to run again; existing values are kept.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root"
+cd "$root" || exit 1
 enable_template=0
 [ "${1:-}" = "--enable-template" ] && enable_template=1
 
