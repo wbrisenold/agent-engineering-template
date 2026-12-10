@@ -9,6 +9,7 @@ max_minutes=60
 agent_cmd=""
 ticket_arg=""
 fails=0
+failed_any=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -35,6 +36,7 @@ fi
 
 start=$(date +%s)
 progress="docs/automation/progress.md"
+mkdir -p "$(dirname "$progress")"
 [ -f "$progress" ] || printf '# Progress\n\n' > "$progress"
 tmpdir=$(mktemp -d)
 prompt="$tmpdir/prompt"
@@ -67,10 +69,10 @@ for i in $(seq 1 "$iterations"); do
     printf 'Do not commit: the loop runs the gate and commits. Do not push, merge, rebase or reset.\n'
     printf 'End with one short line: what changed and what you did not check.\n'
   } > "$prompt"
-  ticket_arg=""
   printf '== iteration %s\n' "$i"
   if ! bash -c "$agent_cmd" < "$prompt"; then
     fails=$((fails + 1))
+    failed_any=1
     printf 'agent failed (%s consecutive)\n' "$fails"
     [ "$fails" -ge 3 ] && { printf 'stopping: three consecutive failures\n'; break; }
     continue
@@ -91,15 +93,22 @@ for i in $(seq 1 "$iterations"); do
     git commit -q -m "$message"
     sha=$(git rev-parse --short HEAD)
     printf 'committed %s for issue #%s\n' "$sha" "$current_ticket"
+    ticket_arg=""
     if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
       gh issue close "$current_ticket" --comment "Done in $sha." >/dev/null 2>&1 || true
     fi
     fails=0
   else
     fails=$((fails + 1))
+    failed_any=1
     printf 'check failed; see log below\n'
     tail -20 "$log" || true
+    printf 'agent changes left in the tree: commit or revert them before the next run\n' 
     [ "$fails" -ge 3 ] && { printf 'stopping: three consecutive failures\n'; break; }
   fi
 done
 printf 'done after %s iteration(s)\n' "$i"
+if [ "$failed_any" -eq 1 ]; then
+  printf 'result: at least one iteration failed\n' >&2
+  exit 1
+fi

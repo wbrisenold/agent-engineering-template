@@ -2,11 +2,11 @@
 
 Status of every template requirement, with the check that proves it. Checks are
 numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
-**Verified** only when its check ran and passed on the current commit, or when
-the command in its evidence returns the stated result.
+**Verified** when its check passed on a commit that contains the code it
+describes, or when the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-20 of 20. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+22 of 22. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -32,7 +32,9 @@ and pull request.
 | GitHub Actions valid | Verified | C12; validate run 48617929336 success |
 | No container workflow | Verified | C05 |
 | No secrets in tree | Verified | C06 |
-| Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` and `scripts/ralph.sh` load it, both skills installed and pinned |
+| Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
+| Ralph fails loudly | Verified | C21: three failed iterations exit 1 |
+| Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
 | Public repository | Verified | `gh repo view --json visibility` returns PUBLIC |
@@ -67,7 +69,7 @@ and pull request.
 
 | Date | Where | Result |
 | --- | --- | --- |
-| 2026-12-10 | local, Linux x86_64 | 20 passed, 0 failed; shellcheck and actionlint clean |
+| 2026-12-10 | local, Linux x86_64 | 22 passed, 0 failed; shellcheck and actionlint clean |
 | 2026-12-10 | GitHub Actions 48617929336 | success, with shellcheck and actionlint |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any

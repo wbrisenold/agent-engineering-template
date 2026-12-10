@@ -177,9 +177,22 @@ for needle in "rtk-ai/rtk" "DietrichGebert/ponytail" "JuliusBrussee/caveman"; do
   grep -q "$needle" docs/engineering/agent-policy.md || policy_problems=$((policy_problems + 1))
 done
 grep -q 'docs/engineering/agent-policy.md' AGENTS.md || policy_problems=$((policy_problems + 1))
-grep -q 'docs/engineering/agent-policy.md' scripts/ralph.sh || policy_problems=$((policy_problems + 1))
-grep -q '.agents/skills/ponytail/SKILL.md' scripts/ralph.sh || policy_problems=$((policy_problems + 1))
-grep -q '.agents/skills/caveman/SKILL.md' scripts/ralph.sh || policy_problems=$((policy_problems + 1))
+if (
+  set -e
+  sandbox="$tmpdir/policy"
+  mkdir -p "$sandbox/scripts"
+  cp scripts/ralph.sh "$sandbox/scripts/ralph.sh"
+  cd "$sandbox" || exit 1
+  git init -q
+  printf 'seed\n' > seed.txt
+  git add -A
+  git -c user.name=t -c user.email=t@t commit -qm seed
+  ./scripts/ralph.sh --agent cat --iterations 1 --ticket 0 > "$tmpdir/prompt.log" 2>&1
+  grep -q 'docs/engineering/agent-policy.md' "$tmpdir/prompt.log"
+  grep -q '.agents/skills/ponytail/SKILL.md' "$tmpdir/prompt.log"
+  grep -q '.agents/skills/caveman/SKILL.md' "$tmpdir/prompt.log"
+  grep -q 'rtk' "$tmpdir/prompt.log"
+); then :; else policy_problems=$((policy_problems + 1)); fi
 if [ ! -f .agents/skills/ponytail/SKILL.md ] || [ ! -f .agents/skills/caveman/SKILL.md ]; then
   policy_problems=$((policy_problems + 1))
 fi
@@ -214,6 +227,39 @@ if (
 else
   printf '     %s\n' "$(head -4 "$tmpdir/ralph.log" 2>/dev/null)"
   bad "C20 Ralph clean tree"
+fi
+
+# C21 Ralph fails loudly
+if (
+  set -e
+  sandbox="$tmpdir/ralph-fail"
+  mkdir -p "$sandbox/scripts"
+  cp scripts/ralph.sh "$sandbox/scripts/ralph.sh"
+  cd "$sandbox" || exit 1
+  git init -q
+  printf 'seed\n' > seed.txt
+  git add -A
+  git -c user.name=t -c user.email=t@t commit -qm seed
+  if ./scripts/ralph.sh --agent false --iterations 3 --ticket 0 > "$tmpdir/ralph-fail.log" 2>&1; then
+    exit 1
+  fi
+  grep -q 'three consecutive failures' "$tmpdir/ralph-fail.log"
+); then
+  ok "C21 Ralph exit status"
+else
+  printf '     %s\n' "$(head -4 "$tmpdir/ralph-fail.log" 2>/dev/null)"
+  bad "C21 Ralph exit status"
+fi
+
+# C22 third-party licence texts
+if [ -s licenses/ponytail-MIT.txt ] && [ -s licenses/caveman-Apache-2.0.txt ] \
+  && grep -q 'MIT License' licenses/ponytail-MIT.txt \
+  && grep -q 'Apache License' licenses/caveman-Apache-2.0.txt \
+  && grep -q 'Ponytail' THIRD_PARTY_NOTICES.md \
+  && grep -q 'Caveman' THIRD_PARTY_NOTICES.md; then
+  ok "C22 licence texts"
+else
+  bad "C22 licence texts"
 fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"

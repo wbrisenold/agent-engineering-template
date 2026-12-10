@@ -43,8 +43,15 @@ caveman voice; commit messages do not.
 | Consecutive failures | 3 | Stops on the third |
 | Free disk | 2 GB | Refuses to start below it |
 | Clean tree | required | Refuses to start with uncommitted changes |
+| Exit status | - | Non-zero when any iteration failed |
 
 It never pushes, merges, rebases or resets. It commits locally only.
+
+A failure is loud: the loop exits non-zero when any iteration failed, even if a
+later iteration succeeded. A failed gate leaves the agent's changes in the tree,
+because discarding them is destructive; the next run refuses to start until a
+human commits or reverts them. An explicit `--ticket` is retried while it
+fails; it is consumed only after a successful commit.
 
 ## Progress and resumption
 

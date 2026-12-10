@@ -69,8 +69,9 @@ exact verified command and say you did not run it. Procedure:
 
 ## Agent skills
 
-Skills are installed once, at `.agents/skills/`, from `mattpocock/skills` and
-pinned in `skills-lock.json`. A harness reads a skill by opening its
+Skills are installed once, at `.agents/skills/`, from the sources pinned in
+`skills-lock.json` (`mattpocock/skills`, plus the `ponytail` and `caveman`
+policy skills). A harness reads a skill by opening its
 `SKILL.md` and following it; no slash commands are installed. Do not run the
 installer with a per-harness flag that copies the skills into a second
 directory. See `docs/automation/agent-compatibility.md`.

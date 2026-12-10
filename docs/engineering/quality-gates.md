@@ -10,12 +10,13 @@ A failing command fails the gate; nothing is skipped when a command is set.
 
 ## Template gates
 
-`scripts/validate.sh` runs 20 checks: required files, instruction sections,
+`scripts/validate.sh` runs 22 checks: required files, instruction sections,
 skill config, link integrity, no containers, no secrets, executable bits, shell
 syntax, Python syntax, installed and pinned skills, custom skill shape, workflow
 presence, ignored artefacts, no duplicate instruction copies, command interface
-health, Ralph safety, a real native build through `bin/tpl`, cleanup safety, and
-the default engineering policy in `AGENTS.md` and every Ralph prompt.
+health, Ralph safety, a real native build through `bin/tpl`, cleanup safety, the
+default engineering policy in `AGENTS.md` and in a captured Ralph prompt, a
+non-zero exit after failed iterations, and the third-party licence texts.
 
 ## Rules
 

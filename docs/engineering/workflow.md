@@ -2,8 +2,7 @@
 
 Use the smallest path that fits the risk. A typo fix needs none of this; a new
 feature runs the whole loop. Every phase runs under
-`docs/engineering/agent-policy.md`: Ponytail shapes the change, Caveman shapes
-the report, RTK compacts command output when it is installed.
+`docs/engineering/agent-policy.md`.
 
 ## Phase 0 — Initialize
 

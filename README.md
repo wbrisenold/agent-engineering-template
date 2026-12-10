@@ -7,7 +7,7 @@ model-independent: any harness that can read Markdown can use it.
 
 - **Repository:** <https://github.com/wbrisenold/agent-engineering-template>
 - **Licence:** MIT
-- **Skills:** [mattpocock/skills](https://github.com/mattpocock/skills), installed at `.agents/skills/`
+- **Skills:** 28, pinned in `skills-lock.json` and installed at `.agents/skills/`: `mattpocock/skills`, plus Ponytail and Caveman
 
 ## Why
 
