@@ -33,10 +33,12 @@ commit messages do not.
    contain only the agent's work.
 2. The prompt names `AGENTS.md`, the workflow, the audit and context policies
    and one startable `ready-for-agent` issue.
-3. The agent runs the proportionate audit, implements and runs
+3. The loop writes `docs/automation/state.md` (when `scripts/checkpoint.sh`
+   exists), then the agent runs the proportionate audit, implements and runs
    `./bin/tpl check`; it does not commit.
-4. The loop runs the gate again, commits with the issue number and title, then
-   closes the issue with the commit in a comment. It starts the next iteration
+4. The loop runs the gate again, commits with the issue number and title,
+   updates the checkpoint with the changed files and validation, then closes
+   the issue with the commit in a comment. It starts the next iteration
    with fresh context.
 
 ## Safeguards

@@ -6,8 +6,9 @@ state=${TPL_STATE:-$root/docs/automation/state.md}
 
 usage() {
   cat <<'TXT'
-usage: checkpoint.sh write --task TEXT [--issue N] [--next TEXT]
-                          [--validation TEXT] [--notes TEXT]
+usage: checkpoint.sh write --task TEXT --next TEXT [--issue N]
+                          [--requirements TEXT] [--errors TEXT]
+                          [--files PATHS] [--validation TEXT] [--notes TEXT]
        checkpoint.sh show
        checkpoint.sh check
        checkpoint.sh path
@@ -22,26 +23,55 @@ one_line() {
   esac
 }
 
+file_digest() {
+  local -a file_paths
+  local path hash digest=""
+  IFS=',' read -r -a file_paths <<< "$1"
+  for path in "${file_paths[@]}"; do
+    path=$(printf '%s' "$path" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    [ -n "$path" ] || continue
+    if [ -e "$root/$path" ]; then
+      hash=$(git -C "$root" hash-object -- "$path" 2>/dev/null || printf unhashed)
+    elif [ -e "$path" ]; then
+      hash=$(git -C "$root" hash-object -- "$path" 2>/dev/null || printf unhashed)
+    else
+      hash=missing
+    fi
+    digest="${digest}${path}=${hash};"
+  done
+  printf '%s' "${digest:--}"
+}
+
 write_state() {
   task=""
+  next_action=""
   issue="-"
-  next_action="-"
+  requirements="-"
+  errors="-"
+  files="-"
   validation="not run"
   notes="-"
   while [ $# -gt 0 ]; do
     case "$1" in
       --task) [ $# -ge 2 ] || fail "--task needs a value"; task=$2; shift 2 ;;
-      --issue) [ $# -ge 2 ] || fail "--issue needs a value"; issue=$2; shift 2 ;;
       --next) [ $# -ge 2 ] || fail "--next needs a value"; next_action=$2; shift 2 ;;
+      --issue) [ $# -ge 2 ] || fail "--issue needs a value"; issue=$2; shift 2 ;;
+      --requirements) [ $# -ge 2 ] || fail "--requirements needs a value"; requirements=$2; shift 2 ;;
+      --errors) [ $# -ge 2 ] || fail "--errors needs a value"; errors=$2; shift 2 ;;
+      --files) [ $# -ge 2 ] || fail "--files needs a value"; files=$2; shift 2 ;;
       --validation) [ $# -ge 2 ] || fail "--validation needs a value"; validation=$2; shift 2 ;;
       --notes) [ $# -ge 2 ] || fail "--notes needs a value"; notes=$2; shift 2 ;;
       *) fail "unknown option: $1" ;;
     esac
   done
   [ -n "$task" ] || fail "--task is required"
+  [ -n "$next_action" ] || fail "--next is required"
   one_line "$task"
-  one_line "$issue"
   one_line "$next_action"
+  one_line "$issue"
+  one_line "$requirements"
+  one_line "$errors"
+  one_line "$files"
   one_line "$validation"
   one_line "$notes"
 
@@ -55,6 +85,8 @@ write_state() {
   else
     tree=clean
   fi
+  digest="-"
+  [ "$files" = "-" ] || digest=$(file_digest "$files")
 
   mkdir -p "$(dirname "$state")"
   tmp=$(mktemp "${state}.tmp.XXXXXX")
@@ -68,6 +100,10 @@ write_state() {
     printf 'Tree: %s\n' "$tree"
     printf 'Task: %s\n' "$task"
     printf 'Issue: %s\n' "$issue"
+    printf 'Requirements: %s\n' "$requirements"
+    printf 'Errors: %s\n' "$errors"
+    printf 'Files: %s\n' "$files"
+    printf 'Files-digest: %s\n' "$digest"
     printf 'Next: %s\n' "$next_action"
     printf 'Validation: %s\n' "$validation"
     printf 'Notes: %s\n' "$notes"
@@ -79,16 +115,28 @@ write_state() {
 
 check_state() {
   [ -f "$state" ] || fail "no checkpoint at $state"
-  for field in '^# Task state$' '^Updated: .' '^Branch: .' '^HEAD: .' '^Tree: .' '^Task: .' '^Next: .' '^Validation: .'; do
+  for field in '^# Task state$' '^Updated: .' '^Branch: .' '^HEAD: .' '^Tree: .' '^Task: .' \
+    '^Issue: .' '^Requirements: .' '^Errors: .' '^Files: .' '^Files-digest: .' '^Next: .' '^Validation: .'; do
     grep -qE "$field" "$state" || fail "checkpoint lacks $field"
   done
   task=$(sed -n 's/^Task: //p' "$state" | head -1)
-  [ "$task" != "-" ] || fail "checkpoint task is empty"
-  [ "$task" != "" ] || fail "checkpoint task is empty"
+  if [ -z "$task" ] || [ "$task" = "-" ]; then
+    fail "checkpoint task is empty"
+  fi
+  next_action=$(sed -n 's/^Next: //p' "$state" | head -1)
+  if [ -z "$next_action" ] || [ "$next_action" = "-" ]; then
+    fail "checkpoint next action is empty"
+  fi
   head=$(sed -n 's/^HEAD: //p' "$state" | head -1)
   current=$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)
   if [ -n "$current" ] && [ "$head" != "$current" ]; then
     printf 'warning: HEAD changed since the checkpoint; re-read the current files\n' >&2
+  fi
+  files=$(sed -n 's/^Files: //p' "$state" | head -1)
+  recorded=$(sed -n 's/^Files-digest: //p' "$state" | head -1)
+  if [ -n "$files" ] && [ "$files" != "-" ]; then
+    [ "$(file_digest "$files")" = "$recorded" ] ||
+      printf 'warning: referenced files changed since the checkpoint; re-read them\n' >&2
   fi
   printf 'checkpoint ok: %s\n' "$state"
 }

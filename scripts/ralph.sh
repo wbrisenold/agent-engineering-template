@@ -76,6 +76,16 @@ for i in $(seq 1 "$iterations"); do
       break
     fi
   fi
+  if [ -x scripts/checkpoint.sh ]; then
+    scripts/checkpoint.sh write \
+      --task "Ralph iteration $i: issue #$current_ticket" \
+      --issue "$current_ticket" \
+      --requirements "Issue #$current_ticket requirements (tracker)" \
+      --next "Implement issue #$current_ticket" \
+      --validation "not run" \
+      --notes "Ralph iteration $i" >/dev/null 2>&1 ||
+      printf 'warning: checkpoint write failed\n'
+  fi
   {
     printf 'Read AGENTS.md, docs/agents/audit.md, docs/agents/routing.md and docs/agents/context-management.md.\n'
     printf 'Default policy: read docs/engineering/agent-policy.md and follow .agents/skills/ponytail/SKILL.md and .agents/skills/caveman/SKILL.md.\n'

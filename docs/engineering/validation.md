@@ -39,7 +39,7 @@ and pull request.
 | RTK installed when missing | Verified | C23: fixture install writes a usable `rtk`, warns when its directory is off PATH, refuses a foreign `rtk`, and a missing install exits non-zero; real v1.3.0 install on Linux with checksum verification |
 | Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present; C29: Freebuff attribution |
 | Per-prompt audit | Verified | C26, C27: audit doc and skill exist, `AGENTS.md` names them, captured Ralph prompt loads them |
-| Context management and recovery | Verified | C30: `tests/checkpoint.sh` proves write, read, stale warning and rejected input; context doc names the preserved facts |
+| Context management and recovery | Verified | C30: `tests/checkpoint.sh` proves write, read, required next action, stale HEAD/file warning and rejected input; Ralph writes it at each iteration boundary |
 | Skill routing | Verified | C28: routes cover bug, feature, refactor, build, research, launch, autonomous and review work |
 | Capability levels and truthful claims | Verified | C28: Native, Portable and Minimum documented; compatibility forbids claims that did not happen |
 | Upstream capability inventory | Verified | C29: Freebuff commit `5a66e51f`, Apache-2.0, 120 files inventoried, adopted/deferred/excluded decisions recorded |

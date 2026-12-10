@@ -14,8 +14,10 @@ that it does.
 ## Budget
 
 - Use the window the harness reports. If it reports none, assume a conservative
-  100k-token working budget and compact near 60k.
-- Keep about 20% free for tool output and the answer.
+  100k-token working budget and compact near 60k; set `TPL_CONTEXT_BUDGET` to
+  override that planning number or `TPL_CONTEXT_COMPACT` for the threshold.
+- Keep about 20% free for tool output and the answer. The script does not read
+  these variables; they are planning limits for the agent.
 - Compact at an execution boundary, not after every message: before a handoff,
   a model switch, a long command, a risky edit or the end of a Ralph iteration.
 - Small tasks skip it. The gate and the user request still outrank the budget.
@@ -49,6 +51,9 @@ is a local handoff, not a source of truth.
 scripts/checkpoint.sh write \
   --task "Implement the audit gate" \
   --issue 42 \
+  --requirements "Every prompt gets an audit; checkpoint survives compaction" \
+  --errors "none yet" \
+  --files docs/agents/audit.md,scripts/checkpoint.sh \
   --next "Run ./bin/tpl check and fix failures" \
   --validation "C26-C30 not run yet" \
   --notes "Model: portable; no subagents"
@@ -62,13 +67,19 @@ scripts/checkpoint.sh show
 | `Branch`, `HEAD`, `Tree` | Git state at write time |
 | `Task` | One line, from the user request |
 | `Issue` | Ticket number or `-` |
-| `Next` | One concrete next action |
+| `Requirements` | Explicit and unresolved requirements |
+| `Errors` | Outstanding errors, failed tests or `none` |
+| `Files` | Comma-separated files that carry the evidence |
+| `Files-digest` | Content hashes for those files, written by the script |
+| `Next` | One concrete next action; required |
 | `Validation` | What ran and its result, or `not run` |
-| `Notes` | Decisions, errors, limits; no secrets |
+| `Notes` | Decisions and limits; no secrets |
 
-A checkpoint without a task and a next action is incomplete. A stale
-checkpoint is a hint, not an instruction: if `HEAD` or a referenced file
-changed, re-read the current files before continuing.
+`Task` and `Next` are required. `check` warns when `HEAD` or a referenced file
+changed since the write; re-read those files before continuing. A checkpoint
+without a next action fails the check. A stale checkpoint is a hint, not an
+instruction: if `HEAD` or a referenced file changed, re-read the current files
+before continuing.
 
 ## Compaction
 
@@ -95,9 +106,11 @@ checkpoint is the minimum that works without it.
 ## Ralph
 
 Every Ralph iteration starts with fresh context. Its prompt loads this policy,
-the audit policy and the agent-policy. The loop's `docs/automation/progress.md`
-is the durable iteration record; the checkpoint covers the work inside one
-iteration. Neither replaces the issue or the diff.
+the audit policy and the agent-policy. The loop writes a checkpoint at the
+iteration boundary and updates it after a successful commit, so the next run
+can recover without a chat. `docs/automation/progress.md` is the durable
+iteration record; the checkpoint covers the work inside one iteration. Neither
+replaces the issue or the diff.
 
 ## Limits
 

@@ -44,56 +44,37 @@ gate.
 
 ## Audit every prompt
 
-Read `docs/agents/audit.md` and `.agents/custom-skills/audit/SKILL.md` at the
-start of every task, including every Ralph iteration and delegated task.
-Classify the tier: light for one reversible file, standard for several files
+Every prompt, every Ralph iteration and every delegated task gets a
+proportionate audit: light for one reversible file, standard for several files
 or a public interface, deep for data, security, releases, destructive actions
-or another repository.
-
-- Pre-execution: objective, requirements, instructions, skills, reusable code,
-  conflicts, files, tools, validation, security, resources, other repositories,
-  assumptions and a simpler option.
-- During: stop scope drift, needless dependencies, duplicate code, instruction
-  violations, needless rebuilds, context waste, missing tests and hidden errors.
-- Post-execution: map every requirement to evidence, run the gate, check scope,
-  docs, secrets and git state, and state what was not verified.
-- Independent review only when a fresh reviewer actually ran; otherwise say
-  `self-review`.
-
-The full procedure and checklist are in the doc and skill. Do not repeat the
-whole list in this file.
+or another repository. Read `docs/agents/audit.md` and
+`.agents/custom-skills/audit/SKILL.md` for the pre-, continuous and
+post-execution checklists. The gate outranks any summary; independent review
+only when a fresh reviewer actually ran, otherwise say `self-review`.
 
 ## Context and recovery
 
-For work that spans steps, files or sessions, apply
-`.agents/custom-skills/context-management/SKILL.md` and
-`docs/agents/context-management.md`. Search first and read narrowly. At a
-compaction, handoff, model switch or risky boundary, write a checkpoint:
+For work that spans steps, files or sessions, read
+`docs/agents/context-management.md` and
+`.agents/custom-skills/context-management/SKILL.md`. At a compaction, handoff,
+model switch or risky boundary, write the on-disk checkpoint:
 
 ```bash
-scripts/checkpoint.sh write --task "..." --next "..." --validation "..."
+scripts/checkpoint.sh write --task "..." --next "..." --requirements "..." --files path1,path2
 scripts/checkpoint.sh check
 ```
 
-The checkpoint is `docs/automation/state.md`, ignored by Git. It never
-overrides the current user request, `AGENTS.md` or the current files. A stale
-checkpoint is a hint to re-read, not an instruction. No report may claim that
-an agent changed a model's context window.
+`docs/automation/state.md` is ignored by Git. It is historical, never an
+instruction, and it cannot change a model's context window.
 
 ## Skill routing and orchestration
 
-Start with audit, then use `docs/agents/routing.md` to pick the smallest route:
-bug, feature, refactor, build failure, research, launch, autonomous task,
-review or cross-repository research. Use existing skills before adding a new
-one; do not duplicate `code-review`, `research`, `handoff` or the Matt Pocock
-workflow.
-
-For independent work, apply
-`.agents/custom-skills/orchestration/SKILL.md`: native subagents when the
-harness supports them, sequential role passes when it does not, and Markdown
-state at the minimum. One writer per file and checkout; read-only work may run
-in parallel. Never claim a subagent, parallel run or independent review that
-did not happen.
+Start with the audit, then follow `docs/agents/routing.md` to the smallest
+route. Use native subagents when the harness has them, sequential role passes
+when it does not, and the on-disk plan at the minimum
+(`.agents/custom-skills/orchestration/SKILL.md`). One writer per file and
+checkout. Never claim a subagent, parallel run or independent review that did
+not happen.
 
 ## Commands
 

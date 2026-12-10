@@ -17,7 +17,7 @@ TypeScript, model configuration or runtime is copied or executed.
    `base2/base2`, `context-pruner`, `lean-context`, `basher`,
    `file-explorer/*`, `reviewer`, `thinker`, `researcher/*`, `librarian` and
    `browser-use`.
-3. Read the tests for context pruning and file exploration.
+3. Read the context-pruner test and the core discovery prompts.
 4. Grouped the model-specific variants by capability. They differ in model
    identifiers and provider settings, not engineering behaviour, so they are
    excluded as duplicates.

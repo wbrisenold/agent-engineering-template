@@ -421,11 +421,12 @@ if (
   set -e
   sandbox="$tmpdir/audit-prompt"
   mkdir -p "$sandbox/scripts" "$sandbox/docs/automation"
-  cp scripts/ralph.sh scripts/rtk.sh "$sandbox/scripts/"
+  cp scripts/ralph.sh scripts/rtk.sh scripts/checkpoint.sh "$sandbox/scripts/"
   cd "$sandbox" || exit 1
   git init -q
   printf 'seed\n' > seed.txt
   printf '# Progress\n' > docs/automation/progress.md
+  printf 'docs/automation/state.md\n' > .gitignore
   git add -A
   git -c user.name=t -c user.email=t@t commit -qm seed
   RTK_INSTALL_DIR="$tmpdir/rtk-audit" RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
@@ -437,6 +438,7 @@ if (
     'pre-execution audit' 'post-execution audit'; do
     grep -qF "$needle" "$tmpdir/audit-prompt.log" || exit 1
   done
+  grep -q '^Issue: 0$' docs/automation/state.md
 ); then :; else audit_problems=$((audit_problems + 1)); fi
 if [ "$audit_problems" -eq 0 ]; then ok "C27 audit in AGENTS and Ralph"; else bad "C27 audit in AGENTS and Ralph"; fi
 
