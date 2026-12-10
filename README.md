@@ -76,6 +76,19 @@ gate passes. Choose a language in `config/project.env` (see
 - **Compatibility**: `docs/automation/agent-compatibility.md` defines Native,
   Portable and Minimum levels and forbids claiming a capability that did not
   run.
+- **Roles**: `.agents/roles/` holds nine model-neutral prompt contracts for
+  orchestrator, auditor, reviewer, researcher, librarian, thinker, explorer,
+  executor and context manager. No role names a model or provider.
+  `./bin/tpl role show reviewer` prints one; `docs/agents/roles.md` explains the
+  contract.
+- **Capabilities**: `./bin/tpl capabilities` reports Native, Portable or
+  Minimum, declared tools and the context budget. Subagents are declared with
+  `AGENT_SUBAGENTS=1`, never guessed.
+- **Evals**: `./bin/tpl eval` runs any harness command against an isolated
+  fixture. `evals/scenarios/bug-fix` has a real failing test; results are
+  ignored; CI tests the runner with a stub. See `docs/agents/evaluation.md`.
+- **Security**: `docs/agents/security.md` covers the Markdown-only trust
+  boundary, executable agents, MCP, secrets and eval isolation.
 - **Upstream**: `docs/agents/upstream-capabilities.md` records the Freebuff
   investigation, commit, licence and what was adopted, consolidated, deferred
   or excluded.
@@ -85,15 +98,17 @@ gate passes. Choose a language in `config/project.env` (see
 ```
 AGENTS.md              canonical agent instructions
 GLOSSARY.md            domain language
-docs/agents/           issue tracker, audit, context, routing, upstream map
+docs/agents/           issue tracker, audit, context, roles, evals, security
 docs/engineering/      workflow, standards, build, gates, cleanup, validation
 docs/automation/       Ralph loop, agent compatibility, progress, local state
 docs/adr/              architecture decisions
-scripts/               validate, init, skills, cleanup, ralph, checkpoint, launch
+scripts/               validate, init, skills, cleanup, ralph, checkpoint, roles, evals
+evals/                 isolated agent eval scenarios
 bin/tpl                the command interface
 config/                project toolchain configuration
 .agents/skills/        installed engineering skills
 .agents/custom-skills/ repository-specific agent skills
+.agents/roles/         model-neutral role prompts
 .github/               CI, issue templates, Dependabot
 ```
 

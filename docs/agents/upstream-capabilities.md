@@ -1,28 +1,35 @@
 # Upstream capability inventory: Freebuff
 
-This upgrade adapts engineering behaviour from Freebuff's agents. No upstream
-TypeScript, model configuration or runtime is copied or executed.
+This upgrade adapts engineering behaviour from Freebuff's agents, docs, evals,
+runtime and tmux helpers. No upstream TypeScript, model configuration or
+runtime is copied or executed.
 
-- Upstream: <https://github.com/CodebuffAI/freebuff/tree/5a66e51fde20223f0e9192326a0711ac7d1688e0/agents>
+- Upstream: <https://github.com/CodebuffAI/freebuff/tree/5a66e51fde20223f0e9192326a0711ac7d1688e0>
 - Commit inspected: `5a66e51fde20223f0e9192326a0711ac7d1688e0`
 - Date: 2026-12-10
-- Files under `agents/`: 120
 - Licence: Apache-2.0. The licence and attribution are recorded in
   `THIRD_PARTY_NOTICES.md`.
+- Scope: `agents/` (120 files), `docs/` (2), `evals/` (50), `packages/` (276,
+  including 214 under `agent-runtime/src/`) and `scripts/` (19, with 7 tmux
+  helpers).
 
 ## Method
 
-1. Listed every file under `agents/` with the Git tree API.
-2. Read the core prompts and implementations: `base3`, `base3-fast`,
+1. Listed the whole repository with the Git tree API and counted each area.
+2. Read the core agent prompts and implementations: `base3`, `base3-fast`,
    `base2/base2`, `context-pruner`, `lean-context`, `basher`,
-   `file-explorer/*`, `reviewer`, `thinker`, `researcher/*`, `librarian` and
-   `browser-use`.
-3. Read the context-pruner test and the core discovery prompts.
-4. Grouped the model-specific variants by capability. They differ in model
-   identifiers and provider settings, not engineering behaviour, so they are
-   excluded as duplicates.
-5. Added only portable Markdown and deterministic shell. No dependency on
-   Freebuff, Bun, TypeScript or a model provider.
+   `file-explorer/*`, `reviewer`, `thinker`, `researcher/*`, `librarian`,
+   `browser-use`, `tmux-cli` and the agent type definitions.
+3. Read the context-pruner, compaction and working-set tests.
+4. Read `docs/agents-and-tools.md`, `docs/testing.md`, the BuffBench README,
+   runner, judge, trace/lesson analyzers and tool overrides.
+5. Read the deterministic compaction and working-set runtime code, the tool
+   prompt definitions and the tmux start/send/capture/stop helpers.
+6. Grouped model-specific variants by capability. They differ in model IDs and
+   provider settings, not engineering behaviour, so they are excluded as
+   duplicates.
+7. Added only portable Markdown and deterministic shell. No dependency on
+   Freebuff, Bun, TypeScript, a sandbox service or a model provider.
 
 ## Inventory
 
@@ -40,7 +47,14 @@ TypeScript, model configuration or runtime is copied or executed.
 | `browser-use/*` | Chrome DevTools browser automation | Deferred | Optional; no browser dependency in the template |
 | `types/*`, `constants.ts`, `package.json` | Runtime types, model IDs and dependencies | Excluded | Not applicable to a portable template |
 | ~70 model-specific `base2`, `base3`, `base3-fast`, `reviewer` and `thinker` variants | Provider/model tuning | Excluded | One capability per behaviour; provider chosen by the harness |
-| `__tests__`, `e2e` | Upstream runtime tests | Excluded | Replaced by portable gate checks and `tests/checkpoint.sh` |
+| `__tests__`, `e2e` | Upstream runtime tests | Excluded | Replaced by portable gate checks, `tests/checkpoint.sh` and `tests/agent-eval.sh` |
+| `docs/agents-and-tools.md` | Registry and repository agent trust, MCP gates, turn endings, tool rules | Adapted | `docs/agents/security.md`; Markdown-only `.agents/`; C35 |
+| `docs/testing.md` | Tests must guard an incident; no appearance or source-text tests | Adapted | `docs/engineering/testing.md` test value bar |
+| `evals/buffbench` (50 files) | Multi-harness runners, task fixtures, judge rubric, trace and meta analysis | Adapted | `scripts/agent-eval.sh`, `evals/`, `docs/agents/evaluation.md` |
+| `packages/agent-runtime/src/compact-history.ts`, `compaction-working-set.ts`, `conversation-summary.ts` | Deterministic compaction; preserve user messages, todos, recent reads; outline older files | Adapted | `docs/agents/context-management.md` working set and `scripts/checkpoint.sh` |
+| `packages/agent-runtime/src/tools/prompts.ts` and tool handlers | Tool contracts for read, search, terminal, todos, deep thinking, URL/docs | Adapted | `.agents/roles/*.md` and audit command rules |
+| `scripts/tmux` (7 helpers) | Start/send/capture/stop a TUI in a named tmux session | Deferred | Optional harness capability; no tmux dependency in the template |
+| `agents/types/*`, `constants.ts` | Runtime types and model IDs | Excluded | Role frontmatter is the portable contract |
 
 ## Adopted behaviour
 
@@ -58,6 +72,15 @@ TypeScript, model configuration or runtime is copied or executed.
 - Terminal, research and external-repository rules that prefer primary
   sources, citation and read-only access.
 - Task routing by request type, with native, portable and minimum levels.
+- Model-neutral role prompts for every specialist. No role names a model or
+  provider; the harness supplies the model.
+- A capability probe that reports Native, Portable or Minimum and declared
+  tools. Subagents require an explicit declaration because a script cannot
+  detect them.
+- A portable eval runner with isolated fixtures, deterministic checks, a
+  model-neutral judge rubric and a lessons loop. CI tests the runner with a
+  stub agent.
+- Markdown-only `.agents/` with no executable agent or MCP payload.
 
 ## Excluded or deferred
 
@@ -69,6 +92,10 @@ TypeScript, model configuration or runtime is copied or executed.
 - **Browser automation.** Valuable for web projects, but a mandatory browser,
   Chrome DevTools MCP or network service would break the local-first rule.
   Treat it as an optional harness capability.
+- **tmux runner.** The upstream tmux helpers are for Freebuff's TUI tests. A
+  template-wide tmux dependency adds no value to harnesses with background
+  processes, so `scripts/tmux` is not copied. Use the harness's own session
+  support; the executor role covers command timeouts and evidence.
 - **Librarian clone flow.** Useful for external code, but cloning into `/tmp`
   by default adds disk and licence risk. Research inspects remote sources
   first; clone only with a reason.
@@ -80,12 +107,13 @@ TypeScript, model configuration or runtime is copied or executed.
 The upstream code was read, not executed. The inventory rejected anything that
 required arbitrary dynamic code, MCP configuration, environment secrets,
 telemetry, network calls or filesystem permission beyond this repository.
-New scripts use only `git`, `printf`, `sed`, `mktemp` and standard shell. They
-make no network calls and write only `docs/automation/state.md`, which Git
-ignores.
+New scripts use only standard shell, Git and Python 3 for JSON. They make no
+network calls. The checkpoint writes `docs/automation/state.md`, which Git
+ignores. The eval runner runs an explicitly supplied agent command in a
+temporary repository, never in this checkout.
 
 ## Attribution
 
 Freebuff is Apache-2.0, Copyright CodebuffAI. This repository adapts ideas and
-workflow patterns, not source code. No upstream source code is copied. The upstream commit and links are recorded
-here and in `THIRD_PARTY_NOTICES.md`.
+workflow patterns, not source code. No upstream source code is copied. The
+upstream commit and links are recorded here and in `THIRD_PARTY_NOTICES.md`.

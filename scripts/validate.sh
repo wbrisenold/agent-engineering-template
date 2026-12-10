@@ -15,17 +15,19 @@ missing=0
 for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md \
   docs/agents/audit.md docs/agents/context-management.md docs/agents/routing.md \
-  docs/agents/upstream-capabilities.md \
+  docs/agents/upstream-capabilities.md docs/agents/roles.md \
+  docs/agents/evaluation.md docs/agents/security.md \
   docs/engineering/validation.md docs/engineering/workflow.md \
   docs/automation/ralph.md bin/tpl scripts/validate.sh scripts/checkpoint.sh \
-  tests/checkpoint.sh skills-lock.json; do
+  scripts/agent-role.sh scripts/agent-capabilities.sh scripts/agent-eval.sh \
+  tests/checkpoint.sh tests/agent-eval.sh skills-lock.json; do
   [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
 done
 if [ "$missing" -eq 0 ]; then ok "C01 required files"; else bad "C01 required files"; fi
 
 # C02 AGENTS.md carries the required sections
 sections=0
-for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app" "## Audit every prompt" "## Context and recovery" "## Skill routing and orchestration"; do
+for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app" "## Audit every prompt" "## Context and recovery" "## Model-neutral roles and evals" "## Skill routing and orchestration"; do
   grep -qF "$s" AGENTS.md || { printf '     no %s\n' "$s"; sections=1; }
 done
 if [ "$sections" -eq 0 ]; then ok "C02 AGENTS.md sections"; else bad "C02 AGENTS.md sections"; fi
@@ -406,7 +408,14 @@ for f in .agents/custom-skills/audit/SKILL.md \
   .agents/custom-skills/orchestration/SKILL.md \
   docs/agents/audit.md docs/agents/context-management.md \
   docs/agents/routing.md docs/agents/upstream-capabilities.md \
-  scripts/checkpoint.sh tests/checkpoint.sh; do
+  docs/agents/roles.md docs/agents/evaluation.md docs/agents/security.md \
+  .agents/roles/orchestrator.md .agents/roles/auditor.md \
+  .agents/roles/reviewer.md .agents/roles/researcher.md \
+  .agents/roles/librarian.md .agents/roles/thinker.md \
+  .agents/roles/explorer.md .agents/roles/executor.md \
+  .agents/roles/context-manager.md evals/scenarios/bug-fix/check.sh \
+  scripts/agent-role.sh scripts/agent-capabilities.sh scripts/agent-eval.sh \
+  tests/agent-eval.sh; do
   [ -e "$f" ] || { printf '     missing %s\n' "$f"; missing_cap=1; }
 done
 if [ "$missing_cap" -eq 0 ]; then ok "C26 agent capabilities"; else bad "C26 agent capabilities"; fi
@@ -480,10 +489,59 @@ docs_problems=0
 for needle in "Agent intelligence" "Audit" "Context" "Routing" "Compatibility" "Upstream"; do
   grep -qF "$needle" README.md || docs_problems=$((docs_problems + 1))
 done
-for needle in "C26" "C27" "C28" "C29" "C30" "C31" "upstream" "checkpoint"; do
+for needle in "C26" "C27" "C28" "C29" "C30" "C31" "C32" "C33" "C34" "C35" "C36" "upstream" "checkpoint"; do
   grep -qiF "$needle" docs/engineering/validation.md || docs_problems=$((docs_problems + 1))
 done
 if [ "$docs_problems" -eq 0 ]; then ok "C31 capability docs"; else bad "C31 capability docs"; fi
+
+# C32 model-neutral role pack
+if scripts/agent-role.sh check >"$tmpdir/roles.log" 2>&1 && grep -q 'no model binding' "$tmpdir/roles.log"; then
+  ok "C32 model-neutral roles"
+else
+  printf '     %s\n' "$(head -5 "$tmpdir/roles.log")"
+  bad "C32 model-neutral roles"
+fi
+
+# C33 capability probe is valid JSON and respects explicit levels
+cap_problems=0
+scripts/agent-capabilities.sh --json >"$tmpdir/cap.json" 2>&1 || cap_problems=1
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["level"] in ("native","portable","minimum"); assert "budget_tokens" in d["context"]' "$tmpdir/cap.json" || cap_problems=1
+AGENT_CAPABILITY_LEVEL=minimum scripts/agent-capabilities.sh --json >"$tmpdir/cap-min.json" 2>&1 || cap_problems=1
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["level"] == "minimum"' "$tmpdir/cap-min.json" || cap_problems=1
+AGENT_CAPABILITY_LEVEL=native AGENT_SUBAGENTS=0 scripts/agent-capabilities.sh --json >"$tmpdir/cap-native.json" 2>&1 || cap_problems=1
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["subagents"] is False' "$tmpdir/cap-native.json" || cap_problems=1
+if AGENT_CAPABILITY_LEVEL=bogus scripts/agent-capabilities.sh --json >/dev/null 2>&1; then cap_problems=1; fi
+if [ "$cap_problems" -eq 0 ]; then ok "C33 capability probe"; else bad "C33 capability probe"; fi
+
+# C34 eval runner contract with a stub agent
+if tests/agent-eval.sh >"$tmpdir/eval.log" 2>&1; then
+  ok "C34 eval runner"
+else
+  printf '     %s\n' "$(head -5 "$tmpdir/eval.log")"
+  bad "C34 eval runner"
+fi
+
+# C35 Markdown-only agent surface
+security_problems=0
+if find .agents -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name 'mcp.json' \) | grep -q .; then
+  security_problems=1
+fi
+if find .agents -type f -perm /111 | grep -q .; then
+  security_problems=1
+fi
+for needle in "Trust boundary" "MCP" "secrets" "temporary repository"; do
+  grep -qF "$needle" docs/agents/security.md || security_problems=1
+done
+grep -qF "docs/agents/security.md" AGENTS.md || security_problems=1
+if [ "$security_problems" -eq 0 ]; then ok "C35 agent security"; else bad "C35 agent security"; fi
+
+# C36 upstream inventory covers the whole inspected tree
+inventory_problems=0
+for needle in "docs/agents-and-tools.md" "docs/testing.md" "evals/buffbench" \
+  "packages/agent-runtime" "scripts/tmux" "120" "50" "276"; do
+  grep -qF "$needle" docs/agents/upstream-capabilities.md || inventory_problems=1
+done
+if [ "$inventory_problems" -eq 0 ]; then ok "C36 upstream scope"; else bad "C36 upstream scope"; fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

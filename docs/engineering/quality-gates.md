@@ -10,9 +10,9 @@ A failing command fails the gate; nothing is skipped when a command is set.
 
 ## Template gates
 
-`scripts/validate.sh` runs 31 checks. Beyond the original 25 (files, sections,
+`scripts/validate.sh` runs 36 checks. Beyond the original 25 (files, sections,
 links, containers, secrets, syntax, skills, workflow, artefacts, Ralph safety,
-native smoke build, cleanup, policy, licences and RTK install/hook), C26-C31
+native smoke build, cleanup, policy, licences and RTK install/hook), C26-C36
 check the agent-intelligence upgrade:
 
 - C26: the four new skills and four docs exist.
@@ -26,6 +26,13 @@ check the agent-intelligence upgrade:
   input; the context doc names the fields that must survive.
 - C31: README and validation describe the implemented capabilities, not a
   future plan.
+- C32: nine model-neutral roles exist and pass `agent-role.sh check`.
+- C33: the capability probe emits valid JSON and respects explicit levels.
+- C34: `tests/agent-eval.sh` proves the eval runner with a stub agent.
+- C35: `.agents/` has no executable agent or MCP payload, and the security
+  rules are documented.
+- C36: the upstream inventory covers agents, docs, evals, packages and tmux,
+  and records the adaptation.
 
 ## Rules
 

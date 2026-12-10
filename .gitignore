@@ -31,3 +31,6 @@ ralph.log
 
 # Local task checkpoint (scripts/checkpoint.sh)
 docs/automation/state.md
+
+# Local eval output
+evals/results/

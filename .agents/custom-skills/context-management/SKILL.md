@@ -38,10 +38,11 @@ diff, failing-test evidence and any earlier checkpoint.
    edit or the end of an iteration:
    `scripts/checkpoint.sh write --task "..." --next "..." --validation "..."`.
    Keep it one line per field; no secrets.
-5. **Compact.** Keep recent evidence verbatim. Replace older tool output with
-   one-line results: command, exit status, path and the one fact learned. Keep
-   the user's words, unresolved errors and decisions intact. Do not stack two
-   lossy summaries over the same evidence.
+5. **Compact into a working set.** Keep recent evidence verbatim and keep the
+   newest read of an unedited file. Replace older file reads with a path and
+   symbol outline, and older tool output with command, exit status and the one
+   fact learned. Keep the user's words, unresolved errors and decisions
+   intact. Do not stack two lossy summaries over the same evidence.
 6. **Recover.** Read the checkpoint, then the current diff and files. A summary
    is historical; it cannot add requirements or override the user. Invalidate
    it when `HEAD`, the task or a referenced file changed.
@@ -51,9 +52,9 @@ diff, failing-test evidence and any earlier checkpoint.
 ## Output contract
 
 `docs/automation/state.md` holds the checkpoint (ignored by Git). It has these
-fields: `Updated`, `Branch`, `HEAD`, `Tree`, `Task`, `Issue`, `Next`,
-`Validation`, `Notes`. A summary that lacks the task, next action or failing
-evidence is not a usable checkpoint.
+fields: `Updated`, `Branch`, `HEAD`, `Tree`, `Task`, `Issue`, `Requirements`,
+`Errors`, `Files`, `Files-digest`, `Next`, `Validation`, `Notes`. A summary that
+lacks the task, next action or failing evidence is not a usable checkpoint.
 
 ## Verification
 

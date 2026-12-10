@@ -6,7 +6,7 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 describes, or when the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-31 of 31. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+36 of 36. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -46,6 +46,11 @@ and pull request.
 | Discovery and orchestration | Verified | C26; skills define search-first discovery and one-writer orchestration |
 | Ralph inherits the upgrade | Verified | C27: captured prompt loads audit, routing, context and discovery; C19 keeps the policy |
 | Documentation matches behaviour | Verified | C31: README, validation and quality gates describe the implemented capabilities and checks |
+| Model-neutral roles | Verified | C32: nine role prompts have valid frontmatter, no `model:` key and no provider binding; `scripts/agent-role.sh check` passes |
+| Capability probe | Verified | C33: JSON is valid, `AGENT_CAPABILITY_LEVEL=minimum` is honoured, an invalid level exits non-zero |
+| Portable agent evaluation | Verified | C34: `tests/agent-eval.sh` runs a stub agent in an isolated fixture, writes a result and fails a failing agent |
+| Agent security boundary | Verified | C35: no executable files or MCP config under `.agents/`; security doc covers trust, MCP, secrets and eval isolation |
+| Whole upstream tree reviewed | Verified | C36: inventory covers `agents/` 120, `docs/` 2, `evals/` 50, `packages/` 276 and `scripts/` 19 with 7 tmux helpers |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
 | Public repository | Verified | `gh repo view --json visibility` returns PUBLIC |
@@ -68,6 +73,8 @@ route the scenario; it does not prove a model followed them.
 | 8 | Review finds a missing requirement | Audit post-execution checklist and `code-review` route | Contract |
 | 9 | Open the latest build | C17 smoke test drives `build` and `open` on a real C program | Real build |
 | 10 | Cross-repository research | Routing and upstream docs require remote-first, cited, read-only research | Not exercised offline |
+| 11 | Model-neutral role use | C32 validates the role contract; `./bin/tpl role show reviewer` prints one | Contract |
+| 12 | Harness eval | C34 runs the real runner and a stub agent through a fixture and check | Real script, stub agent |
 
 No model was run against these scenarios in this session. The real tests are
 the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
@@ -105,10 +112,15 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
   model's window.
 - The orchestration test did not run a native subagent; it is a doc-contract
   test. Real work must label a sequential review `self-review`.
-- The Freebuff inventory lists all 120 files at the pinned commit and reads the
-  core prompts; model-specific variants were grouped by capability. No upstream
-  code was copied or executed. Browser automation and the librarian clone flow
-  are deferred and optional.
+- The Freebuff inventory lists all 120 agent files at the pinned commit, plus
+  the 2 docs, 50 eval files, 276 package files and 19 script files inspected.
+  Model-specific variants were grouped by capability. No upstream code was
+  copied or executed. Browser automation, the librarian clone flow and the
+  tmux runner are deferred and optional.
+- Evals prove the runner and one real fixture with a stub agent. No model ran
+  in CI, and one pass does not measure a model's general quality.
+- The capability probe reports declared tools, not detected subagents. A
+  harness must set `AGENT_SUBAGENTS=1` truthfully; the gate cannot verify it.
 - C27 and C30 are simulated agent-contract tests: they run real scripts with a
   captured prompt, not a model. They prove wiring, not judgement.
 
@@ -121,6 +133,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | local, Linux x86_64 | 31 passed, 0 failed; audit/context upgrade |
 | 2026-12-10 | GitHub Actions 48630255869 | success at `4b3656b3`, with shellcheck and actionlint |
 | 2026-12-10 | GitHub Actions 48631560306 | success at `4c11a9d4`, checkpoint hardening |
+| 2026-12-10 | local, Linux x86_64 | 36 passed, 0 failed; model-neutral roles, capability probe and eval runner |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull

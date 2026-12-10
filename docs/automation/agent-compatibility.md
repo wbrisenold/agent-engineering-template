@@ -45,6 +45,17 @@ the whole task; it loses independence, not completeness.
 A model is not a harness. A strong model in a harness without tools cannot run
 the gate; a weaker model in a full harness can. Judge the pair.
 
+## Roles and capability probe
+
+`.agents/roles/` holds the prompt contract for each role. A harness with a
+system-prompt option loads the file; one without can paste or read it. The text
+has no model ID, so the same role works with any model.
+
+`./bin/tpl capabilities` reports the level, declared tools and context budget.
+It cannot detect subagents, so set `AGENT_SUBAGENTS=1` only when the harness
+really has them, or set `AGENT_CAPABILITY_LEVEL` to the level you verified.
+Wrong declarations produce false review claims; see `docs/agents/roles.md`.
+
 ## Skills and commands
 
 No skill depends on a slash command. Each `SKILL.md` is a procedure a harness

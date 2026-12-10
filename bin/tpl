@@ -37,6 +37,9 @@ The one command interface. Project commands come from config/project.env.
   format         format sources
   typecheck      static type checks
   check          full quality gate
+  role           list, show or check model-neutral roles
+  capabilities   report harness capability level and tools
+  eval           run an agent eval scenario
   clean          remove build artefacts only
   status         repository and environment status
   doctor         environment audit
@@ -93,6 +96,9 @@ case "$command" in
     run typecheck "${TYPECHECK_CMD:-}"
     run test "${TEST_CMD:-}"
     exec "$root/scripts/validate.sh" ;;
+  role)         exec "$root/scripts/agent-role.sh" "$@" ;;
+  capabilities) exec "$root/scripts/agent-capabilities.sh" "$@" ;;
+  eval)         exec "$root/scripts/agent-eval.sh" "$@" ;;
   clean)     exec "$root/scripts/cleanup.sh" --clean-artifacts ;;
   status)    exec "$root/scripts/status.sh" ;;
   doctor)    exec "$root/scripts/doctor.sh" ;;

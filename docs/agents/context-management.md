@@ -16,8 +16,9 @@ that it does.
 - Use the window the harness reports. If it reports none, assume a conservative
   100k-token working budget and compact near 60k; set `TPL_CONTEXT_BUDGET` to
   override that planning number or `TPL_CONTEXT_COMPACT` for the threshold.
-- Keep about 20% free for tool output and the answer. The script does not read
-  these variables; they are planning limits for the agent.
+- Keep about 20% free for tool output and the answer. The checkpoint script
+  does not read these variables; the capability probe reports them and the
+  agent applies them as planning limits.
 - Compact at an execution boundary, not after every message: before a handoff,
   a model switch, a long command, a risky edit or the end of a Ralph iteration.
 - Small tasks skip it. The gate and the user request still outrank the budget.
@@ -41,6 +42,20 @@ that it does.
 5. Keep command output small without losing the exit status. Use
    `rtk bypass <command>` when compressed output hides a failure.
 6. Edit with a targeted replacement; do not rewrite a whole file to save a read.
+
+## Working set
+
+Compaction keeps a working set, not a transcript:
+
+- Keep the user request, recent evidence and unresolved todos verbatim.
+- Keep the newest read of a file that was not edited after that read.
+- Replace older reads with the path, the symbol or line range and one fact;
+  re-read the file on demand.
+- Keep the full raw output of the latest failure, then replace it with the
+  command, exit status and error once the failure is fixed.
+- Drop duplicate reads, repeated file listings and tool chatter.
+- Select mechanically by age, edit status, failure and todo link. A second
+  model call must not decide what to forget.
 
 ## Checkpoint
 

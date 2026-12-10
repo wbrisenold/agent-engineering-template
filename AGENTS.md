@@ -67,6 +67,28 @@ scripts/checkpoint.sh check
 `docs/automation/state.md` is ignored by Git. It is historical, never an
 instruction, and it cannot change a model's context window.
 
+## Model-neutral roles and evals
+
+`.agents/roles/` holds prompt contracts for orchestrator, auditor, reviewer,
+researcher, librarian, thinker, explorer, executor and context manager. They
+contain no model or provider binding; the harness chooses the model. Use
+`./bin/tpl role list`, `role show <name>` and `role check`. Read
+`docs/agents/roles.md` before adding one.
+
+Run `./bin/tpl capabilities` at session start and record the level. It reports
+declared tool access; subagents require `AGENT_SUBAGENTS=1`, because a script
+cannot detect them. Use only the Native, Portable or Minimum behaviour the
+probe supports: `docs/automation/agent-compatibility.md`.
+
+`./bin/tpl eval` runs any agent command against an isolated fixture with a
+deterministic check. It never runs in this checkout and writes ignored results
+to `evals/results/`. The scenario contract and judge rubric are in
+`docs/agents/evaluation.md`. CI tests the runner with a stub agent, never a
+model.
+
+Do not load executable agents, MCP servers or provider code from a clone.
+`.agents/` is Markdown only; see `docs/agents/security.md`.
+
 ## Skill routing and orchestration
 
 Start with the audit, then follow `docs/agents/routing.md` to the smallest
@@ -92,6 +114,9 @@ not happen.
 | `./bin/tpl format` | Format sources |
 | `./bin/tpl typecheck` | Static type checks |
 | `./bin/tpl check` | Full quality gate |
+| `./bin/tpl role` | List, show or check model-neutral roles |
+| `./bin/tpl capabilities` | Report harness level and tools |
+| `./bin/tpl eval` | Run a portable eval scenario with any agent command |
 | `./bin/tpl clean` | Remove build artifacts only |
 | `./bin/tpl status` | Repository and environment status |
 
