@@ -295,5 +295,37 @@ else
   bad "C23 RTK auto-install"
 fi
 
+# C24 bootstrap installs RTK and keeps going when that fails
+if (
+  sandbox="$tmpdir/bootstrap"
+  mkdir -p "$sandbox/bin" "$sandbox/scripts" "$sandbox/config"
+  cp bin/tpl "$sandbox/bin/tpl"
+  cp scripts/rtk.sh "$sandbox/scripts/rtk.sh"
+  printf 'BOOTSTRAP_CMD="true"\n' > "$sandbox/config/project.env"
+  cd "$sandbox" || exit 1
+  env PATH=/usr/bin:/bin RTK_INSTALL_DIR="$sandbox/rtk" \
+    RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
+    ./bin/tpl bootstrap > "$tmpdir/bootstrap.log" 2>&1 || exit 1
+  grep -q 'rtk usable' "$tmpdir/bootstrap.log" || exit 1
+  grep -q '==> bootstrap: true' "$tmpdir/bootstrap.log" || exit 1
+  [ -e "$sandbox/rtk/rtk" ] || exit 1
+  env PATH=/usr/bin:/bin RTK_INSTALL_DIR="$sandbox/missing" \
+    RTK_INSTALLER_URL="file://$tmpdir/absent" \
+    ./bin/tpl bootstrap > "$tmpdir/bootstrap-soft.log" 2>&1 || exit 1
+  grep -q 'continuing without it' "$tmpdir/bootstrap-soft.log" || exit 1
+  printf 'BOOTSTRAP_CMD="false"\n' > "$sandbox/config/project.env"
+  if env PATH=/usr/bin:/bin RTK_INSTALL_DIR="$sandbox/rtk2" \
+    RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
+    ./bin/tpl bootstrap > "$tmpdir/bootstrap-fail.log" 2>&1; then
+    exit 1
+  fi
+  true
+); then
+  ok "C24 bootstrap installs RTK"
+else
+  printf '     %s\n' "$(head -4 "$tmpdir/bootstrap.log" 2>/dev/null)"
+  bad "C24 bootstrap installs RTK"
+fi
+
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

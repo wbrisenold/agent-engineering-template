@@ -29,9 +29,10 @@ Initialization is idempotent; running it twice changes nothing that exists.
 ## Operate it
 
 ```bash
-./bin/tpl doctor   # environment and resources
-./bin/tpl check    # the quality gate
-./bin/tpl help     # every command, one line each
+./bin/tpl bootstrap # prerequisites, and RTK when missing
+./bin/tpl doctor    # environment and resources
+./bin/tpl check     # the quality gate
+./bin/tpl help      # every command, one line each
 ```
 
 On a fresh repository no toolchain is configured yet: `build` says so and the

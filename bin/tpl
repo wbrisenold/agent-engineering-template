@@ -26,7 +26,7 @@ usage() {
   cat <<'TXT'
 The one command interface. Project commands come from config/project.env.
 
-  bootstrap      install or verify project prerequisites
+  bootstrap      install or verify prerequisites, including RTK
   build          warm build
   build-clean    clean build, only when asked
   build-release  release build
@@ -46,7 +46,12 @@ TXT
 command=${1:-help}
 shift || true
 case "$command" in
-  bootstrap) run bootstrap "${BOOTSTRAP_CMD:-}" ;;
+  bootstrap)
+    if [ -x "$root/scripts/rtk.sh" ]; then
+      "$root/scripts/rtk.sh" ensure || say "rtk unavailable; continuing without it"
+    fi
+    run bootstrap "${BOOTSTRAP_CMD:-}"
+    ;;
   build)     run build "${BUILD_CMD:-}" ;;
   build-clean) run "build-clean" "${BUILD_CLEAN_CMD:-}" ;;
   build-release) run "build-release" "${BUILD_RELEASE_CMD:-}" ;;

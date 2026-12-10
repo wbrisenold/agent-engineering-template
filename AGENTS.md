@@ -42,7 +42,7 @@ and the user's explicit instruction outranks the gate.
 
 | Command | Meaning |
 | --- | --- |
-| `./bin/tpl bootstrap` | Install or verify project prerequisites |
+| `./bin/tpl bootstrap` | Install or verify project prerequisites, and install RTK when missing |
 | `./bin/tpl doctor` | Audit environment, tools, resources |
 | `./bin/tpl build` | Warm build (incremental) |
 | `./bin/tpl build-clean` | Clean build, only when asked |

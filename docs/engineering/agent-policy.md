@@ -97,5 +97,6 @@ caveman voice; commit messages do not.
 1. Read `AGENTS.md`, then this file.
 2. Read `.agents/skills/ponytail/SKILL.md` and
    `.agents/skills/caveman/SKILL.md` in full.
-3. Run `scripts/rtk.sh ensure`; use `rtk` for noisy commands.
+3. Run `scripts/rtk.sh ensure`, or `./bin/tpl bootstrap` on a new machine;
+   use `rtk` for noisy commands.
 4. Work under all three without weakening verification.

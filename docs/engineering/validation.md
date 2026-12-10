@@ -6,7 +6,7 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 describes, or when the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-23 of 23. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+24 of 24. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -34,6 +34,7 @@ and pull request.
 | No secrets in tree | Verified | C06 |
 | Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
 | Ralph fails loudly | Verified | C21: three failed iterations exit 1 |
+| Bootstrap installs RTK | Verified | C24: fake installer through `./bin/tpl bootstrap`, soft failure keeps bootstrap running, project failure still exits non-zero |
 | RTK installed when missing | Verified | C23: fixture install writes a usable `rtk`, warns when its directory is off PATH, refuses a foreign `rtk`, and a missing install exits non-zero; real v1.3.0 install on Linux with checksum verification |
 | Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
@@ -70,7 +71,7 @@ and pull request.
 
 | Date | Where | Result |
 | --- | --- | --- |
-| 2026-12-10 | local, Linux x86_64 | 23 passed, 0 failed; shellcheck and actionlint clean |
+| 2026-12-10 | local, Linux x86_64 | 24 passed, 0 failed; shellcheck and actionlint clean |
 | 2026-12-10 | GitHub Actions 48621955171 | success, with shellcheck and actionlint |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
