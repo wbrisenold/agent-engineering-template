@@ -21,6 +21,22 @@ own source, dependencies, tests, history and issue tracker.
 - GitHub is the source of truth for work items: `docs/agents/issue-tracker.md`.
 - Do not push to a remote you were not asked to push to.
 
+## Default engineering policy
+
+Every session, every subagent and every Ralph iteration reads
+`docs/engineering/agent-policy.md` and applies three tools by default:
+
+- **Ponytail** - the smallest complete change, never at the cost of
+  validation, security or accessibility. Skill: `.agents/skills/ponytail/`.
+- **Caveman** - terse, factual replies; code, paths, numbers and errors stay
+  exact. Skill: `.agents/skills/caveman/`.
+- **RTK** - compact command output when `rtk` is installed; raw output when it
+  is not, and never a hidden failure. Not vendored; install only with the
+  user's agreement.
+
+Read each `SKILL.md` before applying it. The quality gate outranks all three,
+and the user's explicit instruction outranks the gate.
+
 ## Commands
 
 | Command | Meaning |

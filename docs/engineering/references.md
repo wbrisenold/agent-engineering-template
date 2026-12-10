@@ -14,6 +14,9 @@ Sources this template follows. Each row says what it shaped.
 | <https://www.aihero.dev/the-home-repo-pattern> | Home repo and child repositories |
 | <https://www.aihero.dev/skills/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md> | Current skill names, glossary layout |
 | <https://github.com/HeyNina101/generative_ai_project> | Original modular starting point (MIT); structure only |
+| <https://github.com/DietrichGebert/ponytail> | Default policy: smallest complete change (MIT), skill pinned in `skills-lock.json` |
+| <https://github.com/JuliusBrussee/caveman> | Default policy: terse exact reporting (Apache-2.0), skill pinned in `skills-lock.json` |
+| <https://github.com/rtk-ai/rtk> | Default policy: compact command output (Apache-2.0 core, BUSL-1.1 engine); optional binary, not vendored |
 | <https://github.com/dotcommander/repoclean> | Repository maintenance tool |
 | <https://github.com/wbrisenold/agent-engineering-template> | This repository |
 

@@ -7,7 +7,7 @@ cd "$root" || exit 1
 iterations=1
 max_minutes=60
 agent_cmd=""
-ticket=""
+ticket_arg=""
 fails=0
 
 while [ $# -gt 0 ]; do
@@ -15,7 +15,7 @@ while [ $# -gt 0 ]; do
     --iterations) iterations=${2:?}; shift 2 ;;
     --max-minutes) max_minutes=${2:?}; shift 2 ;;
     --agent) agent_cmd=${2:?}; shift 2 ;;
-    --ticket) ticket=${2:?}; shift 2 ;;
+    --ticket) ticket_arg=${2:?}; shift 2 ;;
     *) printf 'unknown option %s\n' "$1" >&2; exit 2 ;;
   esac
 done
@@ -27,37 +27,47 @@ case "$max_minutes" in ''|*[!0-9]*) printf 'refusing: --max-minutes must be a wh
 free_kb=$(df -Pk . | awk 'NR==2 {print $4}')
 [ "$free_kb" -gt 2097152 ] || { printf 'refusing: less than 2 GB free\n' >&2; exit 1; }
 
+# Dirty work is never folded into an unattended commit.
+if [ -n "$(git status --porcelain)" ]; then
+  printf 'refusing: working tree is dirty; commit or stash first\n' >&2
+  exit 1
+fi
+
 start=$(date +%s)
 progress="docs/automation/progress.md"
 [ -f "$progress" ] || printf '# Progress\n\n' > "$progress"
+tmpdir=$(mktemp -d)
+prompt="$tmpdir/prompt"
+log="$tmpdir/check.log"
+trap 'rm -rf "$tmpdir"' EXIT
 
-prompt=$(mktemp)
-trap 'rm -f "$prompt"' EXIT
 for i in $(seq 1 "$iterations"); do
   now=$(date +%s)
   if [ $((now - start)) -gt $((max_minutes * 60)) ]; then
     printf 'stopping: time budget reached\n'; break
   fi
-  if [ -z "$ticket" ]; then
+  current_ticket=$ticket_arg
+  if [ -z "$current_ticket" ]; then
     if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-      ticket=$(gh issue list --label ready-for-agent --state open --limit 20 \
-        --json number,title,blockedBy \
+      current_ticket=$(gh issue list --label ready-for-agent --state open --limit 20 \
+        --json number,blockedBy \
         --jq '[.[] | select((.blockedBy.nodes // []) | map(select(.state == "OPEN")) | length == 0)] | first | .number' 2>/dev/null || true)
     fi
-    if [ -z "$ticket" ] || [ "$ticket" = "null" ]; then
+    if [ -z "$current_ticket" ] || [ "$current_ticket" = "null" ]; then
       printf 'no startable ready-for-agent issue; stopping\n'
       break
     fi
   fi
   {
     printf 'Read AGENTS.md and docs/engineering/workflow.md.\n'
-    printf 'Implement GitHub issue #%s (labelled ready-for-agent; its blockers are closed).\n' "$ticket"
+    printf 'Default policy: read docs/engineering/agent-policy.md and follow .agents/skills/ponytail/SKILL.md and .agents/skills/caveman/SKILL.md.\n'
+    printf 'Use rtk for noisy verification output when rtk is installed; run raw when it is not. Never install tools or change harness config unattended.\n'
+    printf 'Implement GitHub issue #%s (labelled ready-for-agent; its blockers are closed).\n' "$current_ticket"
     printf 'Implement the smallest complete solution. Run ./bin/tpl check.\n'
-    printf 'Commit the verified change. Do not push, merge, rebase or reset.\n'
-    printf 'Close issue #%s only after the check passes, with a comment naming the commit.\n' "$ticket"
-    printf 'Append one line to %s: iteration, issue, commit, result.\n' "$progress"
+    printf 'Do not commit: the loop runs the gate and commits. Do not push, merge, rebase or reset.\n'
+    printf 'End with one short line: what changed and what you did not check.\n'
   } > "$prompt"
-  ticket=""
+  ticket_arg=""
   printf '== iteration %s\n' "$i"
   if ! bash -c "$agent_cmd" < "$prompt"; then
     fails=$((fails + 1))
@@ -66,16 +76,29 @@ for i in $(seq 1 "$iterations"); do
     continue
   fi
   if [ -z "$(git status --porcelain)" ]; then
-    printf 'no changes; stopping\n'; break
+    printf 'agent made no changes; stopping\n'
+    break
   fi
-  if ./bin/tpl check >/tmp/tpl-ralph-check.log 2>&1; then
+  if ./bin/tpl check >"$log" 2>&1; then
+    printf -- '- iteration %s, issue #%s, committed\n' "$i" "$current_ticket" >> "$progress"
     git add -A
-    git commit -q -m "ralph: iteration $i"
-    printf 'committed %s\n' "$(git rev-parse --short HEAD)"
+    title=""
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+      title=$(gh issue view "$current_ticket" --json title -q .title 2>/dev/null || true)
+    fi
+    message="ralph: #$current_ticket"
+    [ -n "$title" ] && message="$message $title"
+    git commit -q -m "$message"
+    sha=$(git rev-parse --short HEAD)
+    printf 'committed %s for issue #%s\n' "$sha" "$current_ticket"
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+      gh issue close "$current_ticket" --comment "Done in $sha." >/dev/null 2>&1 || true
+    fi
     fails=0
   else
     fails=$((fails + 1))
-    printf 'check failed; see /tmp/tpl-ralph-check.log\n'
+    printf 'check failed; see log below\n'
+    tail -20 "$log" || true
     [ "$fails" -ge 3 ] && { printf 'stopping: three consecutive failures\n'; break; }
   fi
 done

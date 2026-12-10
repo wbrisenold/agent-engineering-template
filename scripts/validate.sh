@@ -170,5 +170,51 @@ else
   bad "C18 cleanup safety"
 fi
 
+# C19 default policy named in every session and every Ralph run
+policy_problems=0
+[ -f docs/engineering/agent-policy.md ] || policy_problems=$((policy_problems + 1))
+for needle in "rtk-ai/rtk" "DietrichGebert/ponytail" "JuliusBrussee/caveman"; do
+  grep -q "$needle" docs/engineering/agent-policy.md || policy_problems=$((policy_problems + 1))
+done
+grep -q 'docs/engineering/agent-policy.md' AGENTS.md || policy_problems=$((policy_problems + 1))
+grep -q 'docs/engineering/agent-policy.md' scripts/ralph.sh || policy_problems=$((policy_problems + 1))
+grep -q '.agents/skills/ponytail/SKILL.md' scripts/ralph.sh || policy_problems=$((policy_problems + 1))
+grep -q '.agents/skills/caveman/SKILL.md' scripts/ralph.sh || policy_problems=$((policy_problems + 1))
+if [ ! -f .agents/skills/ponytail/SKILL.md ] || [ ! -f .agents/skills/caveman/SKILL.md ]; then
+  policy_problems=$((policy_problems + 1))
+fi
+python3 - <<'EOF' || policy_problems=$((policy_problems + 1))
+import json, sys
+skills = json.load(open("skills-lock.json"))["skills"]
+ok = (skills.get("ponytail", {}).get("source") == "DietrichGebert/ponytail"
+      and skills.get("caveman", {}).get("source") == "JuliusBrussee/caveman")
+sys.exit(0 if ok else 1)
+EOF
+if [ "$policy_problems" -eq 0 ]; then
+  ok "C19 default policy"
+else
+  bad "C19 default policy"
+fi
+
+# C20 Ralph refuses a dirty working tree
+if (
+  set -e
+  sandbox="$tmpdir/ralph"
+  mkdir -p "$sandbox/scripts"
+  cp scripts/ralph.sh "$sandbox/scripts/ralph.sh"
+  cd "$sandbox" || exit 1
+  git init -q
+  printf 'x\n' > dirty.txt
+  if ./scripts/ralph.sh --agent true --iterations 1 >"$tmpdir/ralph.log" 2>&1; then
+    exit 1
+  fi
+  grep -q 'working tree is dirty' "$tmpdir/ralph.log"
+) ; then
+  ok "C20 Ralph clean tree"
+else
+  printf '     %s\n' "$(head -4 "$tmpdir/ralph.log" 2>/dev/null)"
+  bad "C20 Ralph clean tree"
+fi
+
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

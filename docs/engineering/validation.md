@@ -6,7 +6,7 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-18 of 18. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+20 of 20. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -17,7 +17,7 @@ and pull request.
 | Canonical checkout, no duplicates | Verified | `docs/engineering/repositories.md`; one directory on disk |
 | Canonical `AGENTS.md`, harness pointers | Verified | C02, C14 |
 | Repository-specific skill config | Verified | C03 (`docs/agents/`) |
-| Official Matt Pocock skills installed | Verified | C10; 26 skills at `mattpocock/skills@de544d8d` in `skills-lock.json` |
+| Installed skills, pinned | Verified | C10; 28 skills: 26 from `mattpocock/skills@de544d8d`, `ponytail` from `DietrichGebert/ponytail@2f9ecb8a`, `caveman` from `JuliusBrussee/caveman@c5fea1e0` |
 | Custom skills, no duplicates of official | Verified | C11 |
 | GitHub Issues and triage labels | Verified | `scripts/init-repo.sh` ran twice, second run exit 0 and no tree change; labels listed by `gh label list` |
 | Workflow documented | Verified | `docs/engineering/workflow.md` |
@@ -32,6 +32,7 @@ and pull request.
 | GitHub Actions valid | Verified | C12; validate run 48616425767 success |
 | No container workflow | Verified | C05 |
 | No secrets in tree | Verified | C06 |
+| Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` and `scripts/ralph.sh` load it, both skills installed and pinned |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
 | Public repository | Verified | `gh repo view --json visibility` returns PUBLIC |
@@ -55,6 +56,10 @@ and pull request.
   with no compiler is not evidence of a build.
 - CI proves the template's own checks on Linux. It does not prove a future
   project's application builds.
+- RTK was not installed on the verification machine. The policy is checked as
+  text (C19), and its compacted output was not exercised here; a session with
+  RTK must still confirm that a failure stays visible. The template does not
+  vendor RTK, so no RTK binary is downloaded by the gate.
 - RepoClean reports every file as untracked when a checkout sets
   `extensions.worktreeConfig`; this repository does not.
 
@@ -62,7 +67,7 @@ and pull request.
 
 | Date | Where | Result |
 | --- | --- | --- |
-| 2026-12-10 | local, Linux x86_64 | 18 passed, 0 failed; shellcheck and actionlint clean |
+| 2026-12-10 | local, Linux x86_64 | 19 passed, 0 failed; shellcheck and actionlint clean |
 | 2026-12-10 | GitHub Actions 48616425767 | success, with shellcheck and actionlint |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any

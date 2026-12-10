@@ -19,9 +19,16 @@ else
 fi
 
 case "$argument" in
-  install) "${runner[@]}" add mattpocock/skills --agent "$agent" --yes ;;
+  install)
+    if [ -f skills-lock.json ]; then
+      "${runner[@]}" install --agent "$agent" --yes
+    else
+      "${runner[@]}" add mattpocock/skills --agent "$agent" --yes
+    fi
+    ;;
+  add)     shift; "${runner[@]}" add "$@" ;;
   update)  "${runner[@]}" update --project --yes ;;
   list)    "${runner[@]}" list ;;
-  *) printf 'usage: scripts/skills.sh [install|update|list]\n' >&2; exit 2 ;;
+  *) printf 'usage: scripts/skills.sh [install|update|list|add <source> [--skill <name>]]\n' >&2; exit 2 ;;
 esac
 printf '\nReview skills-lock.json and commit it. Do not edit installed SKILL.md files.\n'

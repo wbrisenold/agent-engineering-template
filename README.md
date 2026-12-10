@@ -46,6 +46,11 @@ gate passes. Choose a language in `config/project.env` (see
   and no per-harness copies exist to drift.
 - The workflow is documented phase by phase in
   `docs/engineering/workflow.md`; use only what the risk of the change needs.
+- Every session applies the default engineering policy in
+  `docs/engineering/agent-policy.md`: [Ponytail](https://github.com/DietrichGebert/ponytail)
+  for the smallest complete change, [Caveman](https://github.com/JuliusBrussee/caveman)
+  for terse exact reports, and [RTK](https://github.com/rtk-ai/rtk) for compact
+  command output when it is installed. Ralph iterations load the same policy.
 
 ## What is inside
 
