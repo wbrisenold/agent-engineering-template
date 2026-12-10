@@ -2,12 +2,20 @@
 
 Use the smallest path that fits the risk. A typo fix needs none of this; a new
 feature runs the whole loop. Every phase runs under
-`docs/engineering/agent-policy.md`.
+`docs/engineering/agent-policy.md` and the proportionate audit in
+`docs/agents/audit.md`. The route table is `docs/agents/routing.md`.
 
 ## Phase 0 — Initialize
 
 `/setup-matt-pocock-skills` once per repository (`scripts/init-repo.sh` does the
 GitHub half). `/ask-matt` when unsure which skill applies.
+
+## Phase 0.5 — Audit
+
+Classify the request (light, standard or deep). List the objective, explicit
+and implicit requirements, the skills that apply, reusable code and the
+validation. Do not start a full scan for a small change. Record the tier in the
+task or checkpoint.
 
 ## Phase 1 — Discovery
 
@@ -38,8 +46,10 @@ slice at a time; land working software.
 
 ## Phase 6 — Review
 
-`/code-review` against the ticket and these standards, then `/pr` for a
-reviewable pull request with evidence.
+`/code-review` against the ticket and these standards. Use an independent
+reviewer when the harness supports one; otherwise run a separate read-only pass
+and label it `self-review`. Then `/pr` for a reviewable pull request with
+evidence. The post-execution audit checks that every requirement is covered.
 
 ## Phase 7 — Retrospective
 
@@ -53,7 +63,8 @@ structure, `/triage` for incoming issues, `/handoff` between sessions,
 
 ## Exit criteria for any change
 
-- The change matches its ticket or stated request.
-- `./bin/tpl check` passes.
+- The change matches its ticket or stated request, checked against the audit
+  requirements.
+- `./bin/tpl check` passes on the final tree.
 - Documentation that the change invalidated is updated.
 - `docs/engineering/validation.md` still describes the truth.

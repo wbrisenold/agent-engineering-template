@@ -16,3 +16,7 @@ synonyms. Add terms only when a decision fixes their meaning.
 | Skill | A `SKILL.md` folder that tells an agent how to do one kind of work. |
 | Agent harness | The program running the model: Claude Code, Codex, Gemini CLI, Cursor, Aider, or another. |
 | Definition of done | The verified checklist in `docs/engineering/quality-gates.md`. |
+| Audit | The proportionate pre-, continuous and post-execution check of requirements, scope, evidence and risk. |
+| Checkpoint | The local `docs/automation/state.md` record of task, git state, validation and next action; ignored by Git. |
+| Context budget | The reading and recording limit for a task; it never changes the model's real context window. |
+| Capability level | Native, Portable or Minimum: what the harness can do and what the agent may truthfully claim. |

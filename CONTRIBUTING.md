@@ -1,6 +1,6 @@
 # Contributing
 
-1. Read `AGENTS.md`.
+1. Read `AGENTS.md`, `docs/agents/audit.md` and `docs/agents/routing.md`.
 2. Work in the canonical checkout recorded in `docs/engineering/repositories.md`.
 3. Create an issue before non-trivial work; label it from `docs/agents/triage-labels.md`.
 4. Branch from `main`, keep commits atomic, describe why in the message.

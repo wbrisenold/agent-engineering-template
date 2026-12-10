@@ -6,7 +6,7 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 describes, or when the command in its evidence returns the stated result.
 
 Last local run: 2026-12-10, Linux (Omarchy, x86_64): `./bin/tpl check` passed
-25 of 25. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
+31 of 31. Linters: `shellcheck -S style` 0.10.0 and `actionlint` 1.7.7, no
 findings. GitHub Actions runs the same checks plus both linters on every push
 and pull request.
 
@@ -37,10 +37,40 @@ and pull request.
 | Bootstrap installs RTK | Verified | C24: fake install through `./bin/tpl bootstrap`, retry after the project step, foreign `rtk` left untouched, project failure still exits non-zero |
 | RTK hook installed | Verified | C25: named Codex hook, detection from fake `HOME` (Claude and Codex), and bootstrap installing the Gemini hook |
 | RTK installed when missing | Verified | C23: fixture install writes a usable `rtk`, warns when its directory is off PATH, refuses a foreign `rtk`, and a missing install exits non-zero; real v1.3.0 install on Linux with checksum verification |
-| Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present |
+| Third-party licence texts | Verified | C22: `THIRD_PARTY_NOTICES.md` and both licence files present; C29: Freebuff attribution |
+| Per-prompt audit | Verified | C26, C27: audit doc and skill exist, `AGENTS.md` names them, captured Ralph prompt loads them |
+| Context management and recovery | Verified | C30: `tests/checkpoint.sh` proves write, read, stale warning and rejected input; context doc names the preserved facts |
+| Skill routing | Verified | C28: routes cover bug, feature, refactor, build, research, launch, autonomous and review work |
+| Capability levels and truthful claims | Verified | C28: Native, Portable and Minimum documented; compatibility forbids claims that did not happen |
+| Upstream capability inventory | Verified | C29: Freebuff commit `5a66e51f`, Apache-2.0, 120 files inventoried, adopted/deferred/excluded decisions recorded |
+| Discovery and orchestration | Verified | C26; skills define search-first discovery and one-writer orchestration |
+| Ralph inherits the upgrade | Verified | C27: captured prompt loads audit, routing, context and discovery; C19 keeps the policy |
+| Documentation matches behaviour | Verified | C31: README, validation and quality gates describe the implemented capabilities and checks |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
 | Template flag enabled | Verified | `gh repo view --json isTemplate` returns true |
 | Public repository | Verified | `gh repo view --json visibility` returns PUBLIC |
+
+## Scenario coverage
+
+The upgrade's ten required scenarios are covered at the level the template can
+prove offline. "Contract" means the gate checks the docs and prompts that
+route the scenario; it does not prove a model followed them.
+
+| # | Scenario | Evidence | Type |
+| --- | --- | --- | --- |
+| 1 | Simple request | C28 routing table starts with a light audit; no expensive route | Contract |
+| 2 | Complex multi-file feature | C28 routes feature work through spec, tickets, implement and review | Contract |
+| 3 | Failed build | C21 proves Ralph fails loudly; routing doc names the build-failure route | Partial |
+| 4 | Bug investigation | C26 discovery skill; C28 bug route names diagnosis and regression tests | Contract |
+| 5 | Compaction or handoff | C30 `tests/checkpoint.sh`: write, read, stale warning, rejected input | Real script |
+| 6 | Ralph iteration | C27 captures a real Ralph prompt with audit and context instructions | Simulated agent, real script |
+| 7 | Harness without subagents | C28 compatibility names Portable and Minimum; orchestration skill defines both | Contract |
+| 8 | Review finds a missing requirement | Audit post-execution checklist and `code-review` route | Contract |
+| 9 | Open the latest build | C17 smoke test drives `build` and `open` on a real C program | Real build |
+| 10 | Cross-repository research | Routing and upstream docs require remote-first, cited, read-only research | Not exercised offline |
+
+No model was run against these scenarios in this session. The real tests are
+the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 
 ## Known limitations
 
@@ -67,6 +97,20 @@ and pull request.
   failed install falls back to raw output, so the policy never blocks work.
 - RepoClean reports every file as untracked when a checkout sets
   `extensions.worktreeConfig`; this repository does not.
+- Audit and context are instructions with contract tests, not a runtime. The
+  checks prove the files are wired and the checkpoint behaves; they do not
+  measure whether a model follows every checklist item.
+- The context budget is a conservative planning number. No token counter or
+  context-window API is used, and the template never claims to change a
+  model's window.
+- The orchestration test did not run a native subagent; it is a doc-contract
+  test. Real work must label a sequential review `self-review`.
+- The Freebuff inventory lists all 120 files at the pinned commit and reads the
+  core prompts; model-specific variants were grouped by capability. No upstream
+  code was copied or executed. Browser automation and the librarian clone flow
+  are deferred and optional.
+- C27 and C30 are simulated agent-contract tests: they run real scripts with a
+  captured prompt, not a model. They prove wiring, not judgement.
 
 ## Run log
 
@@ -74,6 +118,7 @@ and pull request.
 | --- | --- | --- |
 | 2026-12-10 | local, Linux x86_64 | 25 passed, 0 failed; shellcheck and actionlint clean |
 | 2026-12-10 | GitHub Actions 48625524777 | success, with shellcheck and actionlint |
+| 2026-12-10 | local, Linux x86_64 | 31 passed, 0 failed; audit/context upgrade |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull

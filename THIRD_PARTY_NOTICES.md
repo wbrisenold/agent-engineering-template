@@ -23,3 +23,11 @@ RTK is referenced by `docs/engineering/agent-policy.md` and is not vendored.
 `scripts/rtk.sh` downloads the official release when RTK is missing and the
 user or agent asks for it. Its CLI is Apache-2.0; the bundled engine is
 BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
+
+## Freebuff
+
+- Source: <https://github.com/CodebuffAI/freebuff>
+- Commit inspected: `5a66e51fde20223f0e9192326a0711ac7d1688e0`
+- Licence: Apache-2.0, Copyright CodebuffAI
+- Use: engineering concepts adapted into Markdown and shell; no upstream
+  source code is copied or executed. See `docs/agents/upstream-capabilities.md`.

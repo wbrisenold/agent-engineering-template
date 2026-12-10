@@ -16,9 +16,10 @@ prompt; the harness choice is yours.
 ## Default policy in every iteration
 
 The prompt names `docs/engineering/agent-policy.md`, the Ponytail skill
-(`.agents/skills/ponytail/SKILL.md`) and the Caveman skill
-(`.agents/skills/caveman/SKILL.md`). Each iteration starts with a fresh context,
-so it must load the policy again. Before iteration 1 the loop runs
+(`.agents/skills/ponytail/SKILL.md`), the Caveman skill
+(`.agents/skills/caveman/SKILL.md`), the audit and routing docs and the audit,
+context-management and codebase-discovery skills. Each iteration starts with a
+fresh context, so it must load them again. Before iteration 1 the loop runs
 `scripts/rtk.sh ensure`, so it installs RTK when the machine lacks it; it never
 installs a harness hook and never hides a failure behind compression. A failed
 install is not fatal: the prompt says RTK is unavailable and commands run raw. Before iteration 1 the loop
@@ -30,9 +31,10 @@ commit messages do not.
 
 1. The loop refuses to start on a dirty working tree; unattended commits must
    contain only the agent's work.
-2. The prompt names `AGENTS.md`, the workflow and one startable
-   `ready-for-agent` issue.
-3. The agent implements and runs `./bin/tpl check`; it does not commit.
+2. The prompt names `AGENTS.md`, the workflow, the audit and context policies
+   and one startable `ready-for-agent` issue.
+3. The agent runs the proportionate audit, implements and runs
+   `./bin/tpl check`; it does not commit.
 4. The loop runs the gate again, commits with the issue number and title, then
    closes the issue with the commit in a comment. It starts the next iteration
    with fresh context.
@@ -59,8 +61,9 @@ fails; it is consumed only after a successful commit.
 ## Progress and resumption
 
 `docs/automation/progress.md` records iteration, issue and result.
-Another session resumes by reading it and the issue state, not by replaying a
-chat. `git log` is the second record.
+`scripts/checkpoint.sh` records the work inside an iteration; its state file is
+ignored by Git. Another session resumes by reading those records, the issue and
+the diff, not by replaying a chat. `git log` is the second record.
 
 ## When the harness cannot run unattended
 

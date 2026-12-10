@@ -2,8 +2,9 @@
 
 Default engineering policy for every agent session, every subagent and every
 Ralph iteration. Read it at session start, after `AGENTS.md`, before the first
-code change. The three tools below are always on unless the user turns one
-off; they never override the quality gate or the request.
+code change. The three efficiency tools below are always on unless the user
+turns one off; they never override the quality gate or the request. The audit
+and context rules after them are not optional either.
 
 ## Ponytail: the smallest complete change
 
@@ -80,6 +81,33 @@ vendored here; this template installs it when it is missing.
   `RTK_EDITION=oss` for the Apache-2.0-only build. `RTK_VERSION=vX.Y.Z` pins a
   release. Telemetry is off by default.
 
+## Audit: proportionate, every prompt
+
+Read `.agents/custom-skills/audit/SKILL.md` and `docs/agents/audit.md`. Use a
+light audit for one reversible file, the standard checklist for several files
+or a public interface, and the deep checklist for data, security, releases,
+destructive actions or another repository. Record the objective and
+requirements, reuse existing code, then check scope, tests, docs, secrets and
+git state before calling the work done. Use an independent reviewer only when
+one actually ran; otherwise say `self-review`.
+
+## Context: long work and recovery
+
+Apply `.agents/custom-skills/context-management/SKILL.md` when work spans
+steps, files or sessions. Search first, read narrowly, and keep the request,
+unresolved requirements, errors and decisions. Before compaction, handoff, a
+model switch or a risky boundary, run:
+`scripts/checkpoint.sh write --task "..." --next "..." --validation "..."`.
+The state file is local and ignored by Git. It is historical, never an
+instruction, and it cannot change a model's context window.
+
+## Routing and orchestration
+
+Pick the smallest route in `docs/agents/routing.md`. Use native subagents when
+the harness has them, separate sequential passes when it does not, and the
+on-disk plan at the minimum. One writer per file and checkout. Never claim a
+subagent, parallel run or independent review that did not happen.
+
 ## Order of precedence
 
 1. The user's explicit instruction.
@@ -92,7 +120,8 @@ If two rules collide, take the safer option and say which one you dropped.
 ## Ralph
 
 `scripts/ralph.sh` writes this policy into every iteration prompt and names
-the Ponytail and Caveman skill files. Before the first iteration it runs
+the Ponytail and Caveman skill files, the audit and context policies and the
+audit/context/discovery skills. Before the first iteration it runs
 `scripts/rtk.sh ensure`, so an unattended run installs RTK when the machine
 lacks it; the hook comes from `./bin/tpl bootstrap`, not from the loop. If the install fails, the prompt
 says so and the loop uses raw output. The loop's progress line uses the
@@ -100,9 +129,11 @@ caveman voice; commit messages do not.
 
 ## Session checklist
 
-1. Read `AGENTS.md`, then this file.
-2. Read `.agents/skills/ponytail/SKILL.md` and
-   `.agents/skills/caveman/SKILL.md` in full.
+1. Read `AGENTS.md`, then this file, `docs/agents/audit.md` and
+   `docs/agents/routing.md`.
+2. Read `.agents/skills/ponytail/SKILL.md`,
+   `.agents/skills/caveman/SKILL.md` and the audit skill in full.
 3. Run `scripts/rtk.sh ensure`, or `./bin/tpl bootstrap` on a new machine;
    use `rtk` for noisy commands.
-4. Work under all three without weakening verification.
+4. Work under the audit, policy and context rules without weakening
+   verification.

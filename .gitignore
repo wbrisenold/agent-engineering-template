@@ -28,3 +28,6 @@ config/project.env
 # Local agent state
 .scratch/
 ralph.log
+
+# Local task checkpoint (scripts/checkpoint.sh)
+docs/automation/state.md

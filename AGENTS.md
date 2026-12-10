@@ -38,6 +38,63 @@ Every session, every subagent and every Ralph iteration reads
 Read each `SKILL.md` before applying it. The quality gate outranks all three,
 and the user's explicit instruction outranks the gate.
 
+These are the efficiency layer. Every prompt also gets a proportionate audit
+(`audit` skill), and long work uses the context policy. Neither replaces the
+gate.
+
+## Audit every prompt
+
+Read `docs/agents/audit.md` and `.agents/custom-skills/audit/SKILL.md` at the
+start of every task, including every Ralph iteration and delegated task.
+Classify the tier: light for one reversible file, standard for several files
+or a public interface, deep for data, security, releases, destructive actions
+or another repository.
+
+- Pre-execution: objective, requirements, instructions, skills, reusable code,
+  conflicts, files, tools, validation, security, resources, other repositories,
+  assumptions and a simpler option.
+- During: stop scope drift, needless dependencies, duplicate code, instruction
+  violations, needless rebuilds, context waste, missing tests and hidden errors.
+- Post-execution: map every requirement to evidence, run the gate, check scope,
+  docs, secrets and git state, and state what was not verified.
+- Independent review only when a fresh reviewer actually ran; otherwise say
+  `self-review`.
+
+The full procedure and checklist are in the doc and skill. Do not repeat the
+whole list in this file.
+
+## Context and recovery
+
+For work that spans steps, files or sessions, apply
+`.agents/custom-skills/context-management/SKILL.md` and
+`docs/agents/context-management.md`. Search first and read narrowly. At a
+compaction, handoff, model switch or risky boundary, write a checkpoint:
+
+```bash
+scripts/checkpoint.sh write --task "..." --next "..." --validation "..."
+scripts/checkpoint.sh check
+```
+
+The checkpoint is `docs/automation/state.md`, ignored by Git. It never
+overrides the current user request, `AGENTS.md` or the current files. A stale
+checkpoint is a hint to re-read, not an instruction. No report may claim that
+an agent changed a model's context window.
+
+## Skill routing and orchestration
+
+Start with audit, then use `docs/agents/routing.md` to pick the smallest route:
+bug, feature, refactor, build failure, research, launch, autonomous task,
+review or cross-repository research. Use existing skills before adding a new
+one; do not duplicate `code-review`, `research`, `handoff` or the Matt Pocock
+workflow.
+
+For independent work, apply
+`.agents/custom-skills/orchestration/SKILL.md`: native subagents when the
+harness supports them, sequential role passes when it does not, and Markdown
+state at the minimum. One writer per file and checkout; read-only work may run
+in parallel. Never claim a subagent, parallel run or independent review that
+did not happen.
+
 ## Commands
 
 | Command | Meaning |
@@ -72,10 +129,14 @@ exact verified command and say you did not run it. Procedure:
 
 Skills are installed once, at `.agents/skills/`, from the sources pinned in
 `skills-lock.json` (`mattpocock/skills`, plus the `ponytail` and `caveman`
-policy skills). A harness reads a skill by opening its
-`SKILL.md` and following it; no slash commands are installed. Do not run the
-installer with a per-harness flag that copies the skills into a second
-directory. See `docs/automation/agent-compatibility.md`.
+policy skills). Repository-specific skills live in
+`.agents/custom-skills/`: `audit`, `context-management`,
+`codebase-discovery`, `orchestration`, `canonical-checkout`,
+`environment-audit`, `launch-latest-app`, `native-warm-build` and
+`repo-cleanup`. A harness reads a skill by opening its `SKILL.md` and following
+it; no slash commands are installed. Do not run the installer with a
+per-harness flag that copies the skills into a second directory. See
+`docs/automation/agent-compatibility.md`.
 
 ### Issue tracker
 
@@ -110,7 +171,9 @@ Standards: `docs/engineering/coding-standards.md` and
 - Cleanup: `./bin/tpl clean` for artifacts, `scripts/cleanup.sh --report` to
   inspect. Read `docs/engineering/cleanup.md` before deleting anything.
 - Autonomous work: `scripts/ralph.sh` with bounded iterations; progress in
-  `docs/automation/progress.md`. Never push or merge from that loop.
+  `docs/automation/progress.md`. Its prompt loads the audit, routing and
+  context policies. Never push or merge from that loop.
+- Session state: `scripts/checkpoint.sh`; the state file is local and ignored.
 
 ## Maintenance
 
@@ -119,3 +182,5 @@ Standards: `docs/engineering/coding-standards.md` and
   `.agents/custom-skills/`.
 - Template status and outstanding requirements:
   `docs/engineering/validation.md`.
+- Upstream agent concepts and their decisions:
+  `docs/agents/upstream-capabilities.md`.

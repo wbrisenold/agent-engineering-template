@@ -7,7 +7,7 @@ model-independent: any harness that can read Markdown can use it.
 
 - **Repository:** <https://github.com/wbrisenold/agent-engineering-template>
 - **Licence:** MIT
-- **Skills:** 28, pinned in `skills-lock.json` and installed at `.agents/skills/`: `mattpocock/skills`, plus Ponytail and Caveman
+- **Skills:** 28 installed, pinned in `skills-lock.json` (`mattpocock/skills`, Ponytail, Caveman), plus 9 repository-specific skills in `.agents/custom-skills/`
 
 ## Why
 
@@ -54,20 +54,46 @@ gate passes. Choose a language in `config/project.env` (see
   command output; `scripts/rtk.sh ensure` installs RTK, `scripts/rtk.sh hook`
   adds its harness hook, and Ralph iterations load the same policy and run the
   same check.
+- Every prompt gets a proportionate audit; long work checkpoints context; task
+  routing picks the smallest skill set. Context management is the fourth
+  efficiency layer after RTK (tool output), Caveman (replies) and Ponytail
+  (code): it reduces input, never the work. All of it works with or without
+  native subagents. See **Agent intelligence** below.
+
+## Agent intelligence
+
+- **Audit**: `docs/agents/audit.md` and `.agents/custom-skills/audit/` define a
+  light, standard or deep pre-, continuous and post-execution audit. Missing
+  requirements, scope drift and hidden failures are checked before "done".
+- **Context**: `docs/agents/context-management.md` and
+  `.agents/custom-skills/context-management/` keep the request, unresolved
+  work, errors and next action under a budget. `scripts/checkpoint.sh` writes
+  `docs/automation/state.md` at handoff and compaction boundaries.
+- **Routing**: `docs/agents/routing.md` maps bug, feature, refactor, build
+  failure, research, launch, autonomous and review work to existing skills.
+- **Discovery and orchestration**: search first, read narrowly; native
+  subagents when present, sequential passes when not. One writer per file.
+- **Compatibility**: `docs/automation/agent-compatibility.md` defines Native,
+  Portable and Minimum levels and forbids claiming a capability that did not
+  run.
+- **Upstream**: `docs/agents/upstream-capabilities.md` records the Freebuff
+  investigation, commit, licence and what was adopted, consolidated, deferred
+  or excluded.
 
 ## What is inside
 
 ```
 AGENTS.md              canonical agent instructions
 GLOSSARY.md            domain language
-docs/agents/           issue tracker, triage labels, domain docs
+docs/agents/           issue tracker, audit, context, routing, upstream map
 docs/engineering/      workflow, standards, build, gates, cleanup, validation
-docs/automation/       Ralph loop and agent compatibility
+docs/automation/       Ralph loop, agent compatibility, progress, local state
 docs/adr/              architecture decisions
-scripts/               audit, validate, init, skills, cleanup, ralph, launch
+scripts/               validate, init, skills, cleanup, ralph, checkpoint, launch
 bin/tpl                the command interface
 config/                project toolchain configuration
 .agents/skills/        installed engineering skills
+.agents/custom-skills/ repository-specific agent skills
 .github/               CI, issue templates, Dependabot
 ```
 
@@ -93,8 +119,8 @@ nothing becomes one large monorepo. See ADR-0002.
 ## Ralph
 
 `scripts/ralph.sh` runs a bounded autonomous loop: one ticket per iteration,
-fresh context, checks, one commit. It refuses to push or merge. See
-`docs/automation/ralph.md`.
+fresh context, proportionate audit, checks, one commit. It refuses to push or
+merge. See `docs/automation/ralph.md`.
 
 ## Issues and CI
 

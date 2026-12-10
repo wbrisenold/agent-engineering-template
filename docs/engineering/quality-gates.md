@@ -10,16 +10,22 @@ A failing command fails the gate; nothing is skipped when a command is set.
 
 ## Template gates
 
-`scripts/validate.sh` runs 25 checks: required files, instruction sections,
-skill config, link integrity, no containers, no secrets, executable bits, shell
-syntax, Python syntax, installed and pinned skills, custom skill shape, workflow
-presence, ignored artefacts, no duplicate instruction copies, command interface
-health, Ralph safety, a real native build through `bin/tpl`, cleanup safety, the
-default engineering policy in `AGENTS.md` and in a captured Ralph prompt, a
-non-zero exit after failed iterations, the third-party licence texts, and RTK
-auto-install with refusal to replace a foreign `rtk`, and `bin/tpl bootstrap`
-installing RTK without failing when it cannot, and the RTK harness hook for a
-named or detected harness.
+`scripts/validate.sh` runs 31 checks. Beyond the original 25 (files, sections,
+links, containers, secrets, syntax, skills, workflow, artefacts, Ralph safety,
+native smoke build, cleanup, policy, licences and RTK install/hook), C26-C31
+check the agent-intelligence upgrade:
+
+- C26: the four new skills and four docs exist.
+- C27: `AGENTS.md` and a captured Ralph prompt load the audit, routing and
+  context policies.
+- C28: routing covers bug, feature, refactor, build, research, launch,
+  autonomous and review work; compatibility names Native, Portable and Minimum.
+- C29: the upstream inventory pins the Freebuff commit, licence and source, and
+  the notice records the adaptation.
+- C30: `tests/checkpoint.sh` proves write, read, stale warning and rejected
+  input; the context doc names the fields that must survive.
+- C31: README and validation describe the implemented capabilities, not a
+  future plan.
 
 ## Rules
 

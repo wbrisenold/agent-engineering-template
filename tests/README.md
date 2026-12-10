@@ -9,5 +9,9 @@ repository to a temporary directory, adds a small C program, and drives
 C17 runs it on every `./bin/tpl check`. It needs a C compiler and prints
 `skip` without one.
 
+`checkpoint.sh` tests the context checkpoint: write, show, structure check,
+stale-HEAD warning and rejection of a missing task, a multiline value and an
+unknown command. Check C30 runs it.
+
 Template checks do not live here: they are `scripts/validate.sh`, run by
 `./bin/tpl check` and CI.

@@ -14,15 +14,18 @@ bad() { printf 'FAIL %s\n' "$1"; fail=$((fail + 1)); }
 missing=0
 for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md \
+  docs/agents/audit.md docs/agents/context-management.md docs/agents/routing.md \
+  docs/agents/upstream-capabilities.md \
   docs/engineering/validation.md docs/engineering/workflow.md \
-  docs/automation/ralph.md bin/tpl scripts/validate.sh skills-lock.json; do
+  docs/automation/ralph.md bin/tpl scripts/validate.sh scripts/checkpoint.sh \
+  tests/checkpoint.sh skills-lock.json; do
   [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
 done
 if [ "$missing" -eq 0 ]; then ok "C01 required files"; else bad "C01 required files"; fi
 
 # C02 AGENTS.md carries the required sections
 sections=0
-for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app"; do
+for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app" "## Audit every prompt" "## Context and recovery" "## Skill routing and orchestration"; do
   grep -qF "$s" AGENTS.md || { printf '     no %s\n' "$s"; sections=1; }
 done
 if [ "$sections" -eq 0 ]; then ok "C02 AGENTS.md sections"; else bad "C02 AGENTS.md sections"; fi
@@ -393,6 +396,92 @@ else
   printf '     %s\n' "$(head -4 "$tmpdir/hook-codex.log" 2>/dev/null)"
   bad "C25 RTK hook"
 fi
+
+
+# C26 agent-intelligence capabilities exist
+missing_cap=0
+for f in .agents/custom-skills/audit/SKILL.md \
+  .agents/custom-skills/context-management/SKILL.md \
+  .agents/custom-skills/codebase-discovery/SKILL.md \
+  .agents/custom-skills/orchestration/SKILL.md \
+  docs/agents/audit.md docs/agents/context-management.md \
+  docs/agents/routing.md docs/agents/upstream-capabilities.md \
+  scripts/checkpoint.sh tests/checkpoint.sh; do
+  [ -e "$f" ] || { printf '     missing %s\n' "$f"; missing_cap=1; }
+done
+if [ "$missing_cap" -eq 0 ]; then ok "C26 agent capabilities"; else bad "C26 agent capabilities"; fi
+
+# C27 audit and context load in AGENTS.md and in a captured Ralph prompt
+audit_problems=0
+for needle in docs/agents/audit.md .agents/custom-skills/audit/SKILL.md \
+  docs/agents/context-management.md .agents/custom-skills/context-management/SKILL.md; do
+  grep -qF "$needle" AGENTS.md || audit_problems=$((audit_problems + 1))
+done
+if (
+  set -e
+  sandbox="$tmpdir/audit-prompt"
+  mkdir -p "$sandbox/scripts" "$sandbox/docs/automation"
+  cp scripts/ralph.sh scripts/rtk.sh "$sandbox/scripts/"
+  cd "$sandbox" || exit 1
+  git init -q
+  printf 'seed\n' > seed.txt
+  printf '# Progress\n' > docs/automation/progress.md
+  git add -A
+  git -c user.name=t -c user.email=t@t commit -qm seed
+  RTK_INSTALL_DIR="$tmpdir/rtk-audit" RTK_INSTALLER_URL="file://$root/tests/rtk-fake-installer.sh" \
+    ./scripts/ralph.sh --agent cat --iterations 1 --ticket 0 > "$tmpdir/audit-prompt.log" 2>&1
+  for needle in 'docs/agents/audit.md' 'docs/agents/routing.md' \
+    'docs/agents/context-management.md' '.agents/custom-skills/audit/SKILL.md' \
+    '.agents/custom-skills/context-management/SKILL.md' \
+    '.agents/custom-skills/codebase-discovery/SKILL.md' \
+    'pre-execution audit' 'post-execution audit'; do
+    grep -qF "$needle" "$tmpdir/audit-prompt.log" || exit 1
+  done
+); then :; else audit_problems=$((audit_problems + 1)); fi
+if [ "$audit_problems" -eq 0 ]; then ok "C27 audit in AGENTS and Ralph"; else bad "C27 audit in AGENTS and Ralph"; fi
+
+# C28 routing table and three compatibility levels
+route_problems=0
+for needle in Bug Feature Refactor "Build failure" Research "Open the app" "Long autonomous task" "Code review" diagnosing-bugs code-review; do
+  grep -qF "$needle" docs/agents/routing.md || route_problems=$((route_problems + 1))
+done
+for needle in Native Portable Minimum "model" "harness" "Never claim"; do
+  grep -qF "$needle" docs/automation/agent-compatibility.md || route_problems=$((route_problems + 1))
+done
+if [ "$route_problems" -eq 0 ]; then ok "C28 routing and compatibility"; else bad "C28 routing and compatibility"; fi
+
+# C29 upstream inventory pins the source and licence
+upstream_problems=0
+for needle in 5a66e51fde20223f0e9192326a0711ac7d1688e0 Apache-2.0 "120" \
+  "context-pruner" "file-explorer" "reviewer" "basher" "researcher" "librarian" \
+  "browser-use" "No upstream source code is copied"; do
+  grep -qF "$needle" docs/agents/upstream-capabilities.md || upstream_problems=$((upstream_problems + 1))
+done
+grep -qF "5a66e51fde20223f0e9192326a0711ac7d1688e0" THIRD_PARTY_NOTICES.md || upstream_problems=$((upstream_problems + 1))
+grep -qF "Apache-2.0" THIRD_PARTY_NOTICES.md || upstream_problems=$((upstream_problems + 1))
+if [ "$upstream_problems" -eq 0 ]; then ok "C29 upstream inventory"; else bad "C29 upstream inventory"; fi
+
+# C30 checkpoint contract and context preservation
+context_problems=0
+if ! tests/checkpoint.sh >"$tmpdir/checkpoint.log" 2>&1; then
+  context_problems=$((context_problems + 1))
+fi
+for needle in "user request" "unresolved" "errors" "next action" "state.md" \
+  "never changes the model's real context window"; do
+  grep -qF "$needle" docs/agents/context-management.md || context_problems=$((context_problems + 1))
+done
+grep -qF "docs/automation/state.md" .gitignore || context_problems=$((context_problems + 1))
+if [ "$context_problems" -eq 0 ]; then ok "C30 context and checkpoint"; else bad "C30 context and checkpoint"; fi
+
+# C31 docs describe the implemented capabilities
+docs_problems=0
+for needle in "Agent intelligence" "Audit" "Context" "Routing" "Compatibility" "Upstream"; do
+  grep -qF "$needle" README.md || docs_problems=$((docs_problems + 1))
+done
+for needle in "C26" "C27" "C28" "C29" "C30" "C31" "upstream" "checkpoint"; do
+  grep -qiF "$needle" docs/engineering/validation.md || docs_problems=$((docs_problems + 1))
+done
+if [ "$docs_problems" -eq 0 ]; then ok "C31 capability docs"; else bad "C31 capability docs"; fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
