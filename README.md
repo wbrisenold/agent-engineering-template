@@ -9,6 +9,15 @@ model-independent: any harness that can read Markdown can use it.
 - **Licence:** MIT
 - **Skills:** 28 installed, pinned in `skills-lock.json` (`mattpocock/skills`, Ponytail, Caveman), plus 9 repository-specific skills in `.agents/custom-skills/`
 
+## New to agentic coding?
+
+Start with [docs/beginner-guide.md](docs/beginner-guide.md). It goes from an
+empty machine to a first working project, one step at a time, in plain words.
+
+The guide suggests [Freebuff](https://freebuff.com/?ref=ref-a8c01bfe-073b-4ff0-85cd-0fa1f6cb240c&via=rewards_link)
+as the free agent. That is a referral link and it supports this template;
+Freebuff stays free for you. Any agent that can read Markdown also works.
+
 ## Why
 
 Agents repeat the same setup work in every repository, and each repository
