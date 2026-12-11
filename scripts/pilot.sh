@@ -544,6 +544,37 @@ if decisions:
 PY
 }
 
+# Create one unblock ticket. Print its URL. Return 3 when the ticket exists
+# but the parent link failed, 1 when creation failed.
+create_unblock_ticket() {
+  local title=$1 body=$2 parent=${3:-} url parent_id child_id
+  url=$(gh issue create --title "$title" --body-file "$body" --label ready-for-agent 2>&1) || {
+    printf '%s\n' "$url" >&2
+    return 1
+  }
+  url=$(printf '%s\n' "$url" | tail -1)
+  case "${url##*/}" in
+    ''|*[!0-9]*) printf 'unblock: ticket URL has no number: %s\n' "$url" >&2; return 1 ;;
+  esac
+  printf '%s\n' "$url"
+  [ -n "$parent" ] || return 0
+  parent_id=$(gh issue view "$parent" --json id -q .id 2>/dev/null) || {
+    printf 'unblock: ticket %s created, but parent #%s was not readable.\n' "$url" "$parent" >&2
+    return 3
+  }
+  child_id=$(gh issue view "${url##*/}" --json id -q .id 2>/dev/null) || {
+    printf 'unblock: ticket %s created, but its ID was not readable.\n' "$url" >&2
+    return 3
+  }
+  if ! gh api graphql \
+    -f query='mutation($issue:ID!,$blocking:ID!){addBlockedBy(input:{issueId:$issue,blockingIssueId:$blocking}){issue{number}}}' \
+    -F issue="$parent_id" -F blocking="$child_id" >/dev/null 2>&1; then
+    printf 'unblock: ticket %s created, but linking it to #%s failed.\n' "$url" "$parent" >&2
+    return 3
+  fi
+  return 0
+}
+
 research_command() {
   local query="" fixture="" mock=0
   while [ $# -gt 0 ]; do
@@ -588,13 +619,14 @@ research_command() {
     printf 'Research failed: %s\n' "$reason" >&2
     printf 'Unblock record: %s\n' "${unblock#"$root"/}" >&2
     if gh_ready; then
-      local url
-      if url=$(gh issue create --title "Research unblock: $query" --body-file "$unblock" --label ready-for-agent 2>&1); then
+      local url rc=0
+      url=$(create_unblock_ticket "Research unblock: $query" "$unblock") || rc=$?
+      if [ -n "$url" ]; then
         record_field ResearchUnblock "$url"
         printf 'Research unblock ticket: %s\n' "$url" >&2
-      else
-        printf 'Could not create the research unblock ticket: %s\n' "$url" >&2
-        printf 'Ask the user, or run the printed gh command.\n' >&2
+      fi
+      if [ "$rc" -ne 0 ]; then
+        printf 'The research unblock ticket is incomplete. Ask the user, or fix gh.\n' >&2
       fi
     else
       printf 'gh is not ready. Ask the user, or run the printed gh command.\n' >&2
@@ -690,35 +722,21 @@ unblock_command() {
   case "$parent" in ''|*[!0-9]*) fail "unblock needs --parent with the GitHub issue number that waits on this answer" ;; esac
   gh_ready || fail "unblock needs gh to create the linked ticket. Ask the user, finish gh auth, then retry."
 
-  local body url number parent_id child_id
+  local body url number rc=0
   body=$(mktemp "${TMPDIR:-/tmp}/unblock.XXXXXX")
   {
     printf '## One unknown\n\n%s\n\n' "$text"
     printf 'Parent: #%s\n\n' "$parent"
     printf 'Do not guess the answer. Resolve this one unknown, record the evidence, then close this ticket. The parent becomes ready only when this ticket closes.\n'
   } >"$body"
-  if ! url=$(gh issue create --title "Unblock: $text" --body-file "$body" --label ready-for-agent 2>&1); then
-    rm -f "$body"
-    printf '%s\n' "$url" >&2
-    fail "The unblock ticket was not created. Ask the user, or fix gh and retry."
-  fi
+  url=$(create_unblock_ticket "Unblock: $text" "$body" "$parent") || rc=$?
   rm -f "$body"
-  url=$(printf '%s\n' "$url" | tail -1)
-  case "${url##*/}" in
-    ''|*[!0-9]*) fail "The unblock ticket URL has no number: $url" ;;
-  esac
+  [ -n "$url" ] || fail "The unblock ticket was not created. Ask the user, or fix gh and retry."
   number=${url##*/}
   record_field Unblock "#$number"
   record_field UnblockParent "#$parent"
   record_field UnblockUrl "$url"
-
-  parent_id=$(gh issue view "$parent" --json id -q .id 2>/dev/null) ||
-    fail "Unblock ticket created at $url, but the parent #$parent was not readable. Link it before work starts."
-  child_id=$(gh issue view "$number" --json id -q .id 2>/dev/null) ||
-    fail "Unblock ticket created at $url, but its ID was not readable. Link it before work starts."
-  if ! gh api graphql \
-    -f query='mutation($issue:ID!,$blocking:ID!){addBlockedBy(input:{issueId:$issue,blockingIssueId:$blocking}){issue{number}}}' \
-    -F issue="$parent_id" -F blocking="$child_id" >/dev/null 2>&1; then
+  if [ "$rc" -eq 3 ]; then
     fail "Unblock ticket created at $url, but linking it to #$parent failed. Fix the link before work starts."
   fi
   printf 'Unblock ticket: %s\n' "$url"

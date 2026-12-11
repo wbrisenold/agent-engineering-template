@@ -348,6 +348,31 @@ else
   fi
 fi
 
+linkfail_bin="$work/linkfail-bin"
+mkdir -p "$linkfail_bin"
+cat >"$linkfail_bin/gh" <<'SH'
+#!/bin/sh
+case "$1 $2" in
+  "auth status") exit 0 ;;
+  "issue create") printf 'https://github.com/testuser/control-center/issues/78\n' ;;
+  "issue view") printf 'I_issue_%s\n' "$3" ;;
+  "api graphql") exit 1 ;;
+  *) exit 1 ;;
+esac
+SH
+chmod +x "$linkfail_bin/gh"
+if out=$(cd "$repo" && HOME="$fake_home" PATH="$linkfail_bin:$PATH" ./scripts/pilot.sh unblock --text "A second unknown?" --parent 12 2>&1); then
+  bad "a failed unblock link is visible"
+else
+  if grep -q 'linking it to #12 failed' <<<"$out" &&
+    grep -q '^UnblockUrl: https://github.com/testuser/control-center/issues/78$' "$state"; then
+    ok "a failed unblock link is visible"
+  else
+    bad "a failed unblock link is visible"
+    printf '%s\n' "$out"
+  fi
+fi
+
 agency_source="$work/agency-source"
 mkdir -p "$agency_source/engineering"
 printf '%s\n' '{"divisions": {"engineering": {}}}' >"$agency_source/divisions.json"
