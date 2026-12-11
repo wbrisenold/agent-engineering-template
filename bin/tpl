@@ -39,7 +39,7 @@ The one command interface. Project commands come from config/project.env.
   check          full quality gate
   role           list, show or check model-neutral roles
   capabilities   report harness capability level and tools
-  context        install, configure or report Context Mode for one host
+  context        report, configure or remove the Freebuff Context Mode entries
   eval           run an agent eval scenario
   clean          remove build artefacts only
   status         repository and environment status

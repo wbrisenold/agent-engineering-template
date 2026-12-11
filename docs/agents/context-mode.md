@@ -4,8 +4,7 @@ Context Mode is the preferred engine for large tool output. It is optional.
 The template works without it.
 
 - Upstream: <https://github.com/mksglu/context-mode>
-- Pinned version: `2.2.12`
-- Package sha256: `7f3bf7064f717333ebda319ed21c43dd92afdd4dd76a1777594f76858d6e84d4`
+- Pinned version: `2.2.12`, installed from npm.
 - Licence: Elastic-2.0, separate from this repository's MIT licence. No
   upstream code is vendored.
 - Needs: Node 24.15 or later, with `node:sqlite`.
@@ -19,26 +18,24 @@ Entry point: `./bin/tpl context <command>`. The script is
 | --- | --- |
 | `./bin/tpl context status` | Report install, MCP, hooks, approval and readiness. Changes nothing. |
 | `./bin/tpl context status --json` | The same facts as JSON. |
-| `./bin/tpl context doctor` | Environment and upstream `doctor`. Changes nothing. |
-| `./bin/tpl context install` | Show the download plan. No change. |
-| `./bin/tpl context install --apply` | Download, verify the sha256, extract to `~/.local/share/context-mode/<version>`, write `~/.local/bin/context-mode`. |
+
 | `./bin/tpl context setup --harness freebuff` | Show the config plan. No change. |
 | `./bin/tpl context setup --harness freebuff --apply` | Merge the MCP server and hook entries into `~/.agents/`. |
 | `./bin/tpl context setup --harness freebuff --apply --force` | Replace a `context-mode` entry this script did not write. |
 | `./bin/tpl context setup --harness freebuff --apply --no-hooks` | MCP only. |
-| `./bin/tpl context remove --harness freebuff --apply` | Delete only the entries this script added. |
+| `./bin/tpl context remove --apply` | Delete only the entries this script added. |
 
 Every command that changes something needs `--apply`. Without it, the command
-prints the plan. Run `setup` inside the repository whose evidence you want
-indexed; the wrapper uses that path. The path must be absolute. Set
+prints the plan. The old `install` and `doctor` commands are gone: install with
+npm, and run `context-mode doctor` for the upstream checks. Run `setup` inside
+the repository whose evidence you want indexed; the wrapper uses that path. The path must be absolute. Set
 `CONTEXT_MODE_PROJECT_DIR` to index another directory; a relative or missing
 path is refused.
 
 ## Freebuff is a compatibility shim, not native support
 
-Upstream `2.2.12` has eleven native hosts: Claude Code, Codex, Gemini, Qwen,
-Copilot CLI, VS Code, Kiro, ZCode, Pi, OpenCode and OMP. Freebuff is not one
-of them. The word `freebuff` does not appear in the package.
+Upstream `2.2.12` supports eleven other hosts. Freebuff is not one of them.
+The word `freebuff` does not appear in the package.
 
 The script writes the two shapes that ran on Freebuff on 2026-12-11:
 
@@ -63,8 +60,9 @@ Freebuff support. Re-test after every Context Mode or Freebuff upgrade.
 The template ships no copy. Get Context Mode from its own repository:
 <https://github.com/mksglu/context-mode>.
 
-- Needs Node 24.15 or later, with `node:sqlite`.
-- The npm package and the command are both named `context-mode`.
+The npm package and the command are both named `context-mode`.
+
+The template does not install it. Use npm:
 
 ```bash
 npm i -g context-mode          # latest, or pin: context-mode@2.2.12
@@ -78,8 +76,8 @@ context-mode setup --agents codex    # prints a plan, then applies it
 context-mode doctor --agents codex   # one PASS or one fix per check
 ```
 
-Freebuff is not on that list. Point Freebuff at the server by hand in
-`~/.agents/mcp.json`. This is the entry that ran on 2026-12-11:
+Freebuff is not on that list. `./bin/tpl context setup --apply` writes this
+entry. It is the entry that ran on 2026-12-11:
 
 ```json
 {
@@ -101,10 +99,6 @@ project, the server answers `NO_PROJECT`. `cd` sets the directory; `exec`
 keeps one process. The wrapper pins one repository. `mcpServers` is a map
 keyed by name, so two `context-mode` entries cannot exist at once. To use
 another repository, change the `cd` path and restart Freebuff.
-
-`setup` writes this same wrapper, with the directory of the repository it runs
-in. To point the entry at another repository, run `setup --apply --force`
-there.
 
 Restart Freebuff after you change `~/.agents/mcp.json`. Then check the route:
 
@@ -227,7 +221,7 @@ approval reports `hooks-pending-approval` and runs MCP only.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `NO_PROJECT` from the server | The server started outside the project. | Run `setup --apply --force` in the project; it writes the `cd` wrapper. |
-| `checksum mismatch` | Download truncated or a different release. | Check `CONTEXT_MODE_VERSION` and the sha256 in this file. |
+| `setup` says not installed | No binary on `PATH` or at `~/.local/bin`. | Run `npm i -g context-mode`, or set `CONTEXT_MODE_BIN`. |
 | `status` says `differs` | The entry points at another repository, or was written by hand. | Read the diff in `setup` output. Use `--force` only when the entry should point here. |
 | Hooks never run | Not approved, the adapter is wrong, or the host reads another file. | Check that the command says `--agent claude-code`, approve it, then restart. Check `status`. |
 | Two hook groups after an upgrade | An older setup wrote `hook --agent codex` with an anchored matcher. | Remove that old group in the host hooks screen. |

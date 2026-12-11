@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. Freebuff parts are configured but not verified on this machine.
+Accepted. The Freebuff route ran on 2026-12-11; see
+`docs/engineering/validation.md`.
 
 ## Context
 
@@ -15,8 +16,7 @@ Context Mode does that. It runs a local MCP server, executes code and shell
 commands in a sandbox, indexes the output in a local SQLite database and
 returns only a bounded view plus a retrieval reference. The parts that matter:
 
-- Release `2.2.12`, tarball `context-mode.tar.gz`,
-  sha256 `7f3bf7064f717333ebda319ed21c43dd92afdd4dd76a1777594f76858d6e84d4`.
+- Release `2.2.12`, installed from npm. The template does not install it.
 - Licence Elastic-2.0. This repository is MIT. It stays a separately installed
   dependency; no upstream code is vendored.
 - Node `>=24.15.0`, `node:sqlite` required.
