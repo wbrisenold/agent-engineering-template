@@ -243,5 +243,21 @@ else
   bad "a relative project dir is refused (exit $code)"; printf '%s\n' "$out"
 fi
 
+# 15 invalid hooks.json stops setup before any MCP write
+cat >"$fake_home/.agents/mcp.json" <<'JSON'
+{"mcpServers": {}}
+JSON
+printf '{ broken' >"$fake_home/.agents/hooks.json"
+before=$(cksum <"$fake_home/.agents/mcp.json")
+rm -f "$work/state/context-mode-owned.json"
+code=0
+out=$(run setup --harness freebuff --apply) || code=$?
+if [ "$code" -ne 0 ] && [ "$(cksum <"$fake_home/.agents/mcp.json")" = "$before" ] &&
+  [ ! -f "$work/state/context-mode-owned.json" ]; then
+  ok "invalid hooks.json stops setup before any write"
+else
+  bad "invalid hooks.json stops setup before any write (exit $code)"; printf '%s\n' "$out"
+fi
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

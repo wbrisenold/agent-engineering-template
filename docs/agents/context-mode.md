@@ -150,8 +150,9 @@ The hook matcher is `Bash|Read|Grep|Edit|Write`, unanchored, with a 10 s
 timeout. That is the set that fired on 2026-12-11. Freebuff sends its own tool
 names (`run_terminal_command`, `read_files`); the matcher still catches them.
 
-A merge is refused on invalid JSON. The file is left byte for byte. A repeat
-run is a no-op when the entries already match. An existing `context-mode`
+Both files are checked before the first write, so a bad `hooks.json` stops
+`setup` with no change. A merge is refused on invalid JSON, and the file is
+left byte for byte. A repeat run is a no-op when the entries already match. An existing `context-mode`
 entry with another command is refused; `--force` replaces it, after a backup.
 
 ## Readiness labels

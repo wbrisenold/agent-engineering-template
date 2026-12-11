@@ -343,7 +343,7 @@ PY
 # ---------------------------------------------------------------- commands
 
 cmd_setup() {
-  local explicit="" mode=check hooks=1 force=0 rc mode_label
+  local explicit="" mode=check hooks=1 force=0 rc hooks_rc=10 mode_label
   while [ $# -gt 0 ]; do
     case "$1" in
       --harness) [ $# -ge 2 ] || die "--harness needs a value" 2; explicit=$2; shift 2 ;;
@@ -393,6 +393,12 @@ cmd_setup() {
   if [ "$mode" = apply ]; then
     mkdir -p "$agents_dir" || die "cannot create $agents_dir"
   fi
+  if [ "$hooks" -eq 1 ]; then
+    hooks_merge check >/dev/null 2>&1
+    hooks_rc=$?
+    if [ "$hooks_rc" -eq 1 ]; then die "setup: refuse to touch an invalid hooks.json"; fi
+  fi
+
   mcp_merge check "$force" >/dev/null 2>&1
   rc=$?
   if [ "$rc" -eq 1 ]; then die "setup: refuse to touch an invalid mcp.json"; fi
@@ -409,12 +415,12 @@ cmd_setup() {
     2) die "setup: mcp entry has another command; use --force to replace it" ;;
     *) die "setup: mcp merge failed" ;;
   esac
+  if [ "$mode" = apply ]; then
+    write_manifest || warn "could not write $manifest"
+  fi
 
   if [ "$hooks" -eq 1 ]; then
-    hooks_merge check >/dev/null 2>&1
-    rc=$?
-    if [ "$rc" -eq 1 ]; then die "setup: refuse to touch an invalid hooks.json"; fi
-    if [ "$rc" -ne 10 ] && [ "$mode" = apply ]; then backup_file "$agents_dir/hooks.json"; fi
+    if [ "$hooks_rc" -ne 10 ] && [ "$mode" = apply ]; then backup_file "$agents_dir/hooks.json"; fi
     hooks_merge "$mode"; rc=$?
     [ "$rc" -le 10 ] || die "setup: hooks merge failed"
   else
@@ -422,7 +428,6 @@ cmd_setup() {
   fi
 
   if [ "$mode" = apply ]; then
-    write_manifest || warn "could not write $manifest"
     say "next: restart the host, then approve the hooks in its interface"
     say "state: configured; hooks-pending-approval; not verified here"
   else

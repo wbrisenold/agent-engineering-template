@@ -56,7 +56,7 @@ every push and pull request.
 | Codebuff SDK adapter | Verified | C38 `scripts/check-sdk-contract.py`: 9 role rows match the role pack, read-only roles have no write tools, SDK pinned 0.10.7 |
 | Upstream credits and support | Verified | C38: `THIRD_PARTY_NOTICES.md` and README name the Apache-2.0 credit, paid plans, advertisers and Discord; no unofficial donation link |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
-| Context Mode entry point | Verified | C39: `./bin/tpl context` help and status JSON are valid; `tests/context-mode.sh` passes 15 fixtures |
+| Context Mode entry point | Verified | C39: `./bin/tpl context` help and status JSON are valid; `tests/context-mode.sh` passes 16 fixtures |
 | RTK and Context Mode do not double-filter | Verified | C40: with Context Mode hooks `configured`, `scripts/rtk.sh hook` makes no `rtk init` call and prints the reason |
 | Context Mode licence and provenance | Verified | C41: Elastic-2.0 text in `licenses/`, notices name version 2.2.12 and its sha256, no upstream bundle in the tree |
 | Context Mode in instructions and policy | Verified | C42: `AGENTS.md`, README, agent policy, context skill, context doc and context-manager role name the tools |
@@ -180,6 +180,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | local, Linux x86_64 | 44 passed, 0 failed; Context Mode entry point, merge, RTK ownership, licence and docs |
 | 2026-12-11 | Freebuff Desktop, Linux x86_64 | Context Mode route ran: nine `ctx_*` tools, `ctx_execute` returned `ok`, twelve `ctx_doctor` checks passed, one read hook fired |
 | 2026-12-11 | local, Linux x86_64 | 45 passed, 0 failed; Context Mode `setup` now writes the verified wrapper and `claude-code` hooks |
+| 2026-12-11 | GitHub Actions 48708484242 | success at `57fa8aa`, Context Mode route and docs |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull
