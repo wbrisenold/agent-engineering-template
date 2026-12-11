@@ -454,7 +454,7 @@ cmd_serve() {
   stop_all() {
     if [ -n "$server_pid" ] && kill -0 "$server_pid" 2>/dev/null; then
       kill -TERM "$server_pid" 2>/dev/null
-      for i in 1 2 3 4 5; do
+      for _ in 1 2 3 4 5; do
         kill -0 "$server_pid" 2>/dev/null || break
         sleep 1
       done
@@ -512,7 +512,7 @@ cmd_serve() {
   "${serve_env[@]}" hindsight-api --host 127.0.0.1 --port "$apiport" >>/tmp/hs-api.log 2>&1 &
   server_pid=$!
   code=000
-  for i in $(seq 1 40); do
+  for _ in $(seq 1 40); do
     if ! kill -0 "$server_pid" 2>/dev/null; then
       break
     fi
