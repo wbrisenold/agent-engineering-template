@@ -18,6 +18,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh phase NAME
        pilot.sh grill [--conversation PATH]
        pilot.sh research --query TEXT [--fixture PATH] [--mock]
+       pilot.sh role --name ROLE --reason TEXT
        pilot.sh unblock --text TEXT --parent N
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
        pilot.sh prototype --begin | --answer TEXT
@@ -162,6 +163,9 @@ show_status() {
   task=$(field Task)
   phase=$(field Phase)
   next_action=$(field Next)
+  local role reason
+  role=$(field Role)
+  reason=$(field "Role reason")
   if [ "$brief" -eq 1 ]; then
     printf 'Pilot: %s | %s\n' "${phase:--}" "$next_action"
   else
@@ -169,6 +173,10 @@ show_status() {
     agency=$(field Agency)
     [ -z "$agency" ] || printf 'Agency: %s\n' "$agency"
     [ -z "$(field Evidence)" ] || printf 'Evidence: %s\n' "$(field Evidence)"
+  fi
+  if [ -n "$role" ]; then
+    printf 'Role: %s\n' "$role"
+    [ -z "$reason" ] || printf 'Role reason: %s\n' "$reason"
   fi
 
   head_recorded=$(field HEAD)
@@ -638,6 +646,25 @@ PY
   record_field ResearchUnblock ""
   printf 'Research brief recorded: %s\n' "${brief#"$root"/}"
   printf 'Next: run Grill With Docs with this brief, then scripts/pilot.sh grill-done --text ...\n'
+}
+
+role_command() {
+  local name="" reason=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --name) [ "$#" -ge 2 ] || fail "--name needs a value"; name=$2; shift 2 ;;
+      --reason) [ "$#" -ge 2 ] || fail "--reason needs a value"; reason=$2; shift 2 ;;
+      *) fail "unknown role option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  case "$name" in ''|*[!a-z-]*) fail "role needs --name with a lowercase role name" ;; esac
+  [ -f "$root/.agents/roles/$name.md" ] || fail "unknown role: $name (see ./bin/tpl role list)"
+  reason=$(printf '%s' "$reason" | tr '\n' ' ' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+  [ -n "$reason" ] || fail "role needs --reason with why this role fits the work"
+  record_field Role "$name"
+  record_field "Role reason" "$reason"
+  printf 'Role: %s\nRole reason: %s\n' "$name" "$reason"
 }
 
 unblock_command() {
@@ -1288,6 +1315,7 @@ case "$command" in
   phase) shift; set_phase "${1:-}" ;;
   grill) shift; grill "$@" ;;
   research) shift; research_command "$@" ;;
+  role) shift; role_command "$@" ;;
   unblock) shift; unblock_command "$@" ;;
   grill-done) shift; grill_done "$@" ;;
   prototype) shift; prototype_command "$@" ;;

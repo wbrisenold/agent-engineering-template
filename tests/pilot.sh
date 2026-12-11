@@ -302,6 +302,48 @@ else
   fi
 fi
 
+if out=$(run_in "$repo" ./scripts/pilot.sh role --name researcher --reason "The product facts need primary sources." 2>&1) &&
+  grep -q '^Role: researcher$' "$state" &&
+  grep -q '^Role reason: The product facts need primary sources.$' "$state" &&
+  grep -q 'Role: researcher' <<<"$out"; then
+  ok "the Pilot records the role and its reason"
+else
+  bad "the Pilot records the role and its reason"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh status 2>&1) &&
+  grep -q '^Role: researcher$' <<<"$out" &&
+  grep -q '^Role reason: The product facts need primary sources.$' <<<"$out"; then
+  ok "status shows the role and its reason"
+else
+  bad "status shows the role and its reason"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh role --name researcher 2>&1); then
+  bad "a role without a reason is refused"
+else
+  if grep -q 'needs --reason' <<<"$out" &&
+    grep -q '^Role reason: The product facts need primary sources.$' "$state"; then
+    ok "a role without a reason is refused"
+  else
+    bad "a role without a reason is refused"
+    printf '%s\n' "$out"
+  fi
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh role --name wizard --reason "It is not a role." 2>&1); then
+  bad "an unknown role is refused"
+else
+  if grep -q 'unknown role: wizard' <<<"$out" && grep -q '^Role: researcher$' "$state"; then
+    ok "an unknown role is refused"
+  else
+    bad "an unknown role is refused"
+    printf '%s\n' "$out"
+  fi
+fi
+
 agency_source="$work/agency-source"
 mkdir -p "$agency_source/engineering"
 printf '%s\n' '{"divisions": {"engineering": {}}}' >"$agency_source/divisions.json"

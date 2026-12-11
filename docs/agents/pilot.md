@@ -59,6 +59,19 @@ guardrails still apply: keep the canonical instructions canonical, keep the
 harness pointer short, keep existing domain docs, and create only missing
 labels.
 
+## Role
+
+Before the work starts, choose the role that fits it and record the choice:
+
+```bash
+./scripts/pilot.sh role --name researcher --reason "The answer needs primary sources."
+```
+
+`status` prints the role and the reason. Do not show the user a menu; if the
+user names a role, use it. A missing reason is refused, and an old record
+without the fields stays valid. The available roles are in
+`docs/agents/roles.md`.
+
 ## Research
 
 The first product statement needs a source-cited research brief. Official
