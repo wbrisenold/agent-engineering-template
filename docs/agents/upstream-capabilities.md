@@ -135,6 +135,15 @@ ignores. The eval runner runs an explicitly supplied agent command in a
 temporary repository, never in this checkout. The SDK was read, not installed
 or executed; its adapter is documentation only.
 
+## Other upstream services
+
+These are separate from Freebuff. They are recorded here because `AGENTS.md`
+names this file as the place where upstream agent concepts are decided.
+
+| Upstream | Purpose | Decision | Our capability |
+| --- | --- | --- | --- |
+| `hindsightai/hindsight` (MIT) | Memory across sessions; MCP over Streamable HTTP | Deferred by default, opt-in | `./bin/tpl hindsight`, `docs/agents/hindsight.md`, ADR 0004 |
+
 ## Attribution
 
 Freebuff and the Codebuff SDK are Apache-2.0, Copyright CodebuffAI. This

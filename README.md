@@ -83,6 +83,10 @@ gate passes. Choose a language in `config/project.env` (see
   the readiness label. Freebuff has no native adapter and uses the Codex server
   adapter as a compatibility shim. Nothing is vendored. See
   `docs/agents/context-mode.md`.
+- **Hindsight**: optional memory service that keeps facts across sessions.
+  `./bin/tpl hindsight status` reports the server and the MCP entry; `setup` is
+  a dry run until you pass `--apply`. Freebuff Desktop loads stdio servers only,
+  so the entry serves the CLI and SDK today. See `docs/agents/hindsight.md`.
 - **Routing**: `docs/agents/routing.md` maps bug, feature, refactor, build
   failure, research, launch, autonomous and review work to existing skills.
 - **Discovery and orchestration**: search first, read narrowly; native
