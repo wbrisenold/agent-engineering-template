@@ -60,8 +60,11 @@ independently verifiable.
 ## Phase 5 — Implementation
 
 `/implement` for one ticket, `/implement-spec` for a coordinated spec,
-`/tdd` where tests fit, `/codebase-design` before a structural change. One
-slice at a time; land working software.
+`/tdd` where tests fit, `/codebase-design` before a structural change. The
+Pilot prepares the frontier ticket with
+`./scripts/pilot.sh implement`, and commits it with
+`./scripts/pilot.sh implement --done`. One slice at a time; land working
+software.
 
 ## Phase 6 — Review
 

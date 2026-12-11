@@ -21,6 +21,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh spec --approve
        pilot.sh tickets --text TEXT [--publish]
        pilot.sh tickets --approve
+       pilot.sh implement [--done] [--agent COMMAND]
        pilot.sh concern TEXT
 
 TEXT must contain the eight spec sections and a source-cited Research brief.
@@ -136,7 +137,7 @@ next_for() {
     grill) printf '%s' "Run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. Cover Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria, Exclusions and Risks, with a source-cited Research brief. Then run scripts/pilot.sh grill-done --text '<the full summary>'; review the matches, then rerun with --yes to install or --skip" ;;
     spec) printf '%s' "Write the spec with scripts/pilot.sh spec --text '<the eight-section spec>' [--publish]; review it, then run scripts/pilot.sh spec --approve" ;;
     tickets) printf '%s' "Run scripts/pilot.sh tickets --text '<the ticket plan>' [--publish]; review it, then run scripts/pilot.sh tickets --approve" ;;
-    implement) printf '%s' "Run the first unblocked ticket with Ralph" ;;
+    implement) printf '%s' "Prepare the frontier ticket with scripts/pilot.sh implement; after the work and inline finish, run scripts/pilot.sh implement --done" ;;
     review) printf '%s' "Run Code Review against the spec and the standards, then run scripts/pilot.sh phase retro" ;;
     retro) printf '%s' "Run Retro; record the result, then run scripts/pilot.sh phase done" ;;
     done) printf '%s' "Done" ;;
@@ -594,6 +595,47 @@ PY
   set_phase spec
 }
 
+implement_command() {
+  local done=0 agent=${RALPH_AGENT_CMD:-}
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --done) done=1; shift ;;
+      --agent) [ "$#" -ge 2 ] || fail "--agent needs a command"; agent=$2; shift 2 ;;
+      *) fail "unknown implement option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  [ "$(field Phase)" = implement ] || fail "implement runs in phase implement; current phase: $(field Phase)"
+  [ "$(field TicketsApproved)" = yes ] || fail "Approve the ticket plan before implement."
+  local frontier
+  frontier=$(field Frontier)
+  [ -n "$frontier" ] && [ "$frontier" != empty ] || fail "The ticket plan has no frontier ticket."
+
+  if [ "$done" -eq 1 ]; then
+    [ -x scripts/ralph.sh ] || fail "scripts/ralph.sh is missing."
+    [ -f "$(git rev-parse --git-dir)/ralph-inline/ticket" ] ||
+      fail "No inline ticket is prepared; run scripts/pilot.sh implement first."
+    scripts/ralph.sh --finish
+    record_field Implement committed
+    set_phase review
+    return 0
+  fi
+
+  [ -z "$(git status --porcelain)" ] || fail "Commit or stash the current work before the first Ralph run."
+  local ticket_file
+  ticket_file=$(find "$(dirname "$state")/tickets" -maxdepth 1 -type f -name "$frontier-*.md" | sort | head -1)
+  [ -n "$ticket_file" ] || fail "No ticket file for frontier $frontier."
+  if [ -n "$agent" ]; then
+    scripts/ralph.sh --all --agent "$agent" --iterations 1 --ticket "$frontier"
+    record_field Implement committed
+    set_phase review
+    return 0
+  fi
+  scripts/ralph.sh --inline --ticket "$frontier"
+  record_field Implement inline-prepared
+  printf 'Implement the ticket now. When it passes, run: ./scripts/pilot.sh implement --done\n'
+}
+
 tickets_command() {
   local text="" file_arg="" publish=0 approve=0 tickets_dir
   while [ $# -gt 0 ]; do
@@ -857,6 +899,7 @@ case "$command" in
   grill-done) shift; grill_done "$@" ;;
   spec) shift; spec_command "$@" ;;
   tickets) shift; tickets_command "$@" ;;
+  implement) shift; implement_command "$@" ;;
   concern) shift; concern "$@" ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;

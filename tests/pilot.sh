@@ -434,6 +434,33 @@ else
   printf '%s\n' "$out"
 fi
 
+git -C "$spec_repo" add -A
+git -C "$spec_repo" -c user.name=test -c user.email=test@example.com commit -qm "spec and tickets"
+before_head=$(git -C "$spec_repo" rev-parse HEAD)
+out=$(run_in "$spec_repo" ./scripts/pilot.sh implement 2>&1)
+if grep -q 'inline ticket: #01' <<<"$out" &&
+  [ "$(git -C "$spec_repo" rev-parse HEAD)" = "$before_head" ] &&
+  grep -q '^Implement: inline-prepared$' "$spec_state" &&
+  grep -q '^Phase: implement$' "$spec_state"; then
+  ok "the first build prepares one inline Ralph iteration"
+else
+  bad "the first build prepares one inline Ralph iteration"
+  printf '%s\n' "$out"
+fi
+
+printf '\nImplemented by the stub.\n' >> "$spec_repo/README.md"
+printf '#!/bin/sh\nexit 0\n' > "$spec_repo/bin/tpl"
+out=$(run_in "$spec_repo" ./scripts/pilot.sh implement --done 2>&1)
+if grep -q 'committed .* for issue #01' <<<"$out" &&
+  grep -q '^Implement: committed$' "$spec_state" &&
+  grep -q '^Phase: review$' "$spec_state" &&
+  [ "$(git -C "$spec_repo" rev-list --count "$before_head"..HEAD)" -eq 1 ]; then
+  ok "implement --done commits and moves to review"
+else
+  bad "implement --done commits and moves to review"
+  printf '%s\n' "$out"
+fi
+
 publish_bin="$work/publish-bin"
 mkdir -p "$publish_bin"
 cat > "$publish_bin/gh" <<'SH'

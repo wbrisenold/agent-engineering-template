@@ -147,13 +147,30 @@ the text edge as the fallback. Without `gh`, it writes local files and prints
 the exact publish commands. `tickets --approve` moves to implement; `phase
 implement` refuses before approval.
 
+## Implement
+
+After the ticket plan is approved, the first code-writing step is one Ralph
+iteration for the frontier ticket:
+
+```bash
+./scripts/pilot.sh implement
+# Do the work in this session.
+./scripts/pilot.sh implement --done
+```
+
+The first command refuses a dirty tree and prepares the inline Ralph prompt for
+the frontier ticket. It does not run a second agent. The second command runs
+the full gate, commits, closes the ticket, and moves the Pilot to review. Set
+`RALPH_AGENT_CMD` or pass `--agent "<headless command>"` only when you want an
+external bounded loop; the default is inline. Ralph never pushes or merges.
+
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
 validation, file digests, the Grill summary (`Grill`), round (`GrillRound`),
 frontier (`Frontier`), the agency result (`Agency`), the spec (`Spec`),
 `SpecTitle`, `SpecFile`, `SpecApproved`, the ticket plan (`Tickets`) and
-`TicketsApproved`. The full summary is in `docs/automation/grill-summary.md`;
+`TicketsApproved` and `Implement`. The full summary is in `docs/automation/grill-summary.md`;
 the spec is in `docs/automation/spec.md`; the tickets are in
 `docs/automation/tickets/`. The Pilot is the only writer of the Pilot fields.
 An old checkpoint without them stays valid.

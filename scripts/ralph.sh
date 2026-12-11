@@ -179,7 +179,8 @@ inline_prepare() {
       return 0
     fi
   fi
-  if [ -x scripts/checkpoint.sh ]; then
+  # An active Pilot owns its record. Do not replace it with a generic one.
+  if [ -x scripts/checkpoint.sh ] && ! grep -qx 'Mode: pilot' "$root/docs/automation/state.md" 2>/dev/null; then
     scripts/checkpoint.sh write \
       --task "Ralph inline: issue #$current_ticket" \
       --issue "$current_ticket" \
