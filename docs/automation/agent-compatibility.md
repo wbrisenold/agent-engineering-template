@@ -72,6 +72,37 @@ custom skills live in `.agents/custom-skills/`. If you want a harness-native
 not copy it, because two copies drift. The official installer's per-harness
 flags make copies.
 
+## Freebuff and Claude Code files
+
+Freebuff reads the root `AGENTS.md`; if it is empty, it reads `CLAUDE.md`. The
+Claude-style harness also reads `.claude/CLAUDE.md`. It loads project skills
+from `.claude/skills` and `.agents/skills`; `.agents/skills` wins on a name
+collision. It does **not** document loading Claude Code subagents from
+`.claude/agents`.
+
+Agency-agents is a Claude Code subagent roster. To use it with Freebuff,
+install selected agents as skills; the roster is opt-in and no agent is copied
+default. The adapter reads the agent Markdown and
+writes `SKILL.md` files directly to `.agents/skills`; it does not run the
+checkout's installer:
+
+```bash
+git clone https://github.com/msitarzewski/agency-agents /tmp/agency-agents
+git -C /tmp/agency-agents checkout <pinned-commit>
+./bin/tpl agency --source /tmp/agency-agents --division engineering --yes
+```
+
+Use `--agent` for one agent, `--all` for the whole roster, `--dry-run` first,
+and `--force` to replace an existing skill. The adapter makes no network calls,
+does not execute the checkout, and does not create `.claude/agents`. It writes
+`.agents/skills/agency-agents.lock` with the source commit and installed
+skills. The agency-agents licence is MIT; see `THIRD_PARTY_NOTICES.md`.
+Freebuff reads the new skills at the next chat if the current session already
+loaded them.
+
+In Freebuff Desktop, enable **Project instructions** before relying on
+`AGENTS.md`; the official docs say it is off by default.
+
 ## Default policy across harnesses
 
 Ponytail and Caveman are Markdown skills. RTK is the only tool that depends on

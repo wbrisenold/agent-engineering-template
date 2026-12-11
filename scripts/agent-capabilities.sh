@@ -88,5 +88,7 @@ printf 'ripgrep:          %s\n' "$rg"
 printf 'tmux:             %s\n' "$tmux"
 printf 'Python:           %s\n' "$python"
 printf 'Context budget:   %s tokens (compact near %s)\n' "$budget" "$compact"
-printf 'Context Mode:     %s (./bin/tpl context status)\n' "$ctx_ready"
+if [ -x "$root/scripts/context-mode.sh" ]; then
+  printf 'Context Mode:     %s (./bin/tpl context status)\n' "$ctx_ready"
+fi
 printf '\nSubagents are declared by the harness, not detected. Set AGENT_SUBAGENTS=1 only when true.\n'

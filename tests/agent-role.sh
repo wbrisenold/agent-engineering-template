@@ -7,9 +7,31 @@ python3 "$root/scripts/check-roles.py" "$root/.agents/roles" >/dev/null
 sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT
 cp -R "$root/.agents/roles/." "$sandbox/"
-sed -i '/## Safety/,$d' "$sandbox/reviewer.md"
-sed -i '/^level: all$/a\  provider: forbidden' "$sandbox/thinker.md"
-sed -i '/^purpose:/d' "$sandbox/executor.md"
+python3 - "$sandbox" <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+reviewer = root / "reviewer.md"
+reviewer.write_text(
+    reviewer.read_text(encoding="utf-8").split("## Safety", 1)[0].rstrip() + "\n",
+    encoding="utf-8",
+)
+thinker = root / "thinker.md"
+lines = []
+for line in thinker.read_text(encoding="utf-8").splitlines():
+    lines.append(line)
+    if line == "level: all":
+        lines.append("  provider: forbidden")
+thinker.write_text("\n".join(lines) + "\n", encoding="utf-8")
+executor = root / "executor.md"
+lines = [
+    line
+    for line in executor.read_text(encoding="utf-8").splitlines()
+    if not line.startswith("purpose:")
+]
+executor.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
 if python3 "$root/scripts/check-roles.py" "$sandbox" >"$sandbox/log" 2>&1; then
   printf 'invalid role pack passed validation\n' >&2
   exit 1

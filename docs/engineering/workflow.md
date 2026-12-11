@@ -7,8 +7,10 @@ feature runs the whole loop. Every phase runs under
 
 ## Phase 0 — Initialize
 
-`/setup-matt-pocock-skills` once per repository (`scripts/init-repo.sh` does the
-GitHub half). `/ask-matt` when unsure which skill applies.
+Initialization runs the `setup-matt-pocock-skills` skill once per repository.
+`scripts/init-repo.sh` does the GitHub half: it creates the five triage labels
+and enables issues. The skill then completes the tracker, the label vocabulary
+and the domain docs. `/ask-matt` when unsure which skill applies.
 
 ## Phase 0.5 — Audit
 

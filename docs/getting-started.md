@@ -27,9 +27,13 @@ Ask your agent: **initialize this repository**. It will:
 2. replace the template identity in `README.md` and `docs/agents/issue-tracker.md`;
 3. ask which language and toolchain the project uses, then write
    `config/project.env`;
-4. run `scripts/init-repo.sh` to create the five labels and enable issues;
-5. run `./bin/tpl check`;
-6. commit when you authorize it.
+4. run `scripts/init-repo.sh` to rewrite the repository identity and, with
+   `gh`, create the five labels and enable issues. Without `gh` it does the
+   local edits and reports the GitHub steps as pending;
+5. follow the `setup-matt-pocock-skills` skill once to complete the GitHub
+   tracker, the label mapping and the domain docs;
+6. run `./bin/tpl check`;
+7. commit when you authorize it.
 
 Manual equivalent:
 
@@ -38,8 +42,26 @@ cp config/project.env.example config/project.env
 $EDITOR config/project.env       # set BUILD_CMD, TEST_CMD, ...
 ./bin/tpl bootstrap              # prerequisites, and RTK when missing
 ./scripts/init-repo.sh
+# then follow the setup-matt-pocock-skills skill once
 ./bin/tpl check
 ```
+
+Pass `--title "..."` and `--purpose "..."` to set the H1 and the registry
+row. Pass `--repo OWNER/NAME` when the checkout has no GitHub origin remote.
+
+## Blank option
+
+For a first run with no template credits and an empty README:
+
+```bash
+./scripts/init-repo.sh --blank
+```
+
+It runs the core profile, removes the template guides and author's prose,
+empties `README.md`, gives `LICENSE` a new copyright holder (the local Git
+user, or the repository owner when that name is unset), and keeps the template
+MIT, Freebuff Apache and skill licence notices. To apply it after init, run
+`./bin/tpl blank --yes`.
 
 `bootstrap` also runs `scripts/rtk.sh ensure`, before and once after your
 project command. On a new machine that installs RTK, through brew or winget

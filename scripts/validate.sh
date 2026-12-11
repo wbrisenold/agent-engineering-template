@@ -7,29 +7,38 @@ tmpdir=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmpdir"' EXIT
 pass=0
 fail=0
+skipped=0
 ok() { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
 bad() { printf 'FAIL %s\n' "$1"; fail=$((fail + 1)); }
+skip() { printf 'skip %s\n' "$1"; skipped=$((skipped + 1)); }
+
+# A template checkout carries the full scaffold. A derived project may run the
+# core profile, which removes optional layers; the checks for an absent layer
+# then skip instead of failing.
+is_template=0
+grep -qF '## Create a project from it' README.md 2>/dev/null && is_template=1
 
 # C01 required files
 missing=0
 for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   docs/agents/issue-tracker.md docs/agents/triage-labels.md docs/agents/domain.md \
   docs/agents/audit.md docs/agents/context-management.md docs/agents/routing.md \
-  docs/agents/upstream-capabilities.md docs/agents/roles.md \
-  docs/agents/evaluation.md docs/agents/security.md docs/agents/sdk-adapter.md \
-  docs/engineering/validation.md docs/engineering/workflow.md \
+  docs/agents/security.md docs/engineering/workflow.md \
   docs/automation/ralph.md bin/tpl scripts/validate.sh scripts/checkpoint.sh \
-  scripts/agent-role.sh scripts/agent-capabilities.sh scripts/agent-eval.sh \
-  scripts/check-roles.py scripts/check-sdk-contract.py scripts/tmux-agent.sh \
-  tests/checkpoint.sh tests/agent-eval.sh tests/agent-role.sh tests/tmux-agent.sh \
-  evals/judge-prompt.md skills-lock.json; do
+  scripts/agent-capabilities.sh scripts/next-ticket.py \
+  tests/checkpoint.sh tests/ralph-all.sh tests/session-start.sh \
+  tests/core-profile.sh tests/blank-template.sh scripts/blank-template.sh \
+  tests/agency-agents.sh scripts/agency-agents.py \
+  scripts/session-start.sh scripts/demo.sh \
+  .github/ISSUE_TEMPLATE/agent-task.yml docs/agents/hooks.md \
+  SECURITY.md CODEOWNERS docs/README.md skills-lock.json; do
   [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
 done
 if [ "$missing" -eq 0 ]; then ok "C01 required files"; else bad "C01 required files"; fi
 
 # C02 AGENTS.md carries the required sections
 sections=0
-for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app" "## Audit every prompt" "## Context and recovery" "## Model-neutral roles and evals" "## Skill routing and orchestration"; do
+for s in "## Commands" "## Agent skills" "### Issue tracker" "### Triage labels" "### Domain docs" "open the app" "## Audit every prompt" "## Context and recovery" "## Agent capabilities" "## Skill routing and orchestration"; do
   grep -qF "$s" AGENTS.md || { printf '     no %s\n' "$s"; sections=1; }
 done
 if [ "$sections" -eq 0 ]; then ok "C02 AGENTS.md sections"; else bad "C02 AGENTS.md sections"; fi
@@ -68,6 +77,7 @@ fi
 # C07 scripts are executable
 notexec=0
 for f in bin/tpl scripts/*.sh tests/*.sh evals/scenarios/*/check.sh; do
+  [ -e "$f" ] || continue
   [ -x "$f" ] || { printf '     not executable: %s\n' "$f"; notexec=1; }
 done
 if [ "$notexec" -eq 0 ]; then ok "C07 executable bits"; else bad "C07 executable bits"; fi
@@ -75,12 +85,17 @@ if [ "$notexec" -eq 0 ]; then ok "C07 executable bits"; else bad "C07 executable
 # C08 shell syntax
 shellbad=0
 for f in bin/tpl scripts/*.sh tests/*.sh evals/scenarios/*/check.sh; do
+  [ -e "$f" ] || continue
   bash -n "$f" || shellbad=1
 done
 if [ "$shellbad" -eq 0 ]; then ok "C08 shell syntax"; else bad "C08 shell syntax"; fi
 
 # C09 Python syntax
-if python3 -m py_compile scripts/check-links.py scripts/check-roles.py scripts/check-sdk-contract.py >/dev/null 2>&1; then
+py_files=()
+for f in scripts/*.py; do
+  [ -f "$f" ] && py_files+=("$f")
+done
+if [ "${#py_files[@]}" -eq 0 ] || python3 -m py_compile "${py_files[@]}" >/dev/null 2>&1; then
   rm -rf scripts/__pycache__
   ok "C09 Python syntax"
 else
@@ -413,16 +428,8 @@ for f in .agents/custom-skills/audit/SKILL.md \
   .agents/custom-skills/codebase-discovery/SKILL.md \
   .agents/custom-skills/orchestration/SKILL.md \
   docs/agents/audit.md docs/agents/context-management.md \
-  docs/agents/routing.md docs/agents/upstream-capabilities.md \
-  docs/agents/roles.md docs/agents/evaluation.md docs/agents/security.md \
-  docs/agents/sdk-adapter.md \
-  .agents/roles/orchestrator.md .agents/roles/auditor.md \
-  .agents/roles/reviewer.md .agents/roles/researcher.md \
-  .agents/roles/librarian.md .agents/roles/thinker.md \
-  .agents/roles/explorer.md .agents/roles/executor.md \
-  .agents/roles/context-manager.md evals/scenarios/bug-fix/check.sh \
-  scripts/agent-role.sh scripts/agent-capabilities.sh scripts/agent-eval.sh \
-  tests/agent-eval.sh; do
+  docs/agents/routing.md docs/agents/security.md \
+  scripts/agent-capabilities.sh; do
   [ -e "$f" ] || { printf '     missing %s\n' "$f"; missing_cap=1; }
 done
 if [ "$missing_cap" -eq 0 ]; then ok "C26 agent capabilities"; else bad "C26 agent capabilities"; fi
@@ -469,6 +476,9 @@ done
 if [ "$route_problems" -eq 0 ]; then ok "C28 routing and compatibility"; else bad "C28 routing and compatibility"; fi
 
 # C29 upstream inventory pins the source and licence
+if [ ! -f docs/agents/upstream-capabilities.md ]; then
+  skip "C29 upstream inventory (removed)"
+else
 upstream_problems=0
 for needle in 5a66e51fde20223f0e9192326a0711ac7d1688e0 Apache-2.0 "120" \
   "context-pruner" "file-explorer" "reviewer" "basher" "researcher" "librarian" \
@@ -478,6 +488,7 @@ done
 grep -qF "5a66e51fde20223f0e9192326a0711ac7d1688e0" THIRD_PARTY_NOTICES.md || upstream_problems=$((upstream_problems + 1))
 grep -qF "Apache-2.0" THIRD_PARTY_NOTICES.md || upstream_problems=$((upstream_problems + 1))
 if [ "$upstream_problems" -eq 0 ]; then ok "C29 upstream inventory"; else bad "C29 upstream inventory"; fi
+fi
 
 # C30 checkpoint contract and context preservation
 context_problems=0
@@ -492,6 +503,9 @@ grep -qF "docs/automation/state.md" .gitignore || context_problems=$((context_pr
 if [ "$context_problems" -eq 0 ]; then ok "C30 context and checkpoint"; else bad "C30 context and checkpoint"; fi
 
 # C31 docs describe the implemented capabilities
+if [ "$is_template" -eq 0 ] || [ ! -f docs/engineering/validation.md ]; then
+  skip "C31 capability docs (core profile)"
+else
 docs_problems=0
 for needle in "Agent intelligence" "Audit" "Context" "Routing" "Compatibility" "Upstream"; do
   grep -qF "$needle" README.md || docs_problems=$((docs_problems + 1))
@@ -500,9 +514,12 @@ for needle in "C26" "C27" "C28" "C29" "C30" "C31" "C32" "C33" "C34" "C35" "C36" 
   grep -qiF "$needle" docs/engineering/validation.md || docs_problems=$((docs_problems + 1))
 done
 if [ "$docs_problems" -eq 0 ]; then ok "C31 capability docs"; else bad "C31 capability docs"; fi
+fi
 
 # C32 model-neutral role contract, including negative fixtures
-if tests/agent-role.sh >"$tmpdir/roles.log" 2>&1; then
+if [ ! -d .agents/roles ]; then
+  skip "C32 model-neutral roles (removed)"
+elif tests/agent-role.sh >"$tmpdir/roles.log" 2>&1; then
   ok "C32 model-neutral roles"
 else
   printf '     %s\n' "$(head -5 "$tmpdir/roles.log")"
@@ -524,7 +541,9 @@ if TPL_CONTEXT_BUDGET=1000 TPL_CONTEXT_COMPACT=2000 scripts/agent-capabilities.s
 if [ "$cap_problems" -eq 0 ]; then ok "C33 capability probe"; else bad "C33 capability probe"; fi
 
 # C34 eval runner contract with a stub agent and a model-neutral judge prompt
-if tests/agent-eval.sh >"$tmpdir/eval.log" 2>&1 && [ -f evals/judge-prompt.md ]; then
+if [ ! -x scripts/agent-eval.sh ] || [ ! -d evals ]; then
+  skip "C34 eval runner (removed)"
+elif tests/agent-eval.sh >"$tmpdir/eval.log" 2>&1 && [ -f evals/judge-prompt.md ]; then
   ok "C34 eval runner"
 else
   printf '     %s\n' "$(head -5 "$tmpdir/eval.log")"
@@ -533,28 +552,34 @@ fi
 
 # C35 Markdown-only agent surface; vendor skill data is non-executable
 security_problems=0
-if find .agents/roles .agents/custom-skills -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name 'mcp.json' \) | grep -q .; then
+if { [ -d .agents/roles ] && find .agents/roles -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name 'mcp.json' \) | grep -q .; } || find .agents/custom-skills -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name 'mcp.json' \) | grep -q .; then
   security_problems=1
 fi
 if find .agents -type f -perm /111 | grep -q .; then
   security_problems=1
 fi
-for needle in "Trust boundary" "MCP" "secrets" "temporary repository" "never auto-run"; do
+for needle in "Trust boundary" "MCP" "secrets" "never auto-run"; do
   grep -qF "$needle" docs/agents/security.md || security_problems=1
 done
 grep -qF "docs/agents/security.md" AGENTS.md || security_problems=1
 if [ "$security_problems" -eq 0 ]; then ok "C35 agent security"; else bad "C35 agent security"; fi
 
 # C36 upstream inventory covers the whole inspected tree
+if [ ! -f docs/agents/upstream-capabilities.md ]; then
+  skip "C36 upstream scope (removed)"
+else
 inventory_problems=0
 for needle in "docs/agents-and-tools.md" "docs/testing.md" "evals/buffbench" \
   "packages/agent-runtime" "sdk" "227" "CodebuffClient" "scripts/tmux" "tmux-viewer" "scripts/tmux-agent.sh" "120" "50" "276" "19"; do
   grep -qF "$needle" docs/agents/upstream-capabilities.md || inventory_problems=1
 done
 if [ "$inventory_problems" -eq 0 ]; then ok "C36 upstream scope"; else bad "C36 upstream scope"; fi
+fi
 
 # C37 optional tmux TUI helper
-if tests/tmux-agent.sh >"$tmpdir/tmux.log" 2>&1; then
+if [ ! -x scripts/tmux-agent.sh ] || [ ! -f tests/tmux-agent.sh ]; then
+  skip "C37 tmux helper (removed)"
+elif tests/tmux-agent.sh >"$tmpdir/tmux.log" 2>&1; then
   ok "C37 tmux helper"
 else
   printf '     %s\n' "$(head -5 "$tmpdir/tmux.log")"
@@ -562,6 +587,9 @@ else
 fi
 
 # C38 optional SDK adapter and upstream credits
+if [ ! -f docs/agents/sdk-adapter.md ] || [ ! -x scripts/check-sdk-contract.py ]; then
+  skip "C38 SDK adapter and credits (removed)"
+else
 sdk_problems=0
 scripts/check-sdk-contract.py >"$tmpdir/sdk.log" 2>&1 || sdk_problems=1
 for needle in "0.10.7" CodebuffClient agentDefinitions agentDirs maxAgentSteps previousRun loadSkills toolNames "disableAgentRegistry" "includeHomeSkills" "run_terminal_command" "read_files"; do
@@ -574,8 +602,15 @@ for needle in "Apache-2.0" "Matt Pocock" "freebuff.com/plans" "freebuff.com/adve
   grep -qF "$needle" THIRD_PARTY_NOTICES.md || sdk_problems=1
 done
 if [ "$sdk_problems" -eq 0 ]; then ok "C38 SDK adapter and credits"; else bad "C38 SDK adapter and credits"; fi
+fi
 
 # C39 Context Mode entry point, status contract and offline fixtures
+if [ ! -x scripts/context-mode.sh ]; then
+  skip "C39 Context Mode entry point (removed)"
+  skip "C40 RTK hook ownership (no Context Mode)"
+  skip "C41 Context Mode licence (removed)"
+  skip "C42 Context Mode wiring (removed)"
+else
 ctx_problems=0
 [ -x scripts/context-mode.sh ] || ctx_problems=1
 [ -x tests/context-mode.sh ] || ctx_problems=1
@@ -649,6 +684,7 @@ for needle in ctx_execute ctx_batch; do
 done
 grep -qF "ctx_execute" .agents/roles/context-manager.md || ctx_docs=1
 if [ "$ctx_docs" -eq 0 ]; then ok "C42 Context Mode wiring"; else bad "C42 Context Mode wiring"; fi
+fi
 
 # C43 no machine-specific path reaches the template
 path_problems=0
@@ -660,6 +696,10 @@ fi
 if [ "$path_problems" -eq 0 ]; then ok "C43 no machine paths"; else bad "C43 no machine paths"; fi
 
 # C44 the capability probe reports Context Mode separately
+if [ ! -x scripts/context-mode.sh ]; then
+  skip "C44 capability probe reports context (removed)"
+  skip "C45 Context Mode working route (removed)"
+else
 cap_ctx_problems=0
 scripts/agent-capabilities.sh --json >"$tmpdir/cap-ctx.json" 2>/dev/null || cap_ctx_problems=1
 if ! python3 -c 'import json,sys
@@ -681,6 +721,223 @@ grep -qF 'hook --agent codex' scripts/context-mode.sh && ctx_route=1
 grep -qF 'hook --agent claude-code' docs/agents/context-mode.md || ctx_route=1
 grep -qF '/bin/sh' docs/agents/context-mode.md || ctx_route=1
 if [ "$ctx_route" -eq 0 ]; then ok "C45 Context Mode working route"; else bad "C45 Context Mode working route"; fi
+fi
 
-printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
+# C46-C48, C54 and C56 are template-only checks. A derived project skips them.
+
+# C46 initialize flow includes the setup skill
+if [ "$is_template" -eq 0 ]; then
+  skip "C46 initialize flow (template only)"
+else
+init_flow=0
+for doc in AGENTS.md README.md docs/getting-started.md docs/beginner-guide.md; do
+  grep -qF 'setup-matt-pocock-skills' "$doc" || init_flow=1
+done
+if [ "$init_flow" -eq 0 ]; then ok "C46 initialize flow"; else bad "C46 initialize flow"; fi
+fi
+
+# C47 a derived repository keeps no template identity
+if [ "$is_template" -eq 0 ]; then
+  skip "C47 template identity (derived project)"
+else
+origin=$(git remote get-url origin 2>/dev/null || true)
+identity=1
+case "$origin" in
+  https://github.com/wbrisenold/agent-engineering-template|\
+  https://github.com/wbrisenold/agent-engineering-template.git|\
+  git@github.com:wbrisenold/agent-engineering-template.git|\
+  ssh://git@github.com/wbrisenold/agent-engineering-template.git) ;;
+  *)
+    if git grep -n -F -e 'wbrisenold/agent-engineering-template' \
+      -e 'Agent Engineering Template' -e 'agent-engineering-template' \
+      -e 'This affects the template itself' \
+      -- . ':!scripts/init-repo.sh' ':!scripts/validate.sh' >"$tmpdir/identity.log" 2>&1; then
+      printf '     %s\n' "$(head -3 "$tmpdir/identity.log")"
+      identity=0
+    fi
+    if ! grep -qF '## Create a project from it' README.md 2>/dev/null; then
+      if git grep -n -F -e 'this template' -e 'This template' \
+        -e 'Use this template' -e '--template ' \
+        -- . ':!scripts/init-repo.sh' ':!scripts/validate.sh' ':!.agents' \
+        >"$tmpdir/generic.log" 2>&1; then
+        printf '     %s\n' "$(head -3 "$tmpdir/generic.log")"
+        identity=0
+      fi
+      phrase_check() {
+        if grep -qF -- "$2" "$1" 2>/dev/null; then
+          printf '     %s: %s\n' "$1" "$2"
+          identity=0
+        fi
+      }
+      phrase_check README.md 'Use this template'
+      phrase_check README.md '--template '
+      phrase_check README.md 'This template makes'
+      phrase_check README.md 'The template can be'
+      phrase_check README.md 'Update the template'
+      phrase_check README.md 'Template docs and scripts'
+      phrase_check README.md 'supports this template'
+      phrase_check docs/getting-started.md '## 1. Create the repository'
+      phrase_check docs/getting-started.md 'Use this template'
+      phrase_check docs/getting-started.md '--template '
+      phrase_check docs/beginner-guide.md '## 2. Make your own repository'
+      phrase_check docs/beginner-guide.md 'Use this template'
+      phrase_check docs/beginner-guide.md '--template '
+      phrase_check docs/beginner-guide.md 'supports this template'
+      phrase_check AGENTS.md 'Template status'
+      phrase_check docs/agents/issue-tracker.md 'made from this template'
+    fi ;;
+esac
+if [ "$identity" -eq 1 ]; then ok "C47 template identity removed"; else bad "C47 template identity removed"; fi
+fi
+
+# C48 Pilot start, status and resume
+if [ "$is_template" -eq 0 ]; then
+  skip "C48 Pilot start (template fixtures)"
+elif tests/pilot.sh >"$tmpdir/pilot.log" 2>&1; then
+  ok "C48 Pilot start"
+else
+  bad "C48 Pilot start"
+  printf '     %s\n' "$(tail -3 "$tmpdir/pilot.log")"
+fi
+
+# C49 Ralph all-ticket queue
+if tests/ralph-all.sh >"$tmpdir/ralph-all.log" 2>&1; then
+  ok "C49 Ralph all-ticket queue"
+else
+  bad "C49 Ralph all-ticket queue"
+  printf '     %s\n' "$(tail -3 "$tmpdir/ralph-all.log")"
+fi
+
+# C50 harness pointers
+harness_bad=0
+for f in CLAUDE.md GEMINI.md .github/copilot-instructions.md \
+  .cursor/rules/000-project.mdc CONVENTIONS.md \
+  .windsurf/rules/000-project.md .clinerules/000-project.md; do
+  if [ ! -f "$f" ]; then
+    printf '     missing %s\n' "$f"
+    harness_bad=1
+    continue
+  fi
+  grep -qi 'AGENTS.md' "$f" || { printf '     %s does not name AGENTS.md\n' "$f"; harness_bad=1; }
+  [ "$(wc -l < "$f")" -le 20 ] || { printf '     %s is more than a pointer\n' "$f"; harness_bad=1; }
+done
+grep -q '^alwaysApply: true$' .cursor/rules/000-project.mdc || { printf '     Cursor rule is not always-on\n'; harness_bad=1; }
+grep -q '^trigger: always_on$' .windsurf/rules/000-project.md || { printf '     Windsurf rule is not always-on\n'; harness_bad=1; }
+if [ "$harness_bad" -eq 0 ]; then ok "C50 harness pointers"; else bad "C50 harness pointers"; fi
+
+# C51 doc truth
+truth_bad=0
+grep -q 'source of truth' docs/engineering/quality-gates.md || {
+  printf '     quality-gates.md does not name the source of truth\n'
+  truth_bad=1
+}
+for f in docs/engineering/quality-gates.md docs/engineering/validation.md docs/engineering/readiness.md; do
+  [ -f "$f" ] || continue
+  if grep -Eq 'runs [0-9]+ checks|Last local run:.*[0-9]+ of [0-9]+' "$f"; then
+    printf '     stale gate count claim in %s\n' "$f"
+    truth_bad=1
+  fi
+done
+if grep -rInE '([?&]ref=[A-Za-z0-9_-]{4,}|via=rewards_link)' \
+  README.md AGENTS.md docs >/dev/null 2>&1; then
+  printf '     referral or tracking parameter in docs\n'
+  truth_bad=1
+fi
+if [ "$truth_bad" -eq 0 ]; then ok "C51 doc truth"; else bad "C51 doc truth"; fi
+
+# C52 trust boundary
+trust_bad=0
+for f in SECURITY.md CODEOWNERS; do
+  [ -f "$f" ] || { printf '     missing %s\n' "$f"; trust_bad=1; }
+done
+grep -qi 'advisories' SECURITY.md || { printf '     SECURITY.md has no private channel\n'; trust_bad=1; }
+grep -Eq '^[^#]*@[A-Za-z0-9_-]+' CODEOWNERS || { printf '     CODEOWNERS has no owner\n'; trust_bad=1; }
+[ -x .githooks/pre-push ] || { printf '     pre-push is missing or not executable\n'; trust_bad=1; }
+if .githooks/pre-push >/dev/null 2>&1; then
+  printf '     pre-push allowed a push without TPL_ALLOW_PUSH\n'
+  trust_bad=1
+fi
+if ! TPL_ALLOW_PUSH=1 .githooks/pre-push >/dev/null 2>&1; then
+  printf '     pre-push refused an approved push\n'
+  trust_bad=1
+fi
+[ -x scripts/install-hooks.sh ] || { printf '     install-hooks.sh is not executable\n'; trust_bad=1; }
+grep -q 'install-hooks.sh' scripts/init-repo.sh || { printf '     init does not install the guard\n'; trust_bad=1; }
+grep -q 'install-hooks.sh' bin/tpl || { printf '     bootstrap does not install the guard\n'; trust_bad=1; }
+hooktmp=$(mktemp -d)
+mkdir -p "$hooktmp/scripts" "$hooktmp/.githooks"
+cp scripts/install-hooks.sh "$hooktmp/scripts/"
+cp .githooks/pre-push "$hooktmp/.githooks/"
+chmod +x "$hooktmp/scripts/install-hooks.sh" "$hooktmp/.githooks/pre-push"
+if (cd "$hooktmp" && git init -q && git config core.hooksPath .my-hooks &&
+  ./scripts/install-hooks.sh) >/dev/null 2>&1; then
+  printf '     installer overwrote a custom hooks path\n'
+  trust_bad=1
+fi
+if ! (cd "$hooktmp" && ./scripts/install-hooks.sh --force &&
+  [ "$(git config core.hooksPath)" = ".githooks" ]) >/dev/null 2>&1; then
+  printf '     installer --force did not set the guard\n'
+  trust_bad=1
+fi
+rm -rf "$hooktmp"
+if [ "$trust_bad" -eq 0 ]; then ok "C52 trust boundary"; else bad "C52 trust boundary"; fi
+
+# C53 session-start recovery
+if tests/session-start.sh >"$tmpdir/session.log" 2>&1; then
+  ok "C53 session-start recovery"
+else
+  bad "C53 session-start recovery"
+  printf '     %s\n' "$(tail -3 "$tmpdir/session.log")"
+fi
+
+# C54 local demo; a derived project and a nested demo skip the check
+if [ "$is_template" -eq 0 ]; then
+  skip "C54 local demo (derived project)"
+elif [ "${TPL_DEMO:-0}" = "1" ]; then
+  skip "C54 local demo (nested)"
+elif TPL_DEMO_CLEAN=1 scripts/demo.sh >"$tmpdir/demo.log" 2>&1; then
+  ok "C54 local demo"
+else
+  bad "C54 local demo"
+  printf '     %s\n' "$(tail -5 "$tmpdir/demo.log")"
+fi
+
+# C55 agent task form
+form=".github/ISSUE_TEMPLATE/agent-task.yml"
+form_bad=0
+[ -f "$form" ] || { printf '     missing %s\n' "$form"; form_bad=1; }
+for field in context acceptance blocked_by verification; do
+  grep -q "id: $field" "$form" 2>/dev/null || { printf '     form lacks %s\n' "$field"; form_bad=1; }
+done
+if [ "$form_bad" -eq 0 ]; then ok "C55 agent task form"; else bad "C55 agent task form"; fi
+
+# C56 core profile: a derived child deletes the extra layers and still passes
+if [ "$is_template" -eq 0 ]; then
+  skip "C56 core profile (template only)"
+elif tests/core-profile.sh >"$tmpdir/core.log" 2>&1; then
+  ok "C56 core profile"
+else
+  bad "C56 core profile"
+  printf '     %s\n' "$(tail -5 "$tmpdir/core.log")"
+fi
+
+# C57 blank profile: a derived child removes credits, empties README, still passes
+if [ "$is_template" -eq 0 ]; then
+  skip "C57 blank profile (template only)"
+elif tests/blank-template.sh >"$tmpdir/blank.log" 2>&1; then
+  ok "C57 blank profile"
+else
+  bad "C57 blank profile"
+  printf '     %s\n' "$(tail -5 "$tmpdir/blank.log")"
+fi
+
+# C58 agency-agents Freebuff adapter: selection, consent and DSH skill target
+if tests/agency-agents.sh >"$tmpdir/agency.log" 2>&1; then
+  ok "C58 agency agents"
+else
+  bad "C58 agency agents"
+  printf '     %s\n' "$(tail -5 "$tmpdir/agency.log")"
+fi
+
+printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]

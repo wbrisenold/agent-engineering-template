@@ -2,9 +2,10 @@
 
 Default engineering policy for every agent session, every subagent and every
 Ralph iteration. Read it at session start, after `AGENTS.md`, before the first
-code change. The three efficiency tools below are always on unless the user
-turns one off; they never override the quality gate or the request. The audit
-and context rules after them are not optional either.
+code change. The three efficiency tools below are the template default; a
+project can remove them by editing this policy, `AGENTS.md` and the bootstrap
+call. They never override the quality gate or the request. The audit and
+context rules after them are not optional.
 
 ## Ponytail: the smallest complete change
 

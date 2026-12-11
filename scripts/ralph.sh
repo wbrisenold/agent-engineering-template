@@ -5,25 +5,43 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root" || exit 1
 iterations=1
+iterations_given=0
 max_minutes=60
 agent_cmd=""
 ticket_arg=""
+branch_arg=""
+all=0
+exclude_csv=""
 fails=0
 failed_any=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --iterations) iterations=${2:?}; shift 2 ;;
+    --iterations) iterations=${2:?}; iterations_given=1; shift 2 ;;
     --max-minutes) max_minutes=${2:?}; shift 2 ;;
     --agent) agent_cmd=${2:?}; shift 2 ;;
     --ticket) ticket_arg=${2:?}; shift 2 ;;
+    --branch) branch_arg=${2:?}; shift 2 ;;
+    --all) all=1; shift ;;
+    --exclude)
+      [ "$#" -ge 2 ] || { printf 'refusing: --exclude needs a ticket number\n' >&2; exit 2; }
+      case "$2" in ''|*[!0-9,]*) printf 'refusing: --exclude takes numbers, comma-separated\n' >&2; exit 2 ;; esac
+      exclude_csv="${exclude_csv:+$exclude_csv,}$2"
+      shift 2 ;;
     *) printf 'unknown option %s\n' "$1" >&2; exit 2 ;;
   esac
 done
-[ -n "$agent_cmd" ] || { printf 'usage: ralph.sh --agent "<command reading stdin>" [--iterations N] [--max-minutes M] [--ticket N]\n' >&2; exit 2; }
+[ -n "$agent_cmd" ] || { printf 'usage: ralph.sh --agent "<command reading stdin>" [--iterations N] [--max-minutes M] [--ticket N] [--branch NAME] [--all] [--exclude N[,N]]\n' >&2; exit 2; }
 case "$iterations" in ''|*[!0-9]*) printf 'refusing: --iterations must be a whole number\n' >&2; exit 2 ;; esac
 case "$max_minutes" in ''|*[!0-9]*) printf 'refusing: --max-minutes must be a whole number\n' >&2; exit 2 ;; esac
 [ "$iterations" -gt 0 ] || { printf 'done after 0 iterations\n'; exit 0; }
+if [ "$all" -eq 1 ] && [ -n "$ticket_arg" ]; then
+  printf 'refusing: --all and --ticket are mutually exclusive\n' >&2
+  exit 2
+fi
+if [ "$all" -eq 1 ] && [ "$iterations_given" -eq 0 ]; then
+  iterations=100
+fi
 
 free_kb=$(df -Pk . | awk 'NR==2 {print $4}')
 [ "$free_kb" -gt 2097152 ] || { printf 'refusing: less than 2 GB free\n' >&2; exit 1; }
@@ -34,14 +52,27 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+if [ -z "$branch_arg" ]; then
+  branch_arg="ralph/$(date +%Y%m%d-%H%M%S)-$$"
+fi
+if [ -n "$branch_arg" ]; then
+  if ! git checkout -b "$branch_arg" >/dev/null 2>&1; then
+    printf 'refusing: cannot create branch %s\n' "$branch_arg" >&2
+    exit 1
+  fi
+  printf 'branch: %s\n' "$branch_arg"
+fi
+
 start=$(date +%s)
 progress="docs/automation/progress.md"
-mkdir -p "$(dirname "$progress")"
-[ -f "$progress" ] || printf '# Progress\n\n' > "$progress"
 tmpdir=$(mktemp -d)
 prompt="$tmpdir/prompt"
 log="$tmpdir/check.log"
 trap 'rm -rf "$tmpdir"' EXIT
+
+if [ "$all" -eq 1 ]; then
+  printf 'all tickets: draining the ready queue, up to %s iteration(s)\n' "$iterations"
+fi
 
 printf '== rtk\n'
 rtk_note="unavailable; run verification commands raw"
@@ -68,6 +99,25 @@ if ctx_json=$(scripts/context-mode.sh status --json 2>/dev/null); then
   fi
 fi
 
+next_ticket() {
+  if ! command -v gh >/dev/null 2>&1; then
+    printf 'queue error: gh is missing\n' >&2
+    return 2
+  fi
+  if ! gh auth status >/dev/null 2>&1; then
+    printf 'queue error: gh is not authenticated\n' >&2
+    return 2
+  fi
+  local issues
+  if ! issues=$(gh issue list --label ready-for-agent --state open --limit 100 \
+    --json number,title,blockedBy 2>"$tmpdir/gh.log"); then
+    printf 'queue error: gh issue list failed\n' >&2
+    tail -3 "$tmpdir/gh.log" >&2 || true
+    return 2
+  fi
+  printf '%s' "$issues" | python3 "$root/scripts/next-ticket.py" --exclude "$exclude_csv"
+}
+
 for i in $(seq 1 "$iterations"); do
   now=$(date +%s)
   if [ $((now - start)) -gt $((max_minutes * 60)) ]; then
@@ -75,13 +125,12 @@ for i in $(seq 1 "$iterations"); do
   fi
   current_ticket=$ticket_arg
   if [ -z "$current_ticket" ]; then
-    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-      current_ticket=$(gh issue list --label ready-for-agent --state open --limit 20 \
-        --json number,blockedBy \
-        --jq '[.[] | select((.blockedBy.nodes // []) | map(select(.state == "OPEN")) | length == 0)] | first | .number' 2>/dev/null || true)
+    if ! current_ticket=$(next_ticket); then
+      printf 'stopping: the ticket queue could not be read\n' >&2
+      exit 1
     fi
-    if [ -z "$current_ticket" ] || [ "$current_ticket" = "null" ]; then
-      printf 'no startable ready-for-agent issue; stopping\n'
+    if [ -z "$current_ticket" ]; then
+      printf 'no startable ready-for-agent ticket remains\n'
       break
     fi
   fi
@@ -117,9 +166,14 @@ for i in $(seq 1 "$iterations"); do
     continue
   fi
   if [ -z "$(git status --porcelain)" ]; then
-    printf 'agent made no changes; stopping\n'
+    printf 'agent made no changes; stopping without closing #%s\n' "$current_ticket" >&2
+    if [ "$all" -eq 1 ] || { [ -n "$ticket_arg" ] && [ "$ticket_arg" != 0 ]; }; then
+      failed_any=1
+    fi
     break
   fi
+  mkdir -p "$(dirname "$progress")"
+  [ -f "$progress" ] || printf '# Progress\n\n' > "$progress"
   if ./bin/tpl check >"$log" 2>&1; then
     printf -- '- iteration %s, issue #%s, committed\n' "$i" "$current_ticket" >> "$progress"
     git add -A
@@ -147,6 +201,9 @@ for i in $(seq 1 "$iterations"); do
   fi
 done
 printf 'done after %s iteration(s)\n' "$i"
+if [ -n "$branch_arg" ]; then
+  printf 'branch: %s (review and merge; no push)\n' "$branch_arg"
+fi
 if [ "$failed_any" -eq 1 ]; then
   printf 'result: at least one iteration failed\n' >&2
   exit 1

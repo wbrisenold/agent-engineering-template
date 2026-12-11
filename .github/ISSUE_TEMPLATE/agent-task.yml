@@ -1,0 +1,36 @@
+name: Agent task
+description: A ready-for-agent ticket with acceptance criteria and a blocking edge
+title: "[agent] "
+labels: ["ready-for-agent"]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: The problem, the user, and the current behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: One testable outcome per line.
+    validations:
+      required: true
+  - type: input
+    id: blocked_by
+    attributes:
+      label: Blocked by
+      description: Issue numbers, or "none".
+  - type: input
+    id: files
+    attributes:
+      label: Likely files
+      description: Paths the agent should read first.
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: Commands or evidence that prove the task is done.
+    validations:
+      required: true

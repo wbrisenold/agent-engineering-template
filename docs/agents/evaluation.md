@@ -4,12 +4,18 @@ Evals compare harnesses, prompts and models on the same task. They are
 optional, isolated and model-neutral. The runner does not call a model itself;
 you give it any command that reads a prompt on stdin.
 
+The default agent in this workspace is **Freebuff Desktop**. It has no headless
+stdin command: the `freebuff` CLI opens the interactive TUI. Run a scenario in
+a fresh Git copy with the Freebuff agent: copy `fixture/`, read `task.md`, make
+the change, then run `check.sh`. A new CLI chat can run the scenarios
+interactively; the fresh-session baseline used that route. The shell runner
+below is for a harness with a headless command; it has no built-in default.
+
 ## Runner
 
 ```bash
 scripts/agent-eval.sh --list
-scripts/agent-eval.sh --scenario bug-fix --agent "codex exec" --timeout 600
-scripts/agent-eval.sh --scenario bug-fix --agent "claude -p"
+scripts/agent-eval.sh --scenario bug-fix --agent "<headless agent command>" --timeout 600
 scripts/agent-eval.sh --scenario bug-fix --agent "my-agent --stdin" --keep
 ```
 
@@ -38,7 +44,13 @@ evals/scenarios/<name>/
 
 Keep fixtures small. A check must verify behaviour, not source text. Add a
 scenario only when a failure would be a real incident, not a style preference.
-The included `bug-fix` scenario is a real failing test.
+When the task must be diagnosed from symptoms, keep the tests out of `fixture/`
+and run them from the scenario directory in `check.sh`; `payment-retry` does
+this so the tests do not name the cause.
+The included scenarios are real failing tasks: `bug-fix` (wrong arithmetic),
+`feature-slice` (missing inventory total), `build-failure` (syntax error),
+`bank-transfer` (a multi-file transfer and overdraft fix) and `payment-retry`
+(symptoms only: a lost gateway response charges one order twice).
 
 ## Scoring
 
@@ -76,6 +88,22 @@ If the harness is the optional Codebuff SDK adapter, record its
 result. A trace proves what the run did; it does not replace the deterministic
 check. See `docs/agents/sdk-adapter.md`.
 
+## Baseline
+
+The deterministic stub proves the runner. A **Freebuff baseline** is recorded
+in `docs/engineering/readiness.md`; the exact diffs and check output are in
+`evals/baselines/2026-12-11-freebuff.md`. Runs 1-2 are Freebuff Desktop 0.0.211
+in the same session. Run 3 is a fresh Freebuff CLI 0.2.38 chat; it selected
+"DeepSeek V4.1 Flash Efficient" (model key `m-61c26317cc`; base model
+`deepseek/deepseek-v4.1-flash`; low reasoning). All three runs passed 3/3; those
+three fixtures are one-line fixes. A fresh Freebuff Desktop 0.0.211 subagent
+then passed `bank-transfer` 1/1 in 15 s, changing two files; the strengthened
+9-test check also accepts its diff. A second Desktop subagent passed the
+symptom-only `payment-retry` 1/1 (4/4 hidden checks) in 16 s, changing two
+files. The shell runner has no built-in model. Run each scenario with the same agent and record
+pass/fail, diff and, when the harness reports it, duration, model and version.
+These runs are a starting line, not a broad benchmark.
+
 ## Limits
 
 - A pass proves one task on one fixture, not production quality.
@@ -83,3 +111,9 @@ check. See `docs/agents/sdk-adapter.md`.
 - Do not run untrusted agents with credentials or network access. Use a
   disposable workspace and no secrets.
 - No model ran in this template's CI. CI tests the runner with a stub agent.
+- The suite has five scenarios. The original three are one-line fixes. A fresh
+  Freebuff CLI 0.2.38 session (model DeepSeek V4.1 Flash Efficient, key
+  `m-61c26317cc`) passed 3/3, a fresh Desktop subagent passed the multi-file
+  `bank-transfer` 1/1, and a second passed the symptom-only `payment-retry` 1/1.
+  Two Desktop smoke runs also passed. The sample is small and the shell runner
+  has no built-in model.

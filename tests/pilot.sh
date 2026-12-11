@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# Offline fixtures for scripts/pilot.sh. No network, no real HOME.
+set -uo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+pass=0
+fail=0
+ok() { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
+bad() { printf 'FAIL %s\n' "$1"; fail=$((fail + 1)); }
+
+pilot="$root/scripts/pilot.sh"
+[ -x "$pilot" ] || { printf 'FAIL scripts/pilot.sh is not executable\n'; exit 1; }
+template_slug=$(sed -n 's/^old_slug=//p' "$root/scripts/init-repo.sh")
+[ -n "$template_slug" ] || { printf 'FAIL cannot read the template slug\n'; exit 1; }
+
+fake_home="$work/home"
+fake_bin="$work/bin"
+mkdir -p "$fake_home" "$fake_bin"
+printf '#!/bin/sh\nexit 1\n' >"$fake_bin/gh"
+chmod +x "$fake_bin/gh"
+
+run() { HOME="$fake_home" PATH="$fake_bin:$PATH" "$@"; }
+run_in() {
+  local dir=$1
+  shift
+  (cd "$dir" && HOME="$fake_home" PATH="$fake_bin:$PATH" "$@")
+}
+
+copy_from() {
+  local src=$1 dest=$2
+  mkdir -p "$dest"
+  (cd "$src" && tar --exclude=.git -cf - .) | tar -xf - -C "$dest"
+  rm -f "$dest/docs/automation/state.md"
+  git -C "$dest" init -q
+  git -C "$dest" add -A
+  git -C "$dest" -c user.name=test -c user.email=test@example.com commit -qm init
+}
+copy_repo() { copy_from "$root" "$1"; }
+
+positives=(
+  "hello" "hi" "hey" "hiya" "howdy" "yo" "greetings" "good morning"
+  "what's up" "hello there" "start" "begin" "initialize" "set up" "setup"
+  "bootstrap" "new project" "start a project" "start this project"
+  "let's go" "let's start" "get started" "I want to build a sleep tracker"
+  "can we start?" "kick off" "initialize this repository"
+)
+negatives=(
+  "fix the login bug" "add a button" "why does the build fail" "run the tests"
+  "start the server" "start the app" "start the build" "start the dev server"
+  "set up the database" "initialize the database" "bootstrap the app"
+  "I want to start the server" "can we start the server" "kick off the build"
+)
+
+detect_ok=0
+for message in "${positives[@]}"; do
+  if ! run "$pilot" detect "$message" >/dev/null 2>&1; then
+    detect_ok=1
+    printf '     missed: %s\n' "$message"
+  fi
+done
+if [ "$detect_ok" -eq 0 ]; then ok "start detection accepts ${#positives[@]} phrases"; else bad "start detection accepts phrases"; fi
+
+detect_ok=0
+for message in "${negatives[@]}"; do
+  if run "$pilot" detect "$message" >/dev/null 2>&1; then
+    detect_ok=1
+    printf '     false positive: %s\n' "$message"
+  fi
+done
+if [ "$detect_ok" -eq 0 ]; then ok "start detection rejects normal requests"; else bad "start detection rejects normal requests"; fi
+
+repo="$work/child"
+copy_repo "$repo"
+git -C "$repo" remote add origin git@github.com:testuser/control-center.git
+out=$(run_in "$repo" ./scripts/pilot.sh start --title "Control Center" --purpose "Operations" 2>&1)
+rc=$?
+state="$repo/docs/automation/state.md"
+if [ "$rc" -eq 0 ] && [ "$(head -1 "$repo/README.md")" = "# Control Center" ] &&
+  grep -q '^Mode: pilot$' "$state" && grep -q '^Phase: setup$' "$state" &&
+  grep -q '^Task: Pilot: Control Center$' "$state" &&
+  grep -q '^Next: .*setup-matt-pocock-skills' "$state"; then
+  ok "fresh start runs the setup and writes the record"
+else
+  bad "fresh start runs the setup and writes the record"
+  printf '%s\n' "$out"
+fi
+
+if grep -q 'Phase: setup' <<<"$out" &&
+  grep -q 'GitHub steps are pending' <<<"$out" &&
+  ! grep -q 'Next question' <<<"$out"; then
+  ok "greeting shows the phase and pending steps, without a premature question"
+else
+  bad "greeting shows the phase and pending steps, without a premature question"
+  printf '%s\n' "$out"
+fi
+
+copy_from "$repo" "$work/reused"
+if [ ! -f "$work/reused/docs/automation/state.md" ]; then
+  ok "a copied fixture drops the inherited record"
+else
+  bad "a copied fixture drops the inherited record"
+fi
+
+before=$(cksum <"$repo/README.md")
+out=$(run_in "$repo" ./scripts/pilot.sh start 2>&1)
+after=$(cksum <"$repo/README.md")
+if [ "$before" = "$after" ] && grep -q 'Resuming the active Pilot' <<<"$out"; then
+  ok "a second start resumes without rerunning setup"
+else
+  bad "a second start resumes without rerunning setup"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh phase grill 2>&1) && grep -q '^Phase: grill$' "$state"; then
+  ok "phase moves to grill"
+else
+  bad "phase moves to grill"
+  printf '%s\n' "$out"
+fi
+
+out=$(run_in "$repo" ./scripts/pilot.sh status 2>&1)
+if grep -q 'Phase: grill' <<<"$out" && grep -q 'Next: .*Grill With Docs' <<<"$out"; then
+  ok "status shows the current phase and next action"
+else
+  bad "status shows the current phase and next action"
+  printf '%s\n' "$out"
+fi
+
+printf '\n<!-- stale fixture -->\n' >>"$repo/AGENTS.md"
+out=$(run_in "$repo" ./scripts/pilot.sh status 2>&1)
+if grep -q 'Stale: AGENTS.md' <<<"$out"; then
+  ok "status names a stale file"
+else
+  bad "status names a stale file"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh resume 2>&1) && grep -q 'Resuming' <<<"$out" && grep -q 'Stale: AGENTS.md' <<<"$out"; then
+  ok "resume shows the record and the stale file"
+else
+  bad "resume shows the record and the stale file"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$repo" ./bin/tpl concern "The login fails on Safari" 2>&1) &&
+  grep -q '^Task: Concern: The login fails on Safari$' "$state" &&
+  grep -q '^Phase: grill$' "$state" &&
+  grep -q '^1\. Grill With Docs' <<<"$out" &&
+  grep -q '^2\. To Spec' <<<"$out" &&
+  grep -q '^3\. To Tickets' <<<"$out" &&
+  grep -q '^4\. Implement one ticket' <<<"$out" &&
+  grep -q '^5\. Retro' <<<"$out"; then
+  ok "one concern command records the flow in order"
+else
+  bad "one concern command records the flow in order"
+  printf '%s\n' "$out"
+fi
+
+before=$(cksum <"$state")
+out=$(run_in "$repo" ./bin/tpl concern "" 2>&1)
+rc=$?
+after=$(cksum <"$state")
+if [ "$rc" -eq 2 ] && [ "$before" = "$after" ] && grep -q 'needs the concern text' <<<"$out"; then
+  ok "an empty concern is refused and leaves the record"
+else
+  bad "an empty concern is refused and leaves the record"
+  printf '%s\n' "$out"
+fi
+
+fresh="$work/concern-fresh"
+copy_repo "$fresh"
+git -C "$fresh" remote add origin git@github.com:testuser/fresh-project.git
+if out=$(run_in "$fresh" ./bin/tpl concern "Add dark mode" 2>&1) &&
+  grep -q '^Phase: setup$' "$fresh/docs/automation/state.md" &&
+  grep -q 'Step 0 (do first): finish setup' <<<"$out" &&
+  ! grep -q 'Pilot started for' <<<"$out" &&
+  [ "$(grep -n 'Step 0' <<<"$out" | cut -d: -f1)" -lt "$(grep -n '^1\. Grill' <<<"$out" | cut -d: -f1)" ] &&
+  grep -q '^5\. Retro' <<<"$out"; then
+  ok "a concern in a fresh project puts setup before the flow"
+else
+  bad "a concern in a fresh project finishes setup first"
+  printf '%s\n' "$out"
+fi
+
+run_in "$repo" ./scripts/checkpoint.sh write --task "Normal task" --next "Do the task" >/dev/null 2>&1
+if run_in "$repo" ./scripts/checkpoint.sh check >/dev/null 2>&1; then
+  sed -i.bak '/^Mode: /d;/^Phase: /d' "$state"
+  if run_in "$repo" ./scripts/checkpoint.sh check >/dev/null 2>&1; then
+    ok "an old checkpoint without the new fields stays valid"
+  else
+    bad "an old checkpoint without the new fields stays valid"
+  fi
+else
+  bad "an old checkpoint without the new fields stays valid"
+fi
+
+template_repo="$work/template"
+copy_repo "$template_repo"
+git -C "$template_repo" remote add origin "https://github.com/$template_slug.git"
+out=$(run_in "$template_repo" ./scripts/pilot.sh start --title "Wrong" 2>&1)
+rc=$?
+if [ "$rc" -ne 0 ] && grep -q 'template repository' <<<"$out" &&
+  [ ! -f "$template_repo/docs/automation/state.md" ]; then
+  ok "the template repository is refused"
+else
+  bad "the template repository is refused"
+  printf '%s\n' "$out"
+fi
+
+rm -f "$repo/docs/automation/state.md"
+if out=$(run_in "$repo" ./scripts/pilot.sh start --title "Restart" 2>&1) &&
+  grep -q '^Mode: pilot$' "$repo/docs/automation/state.md"; then
+  ok "start recovers when the record is lost"
+else
+  bad "start recovers when the record is lost"
+  printf '%s\n' "$out"
+fi
+
+printf '\n%s passed, %s failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

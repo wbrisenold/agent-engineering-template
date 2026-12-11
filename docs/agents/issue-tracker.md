@@ -5,6 +5,8 @@ Issues and specifications for this repository live as GitHub issues in
 
 ## Conventions
 
+- **Create an agent task**: use the **Agent task** issue form. It records the
+  context, acceptance criteria, blocking edge, likely files and verification.
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a
   heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view <n> --json number,title,body,labels,comments`.
@@ -18,8 +20,9 @@ Issues and specifications for this repository live as GitHub issues in
 Infer the repository from `git remote -v`. Before the first `gh issue create`
 of a session, confirm the target with `gh repo view --json nameWithOwner`.
 
-New repositories made from this template must run `scripts/init-repo.sh` so
-their tracker points at themselves, not at the template.
+New repositories made from this template must run `scripts/init-repo.sh` and
+the `setup-matt-pocock-skills` skill once so their tracker, labels and docs
+point at themselves, not at the template.
 
 ## Pull requests as a triage surface
 

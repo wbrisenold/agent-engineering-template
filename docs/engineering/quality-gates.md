@@ -10,10 +10,11 @@ A failing command fails the gate; nothing is skipped when a command is set.
 
 ## Template gates
 
-`scripts/validate.sh` runs 38 checks. Beyond the original 25 (files, sections,
+`scripts/validate.sh` is the source of truth. It prints the current count; do
+not copy that number into docs. Beyond the original checks (files, sections,
 links, containers, secrets, syntax, skills, workflow, artefacts, Ralph safety,
-native smoke build, cleanup, policy, licences and RTK install/hook), C26-C38
-check the agent-intelligence upgrade:
+native smoke build, cleanup, policy, licences and RTK install/hook), the later
+checks cover:
 
 - C26: the four new skills and four docs exist.
 - C27: `AGENTS.md` and a captured Ralph prompt load the audit, routing and
@@ -39,6 +40,20 @@ check the agent-intelligence upgrade:
   map against the actual role pack, rejects write tools for read-only roles,
   and checks the pinned SDK 0.10.7 and upstream support links. The SDK stays
   optional.
+- C39-C47 cover the Context Mode route, template identity and the initialize
+  flow.
+- C48-C52 cover the Pilot, the all-ticket Ralph, harness pointers, doc truth
+  and the trust boundary.
+- C56 builds a temporary child, runs `./bin/tpl core --yes`, and proves the
+  child gate passes after the extra layers are removed.
+- C57 builds two temporary children: one runs init with `--blank`, one runs
+  init and then `./bin/tpl blank --yes`. It proves the child gate passes with
+  empty README files, a new project licence, the template MIT and Freebuff
+  Apache notices, the skill notices, and no template author outside them.
+- C58 runs the agency-agents adapter against a fixture checkout. It refuses an
+  empty selection and a copy without consent, writes a real `SKILL.md` and a
+  source lock to a temp skill directory, does not run the checkout's installer,
+  and does not create `.claude/agents`.
 
 ## Rules
 

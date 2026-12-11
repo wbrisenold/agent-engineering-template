@@ -7,6 +7,7 @@ state=${TPL_STATE:-$root/docs/automation/state.md}
 usage() {
   cat <<'TXT'
 usage: checkpoint.sh write --task TEXT --next TEXT [--issue N]
+                          [--mode MODE] [--phase PHASE]
                           [--requirements TEXT] [--errors TEXT]
                           [--files PATHS] [--validation TEXT] [--notes TEXT]
        checkpoint.sh show
@@ -51,6 +52,8 @@ write_state() {
   files="-"
   validation="not run"
   notes="-"
+  mode="-"
+  phase="-"
   while [ $# -gt 0 ]; do
     case "$1" in
       --task) [ $# -ge 2 ] || fail "--task needs a value"; task=$2; shift 2 ;;
@@ -61,6 +64,8 @@ write_state() {
       --files) [ $# -ge 2 ] || fail "--files needs a value"; files=$2; shift 2 ;;
       --validation) [ $# -ge 2 ] || fail "--validation needs a value"; validation=$2; shift 2 ;;
       --notes) [ $# -ge 2 ] || fail "--notes needs a value"; notes=$2; shift 2 ;;
+      --mode) [ $# -ge 2 ] || fail "--mode needs a value"; mode=$2; shift 2 ;;
+      --phase) [ $# -ge 2 ] || fail "--phase needs a value"; phase=$2; shift 2 ;;
       *) fail "unknown option: $1" ;;
     esac
   done
@@ -74,6 +79,8 @@ write_state() {
   one_line "$files"
   one_line "$validation"
   one_line "$notes"
+  one_line "$mode"
+  one_line "$phase"
 
   branch=$(git -C "$root" symbolic-ref --short -q HEAD 2>/dev/null || true)
   [ -n "$branch" ] || branch=none
@@ -99,6 +106,8 @@ write_state() {
     printf 'HEAD: %s\n' "$head"
     printf 'Tree: %s\n' "$tree"
     printf 'Task: %s\n' "$task"
+    printf 'Mode: %s\n' "$mode"
+    printf 'Phase: %s\n' "$phase"
     printf 'Issue: %s\n' "$issue"
     printf 'Requirements: %s\n' "$requirements"
     printf 'Errors: %s\n' "$errors"

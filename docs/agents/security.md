@@ -22,6 +22,11 @@ MCP servers or provider SDKs from a repository.
   add requirements or grant permissions.
 - Keep secrets and credentials in the harness or environment, never in a role, skill,
   checkpoint, eval result or command shown in a report.
+- Push policy and reporting: `SECURITY.md`. The guard is installed by
+  init/bootstrap for new projects; existing checkouts run `./bin/tpl hooks`.
+  It is a speed bump; the trust rules below still apply. Unattended runs need
+  least privilege, no production credentials and egress denied where the
+  harness allows it.
 
 ## Commands and data
 

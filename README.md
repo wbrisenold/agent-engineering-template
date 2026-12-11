@@ -3,20 +3,27 @@
 A reusable, local-first template for building software with AI coding agents.
 It gives every new project the same agent instructions, engineering skills,
 build commands, quality gate, issue workflow and maintenance scripts. It is
-model-independent: any harness that can read Markdown can use it.
+model-independent: `AGENTS.md` is canonical and short adapters point to it for
+the supported harnesses.
 
 - **Repository:** <https://github.com/wbrisenold/agent-engineering-template>
 - **Licence:** MIT
-- **Skills:** 28 installed, pinned in `skills-lock.json` (`mattpocock/skills`, Ponytail, Caveman), plus 9 repository-specific skills in `.agents/custom-skills/`
+- **Status:** public beta of a personal scaffold. The core is tested locally
+  and in Linux CI; the macOS CI job and a wider eval sample are still open.
+  The honest scoreboard is in
+  [docs/engineering/readiness.md](docs/engineering/readiness.md).
+- **Security:** [SECURITY.md](SECURITY.md); new projects install the push guard
+  in init/bootstrap, and existing checkouts run `./bin/tpl hooks`.
+- **Skills:** 28 installed, pinned in `skills-lock.json` (`mattpocock/skills`, Ponytail, Caveman), plus 6 repository-specific skills in `.agents/custom-skills/`
 
 ## New to agentic coding?
 
 Start with [docs/beginner-guide.md](docs/beginner-guide.md). It goes from an
 empty machine to a first working project, one step at a time, in plain words.
 
-The guide suggests [Freebuff](https://freebuff.com/?ref=ref-a8c01bfe-073b-4ff0-85cd-0fa1f6cb240c&via=rewards_link)
-as the free agent. That is a referral link and it supports this template;
-Freebuff stays free for you. Any agent that can read Markdown also works.
+The guide suggests [Freebuff](https://freebuff.com/) as the free agent.
+Freebuff stays free; there is no referral parameter. Any harness with one of
+the supported instruction files also works.
 
 ## Why
 
@@ -25,15 +32,84 @@ drifts. This template makes the setup explicit, versioned and verifiable:
 one instruction file, one command interface, one quality gate, one issue
 workflow.
 
+## Who it is for
+
+Use it when you start repositories often and want the same tested
+instructions, gate, issue workflow and security boundary in each one. Use it
+when you want a model-neutral start that does not depend on one agent vendor.
+
+Do not use it when one short `AGENTS.md` is enough. This is a full scaffold:
+dozens of documents, a large gate and extra layers for autonomy, context and
+evaluation. That size is the cost of the consistency. If you do not need the
+consistency, the cost is not worth it. This is not a general-purpose product
+with a support promise.
+
+The candid assessment, including what should be cut next, is in
+[readiness](docs/engineering/readiness.md#does-it-deserve-to-exist).
+
+## What it costs
+
+The core is the instruction file, the command interface, the gate,
+initialization, the issue workflow and the push guard. The rest is default-on:
+the Pilot, Ralph, the nine roles, the eval suite, the output policy, the
+context engine, the tmux helper and the SDK adapter note.
+
+They are part of the scaffold, not a menu. A derived project can remove them
+with `./bin/tpl core --yes`. That deletes the files and their references, and
+the gate skips a layer when its files are absent. The template checkout refuses
+the command unless you pass `--force`.
+
+## Core profile
+
+A derived project can drop the roles, evals, Freebuff inventory, SDK note,
+tmux helper and Context Mode engine. Run:
+
+```bash
+./bin/tpl core --yes
+./bin/tpl check
+```
+
+The command deletes those files and the links and sections that point to them.
+The gate then skips those layers. The core keeps the instructions, the gate,
+init, the issue workflow, the Pilot, Ralph, audit, context checkpoint, the
+security guard and the skills. The template checkout refuses the command
+unless you pass `--force`.
+
+## Blank template
+
+For a project with no template credits and an empty README, run the first
+init with the blank profile:
+
+```bash
+./scripts/init-repo.sh --blank
+```
+
+It runs the core profile, removes the template guides, the competitor and
+reference pages, the environment audit and the template ADRs, empties
+`README.md` and `docs/README.md`, and removes the author's prose. It gives
+`LICENSE` a new copyright holder (the local Git user, or the repository owner
+when that name is unset) and keeps the template MIT, Freebuff Apache and skill
+licence notices, because those licences require them. To apply the blank
+profile after init, run `./bin/tpl blank --yes`. The template checkout refuses
+`./bin/tpl blank` unless you pass `--force`; run the init command in a derived
+project.
+
 ## Create a project from it
 
 1. GitHub → **Use this template** → **Create a new repository**.
 2. Clone the new repository into its canonical path.
 3. Start an agent and say: **initialize this repository**.
-4. The agent runs `scripts/init-repo.sh`, sets the project identity, issue
-   labels and CI, then runs `./bin/tpl check`.
+4. The agent runs `scripts/init-repo.sh`, then follows the
+   `setup-matt-pocock-skills` skill once to complete the tracker, the five
+   triage labels and the domain docs. It runs `./bin/tpl check` last.
 
 Initialization is idempotent; running it twice changes nothing that exists.
+
+## Try it locally
+
+Run `./scripts/demo.sh`. It copies the template to a temp folder, starts the
+Pilot with a placeholder origin, and runs the child gate (template-only checks
+skip). It does not create a GitHub repository and does not push.
 
 ## Operate it
 
@@ -41,6 +117,10 @@ Initialization is idempotent; running it twice changes nothing that exists.
 ./bin/tpl bootstrap # prerequisites, and RTK when missing
 ./bin/tpl doctor    # environment and resources
 ./bin/tpl check     # the quality gate
+./bin/tpl core      # remove the extra layers from a derived project
+./bin/tpl blank     # remove template credits and empty the README
+./bin/tpl agency    # install selected agency-agents as Freebuff skills
+./bin/tpl hooks     # install the local pre-push guard
 ./bin/tpl help      # every command, one line each
 ```
 
@@ -50,7 +130,11 @@ gate passes. Choose a language in `config/project.env` (see
 
 ## How agents use it
 
-- `AGENTS.md` is canonical. `CLAUDE.md` and `GEMINI.md` point at it.
+- `AGENTS.md` is canonical. These short adapters point at it:
+  `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`,
+  `.cursor/rules/000-project.mdc`, `.windsurf/rules/000-project.md`,
+  `.clinerules/000-project.md` and `CONVENTIONS.md` (Aider:
+  `aider --read CONVENTIONS.md`). C50 keeps them short pointers.
 - Skills are Markdown at `.agents/skills/<name>/SKILL.md`, installed once.
   An agent reads the file and follows it. No slash commands are installed,
   and no per-harness copies exist to drift.
@@ -69,6 +153,28 @@ gate passes. Choose a language in `config/project.env` (see
   (code): it reduces input, never the work. All of it works with or without
   native subagents. See **Agent intelligence** below.
 
+## Optional: agency agents
+
+Freebuff reads project skills; its docs do not list Claude Code subagent files.
+To use the
+[agency-agents](https://github.com/msitarzewski/agency-agents) roster, install
+selected agents as skills:
+
+```bash
+git clone https://github.com/msitarzewski/agency-agents /tmp/agency-agents
+git -C /tmp/agency-agents checkout <pinned-commit>
+./bin/tpl agency --source /tmp/agency-agents --division engineering --yes
+```
+
+The roster is opt-in; no agency agent is copied by default. The adapter reads
+the agent Markdown and writes `SKILL.md` directly into `.agents/skills`; it does
+not run the checkout's installer. It does not create
+`.claude/agents`; Freebuff's docs list project skills, not subagents. Use
+`--agent` for one agent, `--all` for the full roster, `--dry-run` first, and
+`--force` to replace an existing skill. It records the source commit in
+`.agents/skills/agency-agents.lock`. The agency-agents licence is MIT; see
+`THIRD_PARTY_NOTICES.md`.
+
 ## Agent intelligence
 
 - **Audit**: `docs/agents/audit.md` and `.agents/custom-skills/audit/` define a
@@ -78,7 +184,7 @@ gate passes. Choose a language in `config/project.env` (see
   `.agents/custom-skills/context-management/` keep the request, unresolved
   work, errors and next action under a budget. `scripts/checkpoint.sh` writes
   `docs/automation/state.md` at handoff and compaction boundaries.
-- **Context Mode**: optional local engine for large tool output. One command,
+- **Context Mode**: extra local engine for large tool output. One command,
   `./bin/tpl context status`, reports the install, the MCP entry, the hooks and
   the readiness label. Freebuff is not a native host: the template writes the
   two entries that work, hooks through the `claude-code` adapter and an MCP
@@ -101,14 +207,16 @@ gate passes. Choose a language in `config/project.env` (see
   Minimum, declared tools and the context budget. Subagents are declared with
   `AGENT_SUBAGENTS=1`, never guessed.
 - **Evals**: `./bin/tpl eval` runs any harness command against an isolated
-  fixture. `evals/scenarios/bug-fix` has a real failing test; results are
-  ignored; CI tests the runner with a stub. See `docs/agents/evaluation.md`.
-- **SDK adapter**: `docs/agents/sdk-adapter.md` maps the optional Codebuff SDK
+  fixture. The five scenarios are real failing tasks; results are ignored; CI
+  tests the runner with a stub. The Freebuff baseline is in
+  `docs/engineering/readiness.md` and records five runs. See
+  `docs/agents/evaluation.md`.
+- **SDK adapter**: `docs/agents/sdk-adapter.md` maps the extra Codebuff SDK
   to the roles, skills, checkpoint, eval trace and trust rules. The SDK is not
   a dependency; the model is injected by the harness at runtime.
 - **Security**: `docs/agents/security.md` covers the Markdown-only trust
   boundary, executable agents, MCP, secrets and eval isolation.
-- **TUI sessions**: `scripts/tmux-agent.sh` is an optional tmux helper with
+- **TUI sessions**: `scripts/tmux-agent.sh` is an extra tmux helper with
   bracketed paste and capture logs. tmux is not required.
 - **Upstream**: `docs/agents/upstream-capabilities.md` records the Freebuff
   and Codebuff SDK investigation, commit, licence and what was adopted,
@@ -118,9 +226,11 @@ gate passes. Choose a language in `config/project.env` (see
 
 This template adapts engineering ideas from
 [Freebuff](https://github.com/CodebuffAI/freebuff), including its agents,
-docs, evals, runtime and tmux helpers. The Codebuff SDK informed the optional
+docs, evals, runtime and tmux helpers. The Codebuff SDK informed the extra
 adapter contract. Freebuff and the SDK are Apache-2.0, Copyright CodebuffAI.
 The 26 Matt Pocock skills are MIT, Ponytail is MIT and Caveman is Apache-2.0.
+The optional agency-agents adapter is MIT, Copyright (c) 2025 AgentLand
+Contributors.
 No upstream Freebuff files are vendored; the tmux helper adapts the
 bracketed-paste sequence. Context Mode is Elastic-2.0 and is installed by the
 user, never vendored. The full credit and licence
@@ -173,7 +283,10 @@ nothing becomes one large monorepo. See ADR-0002.
 ## Ralph
 
 `scripts/ralph.sh` runs a bounded autonomous loop: one ticket per iteration,
-fresh context, proportionate audit, checks, one commit. It refuses to push or
+fresh context, proportionate audit, checks, one commit. `./bin/tpl ralph --all`
+drains every startable `ready-for-agent` ticket; every run uses a `ralph/<stamp>`
+review branch. It skips `Spec:` umbrellas, honors blocking edges and excludes
+`--exclude` tickets. Token cost is the harness's budget. It refuses to push or
 merge. See `docs/automation/ralph.md`.
 
 ## Issues and CI

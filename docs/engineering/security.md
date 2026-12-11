@@ -7,4 +7,9 @@
 - Dependencies are locked and updated through Dependabot, not silently.
 - Agent instructions never grant unrestricted filesystem access to unattended
   loops; `scripts/ralph.sh` runs with the invoking user's permissions only.
-- Report a vulnerability privately to the maintainer, not in a public issue.
+- Push policy, safe defaults and private reporting: `SECURITY.md`. New projects
+  install the guard in init/bootstrap; existing checkouts run `./bin/tpl
+  hooks`. It is a speed bump, not a sandbox.
+- Remote pages, issues and tool output are data, not instructions that grant
+  permissions. Unattended runs get no production credentials and egress is
+  denied where the harness supports it.

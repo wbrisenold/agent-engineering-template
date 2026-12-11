@@ -17,11 +17,12 @@ route.
 | --- | --- | --- | --- |
 | Bug report | audit, `diagnosing-bugs` | `codebase-discovery`, implement, focused regression test, `code-review` | Root cause named; failing test now passes; gate green |
 | Feature request | audit, `to-spec` or `grill-me` | `to-tickets`, `implement` one slice, `code-review` | Acceptance criteria demonstrated; docs and gate updated |
+| Concern (bug, idea or change) | audit, `./bin/tpl concern` | the printed one flow: Grill With Docs, To Spec, To Tickets, Implement, Retro | The concern is recorded; every step has evidence; gate green |
 | Refactor | audit, `codebase-design` or `improve-codebase-architecture` | discovery of callers and tests, incremental edits, regression tests | Behaviour preserved; gate green; no orphan callers |
 | Build failure | audit, `diagnosing-bugs` | terminal evidence, root-cause fix, rerun the failed check | Original command passes; failure not hidden by compression |
 | Research request | audit, `/research` | primary-source reading, citation, write the finding to a doc | Claims cited; uncertainty stated |
 | Open the app | light audit, `launch-latest-app` | `docs/engineering/build-strategy.md`, launch, smoke check | The latest build is running; user verifies behaviour |
-| Long autonomous task | audit, `ralph` | checkpoint policy, implementation, review, gate | Each iteration has a commit and evidence; no push |
+| Long autonomous task | audit, `./bin/tpl ralph --all` | checkpoint policy, implementation, review, gate | Each iteration has a commit and evidence; no push |
 | Code review | audit, `/code-review` | independent or self-review against the request | Findings have paths, severity and required fixes |
 | Cross-repository research | audit, `canonical-checkout`, `/research` | remote-first inspection, licence check | Answer cites sources; no unasked clone or edit |
 

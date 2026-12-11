@@ -4,7 +4,9 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root" || exit 1
 argument=${1:-install}
-agent=${SKILLS_AGENT:-codex}
+# The upstream installer links skills into the generic .agents layout.
+# Freebuff Desktop reads that layout; freebuff is not an installer target.
+agent=${SKILLS_AGENT:-universal}
 
 runner=()
 if command -v npx >/dev/null 2>&1; then

@@ -27,6 +27,15 @@ licences are recorded below; full licence texts are in `licenses/`.
 - Use: the engineering, productivity and review skills copied by
   `scripts/skills.sh`; the template does not modify their `SKILL.md` files.
 
+## Agency Agents (optional)
+
+- Source: <https://github.com/msitarzewski/agency-agents>
+- Licence: MIT, Copyright (c) 2025 AgentLand Contributors
+- Text: `licenses/agency-agents-MIT.txt`
+- Use: `./bin/tpl agency` copies selected agent files from a local checkout
+  into `.agents/skills` as Freebuff skills. No agency agents are vendored by
+  default.
+
 ## RTK
 
 RTK is referenced by `docs/engineering/agent-policy.md` and is not vendored.

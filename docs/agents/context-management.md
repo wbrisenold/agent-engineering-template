@@ -125,6 +125,8 @@ scripts/checkpoint.sh show
 | `Next` | One concrete next action; required |
 | `Validation` | What ran and its result, or `not run` |
 | `Notes` | Decisions and limits; no secrets |
+| `Mode` | `pilot` for a Pilot record, `-` otherwise. Optional; old records stay valid. |
+| `Phase` | The current Pilot phase. Optional; old records stay valid. |
 
 `Task` and `Next` are required. `check` warns when `HEAD` or a referenced file
 changed since the write; re-read those files before continuing. A checkpoint

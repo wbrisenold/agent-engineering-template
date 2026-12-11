@@ -49,7 +49,7 @@ case "${1:-}" in
   --apply)
     path=${2:-}
     [ -n "$path" ] || { printf 'usage: cleanup.sh --apply <path>\n' >&2; exit 2; }
-    resolved=$(realpath -m "$path")
+    resolved=$(python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$path")
     case "$resolved" in
       "$root"/*) ;;
       *) printf 'refusing: %s is outside the repository\n' "$resolved" >&2; exit 1 ;;

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Local-first guard. A hook is a speed bump, not a sandbox.
+set -euo pipefail
+if [ "${TPL_ALLOW_PUSH:-0}" = "1" ]; then
+  exit 0
+fi
+printf 'push blocked: this repository is local-first.\n' >&2
+printf 'Review the diff, then run: TPL_ALLOW_PUSH=1 git push <remote> <branch>\n' >&2
+exit 1

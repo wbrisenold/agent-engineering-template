@@ -6,12 +6,42 @@ fresh context each iteration and a persistent progress file.
 ## Run it
 
 ```bash
-scripts/ralph.sh --agent "codex exec" --iterations 3 --max-minutes 90
-scripts/ralph.sh --agent "claude -p" --ticket 42
+./bin/tpl ralph --agent "<headless agent command>" --iterations 3 --max-minutes 90
+./bin/tpl ralph --agent "<headless agent command>" --ticket 42
+./bin/tpl ralph --all --agent "<headless agent command>" --max-minutes 240
 ```
 
 `--agent` is any command that reads a prompt on stdin. The loop writes the
-prompt; the harness choice is yours.
+prompt; the harness choice is yours. The Freebuff CLI opens an interactive TUI
+and the desktop app has no headless stdin command; neither can be this shell
+command. Use a harness with a headless mode.
+
+## All ticket work
+
+`--all` drains the ready queue. It selects the lowest-numbered open issue that
+is labelled `ready-for-agent`, has no open blocker, is not titled `Spec:` and
+is not excluded. Each ticket gets a fresh context and one commit; the loop then
+starts the next ticket. It stops when no startable ticket remains, the
+iteration cap is reached, the time budget ends, or three consecutive iterations
+fail. The default cap in all mode is 100 iterations; `--iterations` narrows it.
+
+An umbrella spec is a plan, not a ticket, so all mode skips titles that start
+with `Spec:` and prints `skip: #N is a spec, not a ticket`. Use `--ticket N` to
+run one deliberately. Use `--exclude 2,3` for other umbrellas.
+
+A finished ticket that is still open blocks its children. Close it. `--exclude`
+only hides a ticket; it does not unblock its children. If the agent makes no
+changes, the loop stops non-zero and does not close the ticket, so a finished
+open ticket cannot be closed with an empty commit. An explicit `--ticket 0` is
+the sentinel used to capture the prompt; it does not fail.
+
+Every run creates a local review branch, `ralph/<stamp>` by default or
+`--branch NAME`, before the first iteration. It leaves you on that branch;
+review and merge it yourself. Token cost is owned by the harness: use its
+budget and `--max-minutes`; the script has no token counter.
+
+All mode still refuses a dirty working tree. It never pushes, merges, rebases
+or resets.
 
 ## Default policy in every iteration
 
@@ -22,10 +52,8 @@ context-management and codebase-discovery skills. Each iteration starts with a
 fresh context, so it must load them again. Before iteration 1 the loop runs
 `scripts/rtk.sh ensure`, so it installs RTK when the machine lacks it; it never
 installs a harness hook and never hides a failure behind compression. A failed
-install is not fatal: the prompt says RTK is unavailable and commands run raw. Before iteration 1 the loop
-runs `scripts/rtk.sh ensure`; a failed install is not fatal, and the prompt then
-tells the agent to run raw commands. Its progress line uses the caveman voice;
-commit messages do not.
+install is not fatal: the prompt says RTK is unavailable and commands run raw.
+Its progress line uses the caveman voice; commit messages do not.
 
 ## One iteration
 
@@ -45,11 +73,13 @@ commit messages do not.
 
 | Limit | Default | Effect |
 | --- | --- | --- |
-| Iterations | 1 | Stops after N |
+| Iterations | 1 (100 with `--all`) | Stops after N |
 | Minutes | 60 | Stops when the budget is spent |
 | Consecutive failures | 3 | Stops on the third |
 | Free disk | 2 GB | Refuses to start below it |
 | Clean tree | required | Refuses to start with uncommitted changes |
+| All queue | off | `--all` drains ready tickets; `--exclude N[,N]` skips more |
+| Branch | `ralph/<stamp>` | Review before merge; `--branch NAME` overrides |
 | Exit status | - | Non-zero when any iteration failed |
 
 It never pushes, merges, rebases or resets. It commits locally only.

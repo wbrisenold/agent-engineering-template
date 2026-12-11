@@ -40,6 +40,12 @@ The one command interface. Project commands come from config/project.env.
   role           list, show or check model-neutral roles
   capabilities   report harness capability level and tools
   context        report, configure or remove the Freebuff Context Mode entries
+  core           remove the extra layers from a derived project
+  blank          remove template credits and empty the README
+  agency         install selected agency-agents as Freebuff skills
+  concern        record a concern and print the one Grill → Spec → Tickets → Implement → Retro flow
+  hooks          install the local pre-push guard
+  ralph          run the bounded ticket queue; --all drains every ready ticket
   eval           run an agent eval scenario
   clean          remove build artefacts only
   status         repository and environment status
@@ -78,6 +84,13 @@ case "$command" in
     else
       say "rtk unavailable; run scripts/rtk.sh ensure later"
     fi
+    if [ -x "$root/scripts/install-hooks.sh" ] && [ -x "$root/.githooks/pre-push" ]; then
+      if "$root/scripts/install-hooks.sh" >/dev/null 2>&1; then
+        say "push guard installed"
+      else
+        say "push guard not installed; run ./bin/tpl hooks"
+      fi
+    fi
     exit "$status"
     ;;
   build)     run build "${BUILD_CMD:-}" ;;
@@ -97,10 +110,22 @@ case "$command" in
     run typecheck "${TYPECHECK_CMD:-}"
     run test "${TEST_CMD:-}"
     exec "$root/scripts/validate.sh" ;;
-  role)         exec "$root/scripts/agent-role.sh" "$@" ;;
+  role)
+    [ -x "$root/scripts/agent-role.sh" ] || { say "role: not installed in the core profile"; exit 2; }
+    exec "$root/scripts/agent-role.sh" "$@" ;;
   capabilities) exec "$root/scripts/agent-capabilities.sh" "$@" ;;
-  context)      exec "$root/scripts/context-mode.sh" "$@" ;;
-  eval)         exec "$root/scripts/agent-eval.sh" "$@" ;;
+  context)
+    [ -x "$root/scripts/context-mode.sh" ] || { say "context: not installed in the core profile"; exit 2; }
+    exec "$root/scripts/context-mode.sh" "$@" ;;
+  core)         exec "$root/scripts/core-profile.sh" "$@" ;;
+  blank)        exec "$root/scripts/blank-template.sh" "$@" ;;
+  agency)       exec "$root/scripts/agency-agents.py" "$@" ;;
+  concern)      exec "$root/scripts/pilot.sh" concern "$@" ;;
+  hooks)        exec "$root/scripts/install-hooks.sh" ;;
+  ralph)        exec "$root/scripts/ralph.sh" "$@" ;;
+  eval)
+    [ -x "$root/scripts/agent-eval.sh" ] || { say "eval: not installed in the core profile"; exit 2; }
+    exec "$root/scripts/agent-eval.sh" "$@" ;;
   clean)     exec "$root/scripts/cleanup.sh" --clean-artifacts ;;
   status)    exec "$root/scripts/status.sh" ;;
   doctor)    exec "$root/scripts/doctor.sh" ;;

@@ -14,22 +14,31 @@ concurrency:
 
 jobs:
   validate:
-    name: Template checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Template checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Toolchain
         run: |
           python3 --version
           bash --version | head -1
       - name: Lint shell scripts
+        if: runner.os == 'Linux'
         run: shellcheck -S style -x bin/tpl scripts/*.sh tests/*.sh
       - name: Lint workflow
+        if: runner.os == 'Linux'
         run: |
           curl -sSfL -o /tmp/actionlint.tgz \
             https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
+          echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  /tmp/actionlint.tgz" | sha256sum -c -
           tar -xzf /tmp/actionlint.tgz -C /tmp actionlint
           /tmp/actionlint
       - name: Validate template

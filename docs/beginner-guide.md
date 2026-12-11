@@ -20,9 +20,7 @@ instructions, so you do not have to write them.
 Freebuff is a free coding agent that runs on your computer. It is a good first
 choice because it needs no API key and no payment.
 
-- Download it from <https://freebuff.com/?ref=ref-a8c01bfe-073b-4ff0-85cd-0fa1f6cb240c&via=rewards_link>
-- That is a referral link. It supports this template. Freebuff stays free for
-  you either way.
+- Download it from <https://freebuff.com/>
 - Any other agent that can read Markdown also works. Nothing here is tied to
   one product.
 
@@ -63,8 +61,8 @@ The address must contain **your** name, not `wbrisenold`.
 
 Open the repository folder in Freebuff. Start a new session in that folder.
 
-Do not type only "start". That word is not defined here, so the agent has to
-guess, and guessing wastes your time.
+You can type "start" to let the Pilot begin the setup. A message with the
+stack and the first slice is faster, because the agent does not have to ask.
 
 Say what you want, like this:
 
@@ -93,11 +91,14 @@ The agent follows the instructions in `AGENTS.md`. In order, it should:
    stack. This file stays out of Git.
 6. Run `./scripts/init-repo.sh`. That creates five issue labels and turns on
    issues in **your** repository.
-7. Run `./bin/tpl check`. That is the quality gate. It must pass.
-8. Build the first slice, then run the gate again.
-9. Offer to commit. It does not push without your word.
+7. Follow the `setup-matt-pocock-skills` skill once. It completes the GitHub
+   tracker, the five labels and where the glossary and decisions live. It
+   creates only the labels that are missing.
+8. Run `./bin/tpl check`. That is the quality gate. It must pass.
+9. Build the first slice, then run the gate again.
+10. Offer to commit. It does not push without your word.
 
-If the agent skips step 3 or step 7, stop it and ask why. That is the point of
+If the agent skips step 3 or step 8, stop it and ask why. That is the point of
 the template.
 
 ## 4. What the agent does on every prompt
@@ -111,7 +112,7 @@ You do not repeat this. It is in the files.
 | Caveman | Short, exact answers. Paths and errors stay exact. |
 | RTK | Long command output is shortened, with the exit status kept. |
 | Context | Long work writes a checkpoint to disk, so a lost chat does not lose the task. |
-| Roles | Nine role prompts: planner, auditor, reviewer, researcher and others. The agent picks one. |
+| Roles | Nine role prompts, such as orchestrator, auditor, reviewer and researcher. The agent reads one when you delegate. |
 | Evals | A separate runner tests an agent against a fixed task. You do not need it on day one. |
 
 ## 5. The commands you will see
@@ -155,14 +156,14 @@ One piece at a time beats one giant request. A big request hides mistakes.
   large output or ask you to approve something.
 - **MCP**: a standard way to give an agent extra local tools. Context Mode uses
   it. It is optional.
-- **Gate**: `./bin/tpl check`. More than 40 checks on this template.
+- **Gate**: `./bin/tpl check`. It runs your project's checks and the template's own checks.
 
 ## 8. Common mistakes
 
 | Mistake | Result | Fix |
 | --- | --- | --- |
 | Plain clone, then rename the folder | Your first push goes to this template | Use **Use this template** |
-| Say only "start" | The agent guesses the stack | Name the stack and one slice |
+| Say only "start" | The Pilot starts, but the stack is still unknown | Add the stack and one slice |
 | Ask for the whole app at once | Large diff, weak checks | Ask for one slice |
 | Skip `./bin/tpl check` | Broken work looks done | Run it, or ask the agent to |
 | Paste secrets into a prompt | They may reach a log | Keep them in your environment |

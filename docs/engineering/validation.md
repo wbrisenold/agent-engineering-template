@@ -5,10 +5,11 @@ numbered in `scripts/validate.sh`; `./bin/tpl check` runs them all. A row is
 **Verified** when its check passed on a commit that contains the code it
 describes, or when the command in its evidence returns the stated result.
 
-Last local run: 2026-12-10, Linux x86_64: `./bin/tpl check` passed 44 of 44.
-Linters: `shellcheck` and `actionlint` are not installed in this workspace, so
-neither ran here. GitHub Actions runs the same checks plus both linters on
-every push and pull request.
+Last local run: 2026-12-11, Linux x86_64: `./bin/tpl check` passed; the script
+prints the current count. Linters: `shellcheck` and `actionlint` are not
+installed on this verification host. CI runs `shellcheck` and a checksummed
+`actionlint` on Linux. The workflow declares a Linux and macOS matrix; the
+macOS job has not run yet, so it is not evidence (G-04).
 
 ## Requirement status
 
@@ -18,7 +19,7 @@ every push and pull request.
 | Canonical `AGENTS.md`, harness pointers | Verified | C02, C14 |
 | Repository-specific skill config | Verified | C03 (`docs/agents/`) |
 | Installed skills, pinned | Verified | C10; 28 skills: 26 from `mattpocock/skills@de544d8d`, `ponytail` from `DietrichGebert/ponytail@2f9ecb8a`, `caveman` from `JuliusBrussee/caveman@c5fea1e0` |
-| Custom skills, no duplicates of official | Verified | C11 |
+| Custom skills have the required shape | Verified | C11: each `SKILL.md` has a name, a description and the five required sections |
 | GitHub Issues and triage labels | Verified | `scripts/init-repo.sh` ran twice, second run exit 0 and no tree change; labels listed by `gh label list` |
 | Workflow documented | Verified | `docs/engineering/workflow.md` |
 | Home repo registry | Verified | `docs/engineering/repositories.md`, ADR-0002 |
@@ -26,10 +27,27 @@ every push and pull request.
 | Warm build command interface | Verified | C17 (`tests/smoke-build.sh`: build, run, test, clean, release on a real C program) |
 | Language tool selection | Verified | `config/project.env.example`, `docs/engineering/build-strategy.md` |
 | Ralph loop, no containers | Verified | C16; `--iterations 0` exits 0, `--iterations abc` exits 2, ticket selection uses `gh` |
+| Ralph all-ticket queue | Verified | C49: every run uses a `ralph/*` review branch and `--branch` overrides it; `--all` drains two tickets through a stub agent and a fake `gh`; specs are skipped, blockers are honored, excludes and the `--all`/`--ticket` conflict are refused; a no-op agent, an unauthenticated `gh`, malformed JSON and a missing `blockedBy` fail loudly |
+| Harness entry points | Verified | C50: `AGENTS.md` plus seven short pointers for Claude, Gemini, Copilot, Cursor, Windsurf, Cline and Aider; each names `AGENTS.md`, adds no rules, and the Cursor/Windsurf frontmatter is checked |
+| Doc truth guard | Verified | C51: `scripts/validate.sh` is the source of truth; quality-gates, validation and readiness carry no current-count claim; README, `AGENTS.md` and docs carry no referral or tracking parameter |
+| Trust boundary | Verified | C52: `SECURITY.md`, `CODEOWNERS`, an executable pre-push guard that refuses and allows by environment, and an installer that refuses to overwrite a custom hooks path and accepts `--force` |
+| Readiness audit | Verified | `docs/engineering/readiness.md`: competitor sources, scorecard and open P1 gaps |
+| Session-start recovery | Verified | C53: a Pilot record wins, a normal checkpoint is checked, an empty state says so, and the script writes nothing |
+| Local demo | Verified | C54: `scripts/demo.sh` copies the template, starts the Pilot with a placeholder origin and runs the child gate; template-only C46/C47/C48/C54 skip; no GitHub writes, no push |
+| Core profile | Verified | C56: a temp child runs init, `./bin/tpl core --yes` and the child gate; the removed layers skip, and the role, eval and context commands refuse |
+| Blank profile | Verified | C57: two temp children (init `--blank`, and init then `./bin/tpl blank`); README and docs/README are empty, the template guides and author are gone, LICENSE names the project owner, and the template MIT, Freebuff Apache and skill licence notices remain |
+| Agency agents for Freebuff | Verified | C58: a fixture agency checkout proves selection and consent checks, direct conversion to a real `SKILL.md`, a source-commit lock, no source-installer execution, and no `.claude/agents` directory |
+| Agent task form | Verified | C55: `agent-task.yml` carries context, acceptance criteria, blocked-by, likely files and verification |
 | Cleanup protects warm caches and secrets | Verified | C18 (`.env` refused, ignored `build/` removed) |
 | Launch latest build | Verified | C17: `open` builds then runs the just-built binary |
 | Idempotent new-project init | Verified | `scripts/init-repo.sh` ran twice on the live repository, no diff |
-| GitHub Actions valid | Verified | C12; validate run 48638203229 success at `c8cf262` |
+| Initialize flow includes the setup skill | Verified | C46: `AGENTS.md`, `README.md`, `docs/getting-started.md` and `docs/beginner-guide.md` name `setup-matt-pocock-skills`; the skill keeps `CLAUDE.md` a pointer of 20 lines or fewer |
+| Local-first init without `gh` | Verified | Temp copy with a failing `gh`: `scripts/init-repo.sh` rewrote every identity reference, exited 0 and reported labels pending; the C47 patterns found the old slug before init and none after |
+| Template creation steps removed | Verified | Temp copy: after init, `README.md`, `docs/getting-started.md` and `docs/beginner-guide.md` have clone steps, not the template button or `--template` command |
+| No template identity in a derived repository | Template checkout only | C47 fails when the old slug, title, bare name, template issue text or a self-template phrase survives. A derived gate skips C47, so the child is not checked; `scripts/init-repo.sh` does the rewrite |
+| Pilot start, status and resume | Verified | C48: 26 start phrases accepted, 14 normal requests rejected, a fresh child starts and records phase setup, a second start resumes, a stale file is named, an old checkpoint without the new fields stays valid, the template is refused, and a lost record recovers |
+| One concern flow | Verified | C48: `./bin/tpl concern` records the concern, sets the phase, and prints Grill With Docs → To Spec → To Tickets → Implement → Retro in order; a fresh project finishes setup first |
+| GitHub Actions valid | Linux verified | C12; run 48708918601 passed on Linux. The two-OS matrix is in the working tree and has not run; macOS is G-04 |
 | No container workflow | Verified | C05 |
 | No secrets in tree | Verified | C06 |
 | Default policy in every session and Ralph run | Verified | C19: policy doc names the three tools, `AGENTS.md` names it, a sandbox run captures the Ralph prompt with all three, both skills installed and pinned |
@@ -48,14 +66,15 @@ every push and pull request.
 | Documentation matches behaviour | Verified | C31: README, validation and quality gates describe the implemented capabilities and checks |
 | Model-neutral roles | Verified | C32: nine role prompts have valid frontmatter, no `model:` key and no provider binding; `scripts/agent-role.sh check` passes |
 | Capability probe | Verified | C33: JSON is valid, `AGENT_CAPABILITY_LEVEL=minimum` is honoured, an invalid level exits non-zero |
-| Portable agent evaluation | Verified | C34: `tests/agent-eval.sh` runs a stub agent in an isolated fixture, writes a result and fails a failing agent |
+| Portable agent evaluation | Verified | C34: five scenarios (`bug-fix`, `feature-slice`, `build-failure`, `bank-transfer`, `payment-retry`); a stub agent runs in an isolated fixture, writes a result and fails a failing agent |
+| Real-agent eval baseline | Verified (small sample) | Freebuff, five runs on 2026-12-11; run 3 was a fresh CLI 0.2.38 chat with model DeepSeek V4.1 Flash Efficient (key `m-61c26317cc`, base `deepseek/deepseek-v4.1-flash`); run 4 was a fresh Desktop 0.0.211 subagent on the multi-file `bank-transfer` (7/7 at run, 15 s; the recorded diff passes 9/9 current tests); run 5 was a fresh Desktop 0.0.211 subagent on the symptom-only `payment-retry` (4/4 hidden checks, 16 s); installed Desktop 0.0.211 was not used by run 3; exact diffs and checks in `evals/baselines/2026-12-11-freebuff.md`; shell runner has no built-in model |
 | Agent security boundary | Verified | C35: no executable files or MCP config under `.agents/`; security doc covers trust, MCP, secrets and eval isolation |
 | Whole upstream tree reviewed | Verified | C36: inventory covers `agents/` 120, `docs/` 2, `evals/` 50, `packages/` 276 and `scripts/` 19 (7 helpers + 12-file viewer) |
 | Role contract enforcement | Verified | C32 `tests/agent-role.sh`: missing section, indented provider binding and missing field all fail |
 | Optional TUI sessions | Verified | C37: `tests/tmux-agent.sh` proves namespacing, bracketed paste, capture and list against a fake tmux |
 | Codebuff SDK adapter | Verified | C38 `scripts/check-sdk-contract.py`: 9 role rows match the role pack, read-only roles have no write tools, SDK pinned 0.10.7 |
 | Upstream credits and support | Verified | C38: `THIRD_PARTY_NOTICES.md` and README name the Apache-2.0 credit, paid plans, advertisers and Discord; no unofficial donation link |
-| No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
+| No actionable lint findings | Verified in CI | CI runs `shellcheck -S style -x bin/tpl scripts/*.sh` and `actionlint` on Linux; neither is installed on the verification host. The checksummed actionlint step has not run yet |
 | Context Mode entry point | Verified | C39: `./bin/tpl context` help and status JSON are valid; `tests/context-mode.sh` passes 18 fixtures |
 | RTK and Context Mode do not double-filter | Verified | C40: with Context Mode hooks `configured`, `scripts/rtk.sh hook` makes no `rtk init` call and prints the reason |
 | Context Mode licence and provenance | Verified | C41: Elastic-2.0 text in `licenses/`, notices name version 2.2.12 and its licence, no upstream bundle in the tree |
@@ -88,8 +107,9 @@ route the scenario; it does not prove a model followed them.
 | 13 | TUI harness | C37 runs the optional tmux helper against a fake tmux; the real tmux binary is not needed | Real script, fake tmux |
 | 14 | SDK harness adapter | C38 checks the documented mapping; no SDK run is claimed | Documentation contract |
 
-No model was run against these scenarios in this session. The real tests are
-the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
+CI runs no model. The model runs are manual and recorded in the baseline. The
+deterministic tests here are the checkpoint script, the captured Ralph prompt,
+the smoke build and the gate.
 
 ## Known limitations
 
@@ -129,8 +149,10 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
   Model-specific variants were grouped by capability. No upstream code was
   copied or executed. Browser automation, the librarian clone flow and the
   tmux runner are deferred and optional.
-- Evals prove the runner and one real fixture with a stub agent. No model ran
-  in CI, and one pass does not measure a model's general quality.
+- Evals prove the runner and five real fixtures with a stub agent. The
+  Freebuff baseline has five runs, including one fresh CLI session and two
+  harder Desktop tasks; CI does not run a model, and five runs on small
+  fixtures do not measure a model's general quality.
 - Eval isolation is a temporary checkout, not an OS sandbox. The runner
   redacts common secret patterns but cannot stop an agent from reading absolute
   paths or the environment. Do not run untrusted agents.
@@ -179,8 +201,14 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | GitHub Actions 48638203229 | success at `c8cf262`, SDK contract and credit gate |
 | 2026-12-10 | local, Linux x86_64 | 44 passed, 0 failed; Context Mode entry point, merge, RTK ownership, licence and docs |
 | 2026-12-11 | Freebuff Desktop, Linux x86_64 | Context Mode route ran: nine `ctx_*` tools, `ctx_execute` returned `ok`, twelve `ctx_doctor` checks passed, one read hook fired |
+| 2026-12-11 | Freebuff Desktop 0.0.211, Linux x86_64 | Eval baseline recorded; see `evals/baselines/2026-12-11-freebuff.md` |
+| 2026-12-11 | Freebuff Desktop 0.0.211, Linux x86_64 | Second eval baseline recorded; see `evals/baselines/2026-12-11-freebuff.md` |
+| 2026-12-11 | Freebuff CLI 0.2.38, Linux x86_64 | Fresh-session eval baseline; model DeepSeek V4.1 Flash Efficient (key `m-61c26317cc`), low reasoning; 3/3; see `evals/baselines/2026-12-11-freebuff.md` |
+| 2026-12-11 | Freebuff Desktop 0.0.211 subagent, Linux x86_64 | Harder `bank-transfer` baseline; 7/7 at run, 9/9 current check, two files changed, 15 s; see `evals/baselines/2026-12-11-freebuff.md` |
+| 2026-12-11 | Freebuff Desktop 0.0.211 subagent, Linux x86_64 | Symptom-only `payment-retry` baseline; 4/4 hidden checks, two files changed, 16 s; see `evals/baselines/2026-12-11-freebuff.md` |
 | 2026-12-11 | local, Linux x86_64 | 45 passed, 0 failed; Context Mode `setup` now writes the verified wrapper and `claude-code` hooks |
 | 2026-12-11 | GitHub Actions 48708484242 | success at `57fa8aa`, Context Mode route and docs |
+| 2026-12-11 | local, Linux x86_64 | readiness pass: truth, harness and trust; the count is printed by the script |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull
