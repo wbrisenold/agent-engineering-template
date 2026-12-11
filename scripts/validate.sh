@@ -979,5 +979,29 @@ else
   printf '     %s\n' "$(tail -5 "$tmpdir/pilot-drift.log")"
 fi
 
+# C62 pinned research tool: vendored, licensed, no skill loading, no installer
+if [ ! -f tools/last30days/PIN ] || [ ! -f tests/research.sh ]; then
+  skip "C62 pinned research tool (removed)"
+else
+  research_bad=0
+  for f in tools/last30days/PIN tools/last30days/LICENSE tools/last30days/README.md \
+    tools/last30days/last30days.sh tools/last30days/upstream/SKILL.md \
+    tools/last30days/upstream/scripts/last30days.py; do
+    [ -s "$f" ] || { printf '     missing %s\n' "$f"; research_bad=1; }
+  done
+  grep -q '^source: https://github.com/mvanhorn/last30days-skill$' tools/last30days/PIN || { printf '     PIN has no source\n'; research_bad=1; }
+  grep -Eq '^commit: [0-9a-f]{40}$' tools/last30days/PIN || { printf '     PIN has no commit\n'; research_bad=1; }
+  grep -qi 'MIT License' tools/last30days/LICENSE || { printf '     LICENSE is not MIT\n'; research_bad=1; }
+  [ -x tools/last30days/last30days.sh ] || { printf '     wrapper is not executable\n'; research_bad=1; }
+  [ ! -e .agents/skills/last30days ] || { printf '     .agents/skills/last30days must not exist\n'; research_bad=1; }
+  grep -Eq 'npx|npm install|pip install|skills add' tools/last30days/last30days.sh && { printf '     wrapper names an installer\n'; research_bad=1; }
+  if tests/research.sh >"$tmpdir/research.log" 2>&1; then
+    [ "$research_bad" -eq 0 ] && ok "C62 pinned research tool" || bad "C62 pinned research tool"
+  else
+    bad "C62 pinned research tool"
+    printf '     %s\n' "$(tail -5 "$tmpdir/research.log")"
+  fi
+fi
+
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]

@@ -17,6 +17,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh resume
        pilot.sh phase NAME
        pilot.sh grill [--conversation PATH]
+       pilot.sh research --query TEXT [--fixture PATH] [--mock]
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
        pilot.sh prototype --begin | --answer TEXT
        pilot.sh spec --text TEXT [--title TEXT] [--publish]
@@ -139,7 +140,7 @@ PY
 next_for() {
   case "$1" in
     setup) printf '%s' "Follow .agents/skills/setup-matt-pocock-skills/SKILL.md, then run scripts/pilot.sh phase grill" ;;
-    grill) printf '%s' "Run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. Cover Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria, Exclusions and Risks, with a source-cited Research brief. Then run scripts/pilot.sh grill-done --text '<the full summary>'; review the matches, then rerun with --yes to install or --skip" ;;
+    grill) printf '%s' "Run scripts/pilot.sh research --query '<the product question>' for a source-cited brief. Then run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. Cover Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria, Exclusions and Risks, and cite the research brief. Then run scripts/pilot.sh grill-done --text '<the full summary>'; review the matches, then rerun with --yes to install or --skip" ;;
     spec) printf '%s' "Write the spec with scripts/pilot.sh spec --text '<the eight-section spec>' [--publish]; review it, then run scripts/pilot.sh spec --approve" ;;
     tickets) printf '%s' "Run scripts/pilot.sh tickets --text '<the ticket plan>' [--publish]; review it, then run scripts/pilot.sh tickets --approve" ;;
     implement) printf '%s' "Prepare the frontier ticket with scripts/pilot.sh implement; after the work and inline finish, run scripts/pilot.sh implement --done" ;;
@@ -334,6 +335,8 @@ set_phase() {
         grill=$(field Grill)
         [ "$grill" = "grill-summary.md" ] && [ -s "$(dirname "$state")/grill-summary.md" ] ||
           fail "The recorded Grill summary is missing. Run scripts/pilot.sh grill-done --text '<full eight-section summary with a cited research brief>' before phase spec."
+        [ "$(field ResearchStatus)" = recorded ] && [ -s "$(dirname "$state")/research-brief.md" ] ||
+          fail "The recorded research brief is missing. Run scripts/pilot.sh research --query '<the product question>' before phase spec."
         ;;
     esac
   fi
@@ -524,6 +527,118 @@ if decisions:
 PY
 }
 
+research_command() {
+  local query="" fixture="" mock=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --query) [ "$#" -ge 2 ] || fail "--query needs a value"; query=$2; shift 2 ;;
+      --fixture) [ "$#" -ge 2 ] || fail "--fixture needs a value"; fixture=$2; shift 2 ;;
+      --mock) mock=1; shift ;;
+      *) fail "unknown research option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  [ "$(field Phase)" = grill ] || fail "research runs in phase grill; current phase: $(field Phase)"
+  [ -n "$query" ] || fail "research needs --query with the product or market question"
+  local dir brief unblock tool version commit work err reason
+  dir=$(dirname "$state")
+  brief="$dir/research-brief.md"
+  unblock="$dir/research-unblock.md"
+  tool="$root/tools/last30days/last30days.sh"
+  work=$(mktemp -d)
+  err="$work/err"
+
+  research_blocked() {
+    reason=$(printf '%s' "$1" | tr '\n' ' ' | tr -s ' ' | cut -c1-300)
+    {
+      printf '# Research unblock\n\n'
+      printf -- '- Query: %s\n' "$query"
+      printf -- '- Tool: last30days %s (pinned %s)\n' "$version" "$commit"
+      printf -- '- Failed: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      printf -- '- Reason: %s\n\n' "$reason"
+      printf '## Do not skip\n\n'
+      printf 'Research is blocked. Do not write the spec from a guess.\n\n'
+      printf '## Options\n\n'
+      printf '1. Fix the prerequisites in `tools/last30days/README.md`, then rerun `./scripts/pilot.sh research --query %s`.\n' "$(printf '%q' "$query")"
+      printf '2. Open the research unblock ticket:\n\n'
+      printf '   `gh issue create --title "Research unblock: %s" --body-file %s`\n\n' "$query" "${unblock#"$root"/}"
+      printf '3. Ask the user which path to take.\n'
+    } >"$unblock"
+    record_field Research ""
+    record_field ResearchStatus blocked
+    record_field ResearchTool "last30days@$commit"
+    record_field ResearchUnblock "$(basename "$unblock")"
+    printf 'Research failed: %s\n' "$reason" >&2
+    printf 'Unblock record: %s\n' "${unblock#"$root"/}" >&2
+    if gh_ready; then
+      local url
+      if url=$(gh issue create --title "Research unblock: $query" --body-file "$unblock" 2>&1); then
+        record_field ResearchUnblock "$url"
+        printf 'Research unblock ticket: %s\n' "$url" >&2
+      else
+        printf 'Could not create the research unblock ticket: %s\n' "$url" >&2
+        printf 'Ask the user, or run the printed gh command.\n' >&2
+      fi
+    else
+      printf 'gh is not ready. Ask the user, or run the printed gh command.\n' >&2
+    fi
+    rm -rf "$work"
+    fail "Research is blocked; phase stays grill. Resolve the research unblock ticket, fix the tool, or ask the user. Do not skip to the spec."
+  }
+
+  [ -x "$tool" ] || { version=missing; commit=missing; research_blocked "the runner is missing at tools/last30days/last30days.sh"; }
+  version=$(sed -n 's/^version: //p' "$root/tools/last30days/PIN" 2>/dev/null | tr -d '"' | head -1)
+  commit=$(sed -n 's/^commit: //p' "$root/tools/last30days/PIN" 2>/dev/null | head -1)
+  [ -n "$version" ] && [ -n "$commit" ] || research_blocked "the PIN is missing or unreadable at tools/last30days/PIN"
+
+  local -a args=(--query "$query")
+  [ -n "$fixture" ] && args+=(--fixture "$fixture")
+  [ "$mock" -eq 1 ] && args+=(--mock)
+  if ! "$tool" "${args[@]}" >"$work/report" 2>"$err"; then
+    research_blocked "$(cat "$err" 2>/dev/null || printf 'the tool exited with an error')"
+  fi
+  if ! python3 - "$query" "$version" "$commit" "$work/report" "$brief" <<'PY'
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+query, version, commit, report_path, brief_path = sys.argv[1:6]
+raw = Path(report_path).read_text(encoding="utf-8", errors="replace").strip()
+urls = []
+for match in re.finditer(r"https?://[^\s)\]>]+", raw):
+    url = match.group(0).rstrip(".,;:")
+    if url not in urls:
+        urls.append(url)
+if not urls:
+    print("the report has no source URLs")
+    sys.exit(3)
+lines = [
+    "# Research brief",
+    "",
+    f"- Query: {query}",
+    f"- Tool: last30days {version} (pinned {commit})",
+    f"- Captured: {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}",
+    "",
+    "## Sources",
+    "",
+]
+lines.extend(f"- {url}" for url in urls)
+lines.extend(["", "## Findings", "", raw, ""])
+Path(brief_path).write_text("\n".join(lines), encoding="utf-8")
+PY
+  then
+    research_blocked "the tool output has no source URLs; a brief without sources is a guess"
+  fi
+  rm -rf "$work"
+  record_field Research "research-brief.md"
+  record_field ResearchStatus recorded
+  record_field ResearchTool "last30days@$commit"
+  record_field ResearchUnblock ""
+  printf 'Research brief recorded: %s\n' "${brief#"$root"/}"
+  printf 'Next: run Grill With Docs with this brief, then scripts/pilot.sh grill-done --text ...\n'
+}
+
 grill_done() {
   local text="" source_arg="" limit=5 confirm=0 skip=0
   while [ $# -gt 0 ]; do
@@ -541,6 +656,17 @@ grill_done() {
   case "$limit" in ''|*[!0-9]*) fail "--limit needs a positive number" ;; esac
   is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
   [ "$(field Phase)" = grill ] || fail "grill-done runs in phase grill; current phase: $(field Phase)"
+
+  local research_status research_file
+  research_status=$(field ResearchStatus)
+  research_file="$(dirname "$state")/research-brief.md"
+  if [ "$research_status" = blocked ]; then
+    fail "Research is blocked. Fix tools/last30days, resolve $(field ResearchUnblock), or ask the user; then rerun scripts/pilot.sh research. Phase stays grill."
+  fi
+  if [ "$research_status" != recorded ] || [ ! -s "$research_file" ] ||
+    ! grep -Eq 'https?://' "$research_file"; then
+    fail "grill-done needs a recorded research brief. Run scripts/pilot.sh research --query '<the product question>' first. Phase stays grill."
+  fi
 
   local grill_error
   if ! grill_error=$(python3 - "$text" <<'PY'
@@ -1110,6 +1236,7 @@ case "$command" in
     show_status ;;
   phase) shift; set_phase "${1:-}" ;;
   grill) shift; grill "$@" ;;
+  research) shift; research_command "$@" ;;
   grill-done) shift; grill_done "$@" ;;
   prototype) shift; prototype_command "$@" ;;
   spec) shift; spec_command "$@" ;;

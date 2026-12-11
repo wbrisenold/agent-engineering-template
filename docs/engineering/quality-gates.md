@@ -71,6 +71,11 @@ checks cover:
   canonical start entry point and the README, getting-started and beginner
   links agree; a missing phase, an extra phase, a missing trigger, a missing
   entry point, a missing link and a missing manual path each fail the check.
+- C62 runs `tests/research.sh`. It proves the pinned last30days copy, its MIT
+  licence, wrapper and prerequisites live under `tools/last30days/`, that the
+  pin names the upstream commit, that no `.agents` skill loads it and no
+  installer runs, that the offline engine cites sources, and that a missing
+  engine fails visibly.
 
 ## Rules
 

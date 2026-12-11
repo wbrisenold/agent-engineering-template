@@ -59,6 +59,28 @@ guardrails still apply: keep the canonical instructions canonical, keep the
 harness pointer short, keep existing domain docs, and create only missing
 labels.
 
+## Research
+
+The first product statement needs a source-cited research brief. Official
+documentation answers technical facts. The pinned last30days copy answers
+product and market questions:
+
+```bash
+./scripts/pilot.sh research --query "what people want in shift scheduling"
+```
+
+It runs `tools/last30days/last30days.sh`, extracts the source URLs and writes
+`docs/automation/research-brief.md`. It records `Research`, `ResearchStatus` and
+`ResearchTool` in the checkpoint. `--fixture FILE` uses a prepared brief and
+`--mock` uses the pinned engine offline. The tool, its MIT licence notice, its
+wrapper and its prerequisites live under `tools/last30days/`. It is not an
+`.agents` skill, and nothing installs software.
+
+A missing or failed tool records `ResearchStatus: blocked`, writes
+`docs/automation/research-unblock.md`, opens a research unblock ticket when
+`gh` is ready, and otherwise prints the exact command and asks the user. The
+phase stays grill. It never skips to the spec and never guesses.
+
 ## Grill
 
 When setup is done, the first grill round is about the product. Ask:
@@ -106,7 +128,8 @@ The grill does not skip an unknown fact or guess it. Write the summary to
 ```
 
 `grill-done` refuses a missing section, an empty section or an uncited brief,
-and stays in grill. A complete summary is recorded in that file and the state,
+and stays in grill. It also refuses until `research` recorded a source-cited
+brief. A complete summary is recorded in that file and the state,
 then the read-only finder runs. Review the matches, then rerun with `--yes` to
 install them or `--skip` to choose no agents. It advances to spec only after one
 of those flags; `phase spec` refuses while no finder result is recorded. Use
@@ -225,7 +248,8 @@ action.
 
 The checkpoint contains the task, phase, next action, important files,
 validation, file digests, the Grill summary (`Grill`), round (`GrillRound`),
-frontier (`Frontier`), the agency result (`Agency`), the spec (`Spec`),
+frontier (`Frontier`), the agency result (`Agency`), the research brief
+(`Research`, `ResearchStatus`, `ResearchTool`, `ResearchUnblock`), the spec (`Spec`),
 `SpecTitle`, `SpecFile`, `SpecApproved`, the ticket plan (`Tickets`) and
 `TicketsApproved`, `Implement`, `Review`, `ReviewFile` and `Retro`. The full summary is in `docs/automation/grill-summary.md`;
 the spec is in `docs/automation/spec.md`; the tickets are in

@@ -167,14 +167,21 @@ git -C /tmp/agency-agents checkout <pinned-commit>
 ./bin/tpl agency --source /tmp/agency-agents --division engineering --yes
 ```
 
-At the end of Grill, the Pilot runs:
+Before the summary, the Pilot records the product research:
+
+```bash
+./scripts/pilot.sh research --query "what people want in shift scheduling"
+```
+
+The pinned tool is under `tools/last30days/`, with its MIT licence. At the end
+of Grill, the Pilot runs:
 
 ```bash
 ./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"
 ```
 
 The summary needs the eight spec sections and a Research brief with a source
-URL. It runs the finder, records the result, and advances to spec only after
+URL. `grill-done` refuses without the recorded research brief. It runs the finder, records the result, and advances to spec only after
 you rerun with `--yes` to install the matches or `--skip` to choose no agents.
 The finder alone is read-only:
 

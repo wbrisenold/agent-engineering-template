@@ -1,0 +1,8 @@
+name: last30days
+source: https://github.com/mvanhorn/last30days-skill
+commit: 3c8e96b510eff2d42de2b87468ea3210670a10b9
+version: 4.10.0
+pinned: 2026-12-11
+upstream-path: skills/last30days
+vendored: SKILL.md, references/, scripts/last30days.py, scripts/lib/
+licence: MIT (tools/last30days/LICENSE)

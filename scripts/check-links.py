@@ -17,6 +17,8 @@ def markdown_files(root: Path):
             continue
         if ".agents" in path.parts:
             continue  # installed and custom skills keep their own links
+        if path.relative_to(root).parts[:3] == ("tools", "last30days", "upstream"):
+            continue  # the pinned upstream copy keeps its own links
         yield path
 
 

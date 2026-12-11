@@ -209,15 +209,52 @@ fi
 if grep -q 'What kind of project is this?' "$root/AGENTS.md" &&
   grep -q 'What do you want to make?' "$root/AGENTS.md" &&
   grep -q 'Do not ask whether' "$root/AGENTS.md" &&
+  grep -q 'pilot.sh research' "$root/AGENTS.md" &&
   grep -q 'grill-done' "$root/AGENTS.md" &&
   grep -q 'What kind of project is this?' "$root/docs/agents/pilot.md" &&
   grep -q 'What do you want to make?' "$root/docs/agents/pilot.md" &&
+  grep -q 'pilot.sh research' "$root/docs/agents/pilot.md" &&
   grep -q 'grill-done' "$root/docs/agents/pilot.md" &&
   grep -q 'what kind of project this is' "$root/docs/engineering/workflow.md" &&
   grep -q 'grill-done' "$root/docs/engineering/workflow.md"; then
   ok "Pilot docs open Grill with the product questions and grill-done"
 else
   bad "Pilot docs open Grill with the product questions and grill-done"
+fi
+
+research_fixture="$work/research-fixture.md"
+cat >"$research_fixture" <<'MD'
+# Research brief
+
+Source: https://example.com/market
+Shift workers want one view of the schedule.
+MD
+
+if out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --skip 2>&1); then
+  bad "grill-done refuses without a recorded research brief"
+else
+  if grep -q 'recorded research brief' <<<"$out" &&
+    grep -q '^Phase: grill$' "$state" &&
+    [ ! -e "$repo/docs/automation/grill-summary.md" ]; then
+    ok "grill-done refuses without a recorded research brief"
+  else
+    bad "grill-done refuses without a recorded research brief"
+    printf '%s\n' "$out"
+  fi
+fi
+
+out=$(run_in "$repo" ./scripts/pilot.sh research --query "shift scheduling" --fixture "$research_fixture" 2>&1)
+if grep -q '^ResearchStatus: recorded$' "$state" &&
+  grep -q '^Research: research-brief.md$' "$state" &&
+  grep -q '^ResearchTool: last30days@' "$state" &&
+  grep -q '^# Research brief$' "$repo/docs/automation/research-brief.md" &&
+  grep -q 'example.com/market' "$repo/docs/automation/research-brief.md" &&
+  grep -q '^## Sources$' "$repo/docs/automation/research-brief.md" &&
+  grep -q '^Phase: grill$' "$state"; then
+  ok "research records a source-cited brief before grill-done"
+else
+  bad "research records a source-cited brief before grill-done"
+  printf '%s\n' "$out"
 fi
 
 agency_source="$work/agency-source"
@@ -313,6 +350,7 @@ copy_repo "$skip_repo"
 git -C "$skip_repo" remote add origin git@github.com:testuser/skip-project.git
 run_in "$skip_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
 run_in "$skip_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+run_in "$skip_repo" ./scripts/pilot.sh research --query "shift scheduling" --fixture "$research_fixture" >/dev/null 2>&1
 if out=$(run_in "$skip_repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" --skip 2>&1) &&
   grep -q '^Agency: skipped:finder-unavailable$' "$skip_repo/docs/automation/state.md" &&
   grep -q '^Phase: spec$' "$skip_repo/docs/automation/state.md"; then
@@ -320,6 +358,40 @@ if out=$(run_in "$skip_repo" ./scripts/pilot.sh grill-done --text "$(grill_summa
 else
   bad "an explicit skip records the finder result and advances"
   printf '%s\n' "$out"
+fi
+
+blocked_repo="$work/blocked-child"
+copy_repo "$blocked_repo"
+git -C "$blocked_repo" remote add origin git@github.com:testuser/blocked-project.git
+rm -f "$blocked_repo/tools/last30days/upstream/scripts/last30days.py"
+run_in "$blocked_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
+run_in "$blocked_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+if out=$(run_in "$blocked_repo" ./scripts/pilot.sh research --query "shift scheduling" 2>&1); then
+  bad "a failed research tool is visible and records an unblock"
+else
+  if grep -q 'pinned engine is missing' <<<"$out" &&
+    grep -q '^ResearchStatus: blocked$' "$blocked_repo/docs/automation/state.md" &&
+    grep -q '^ResearchUnblock: research-unblock.md$' "$blocked_repo/docs/automation/state.md" &&
+    grep -q 'Ask the user' <<<"$out" &&
+    grep -q '^# Research unblock$' "$blocked_repo/docs/automation/research-unblock.md" &&
+    grep -q '^Phase: grill$' "$blocked_repo/docs/automation/state.md"; then
+    ok "a failed research tool is visible and records an unblock"
+  else
+    bad "a failed research tool is visible and records an unblock"
+    printf '%s\n' "$out"
+  fi
+fi
+
+if out=$(run_in "$blocked_repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" --skip 2>&1); then
+  bad "a blocked research state keeps grill-done closed"
+else
+  if grep -q 'Research is blocked' <<<"$out" &&
+    grep -q '^Phase: grill$' "$blocked_repo/docs/automation/state.md"; then
+    ok "a blocked research state keeps grill-done closed"
+  else
+    bad "a blocked research state keeps grill-done closed"
+    printf '%s\n' "$out"
+  fi
 fi
 
 domain_summary="$(grill_summary)
@@ -339,6 +411,7 @@ copy_repo "$domain_repo"
 git -C "$domain_repo" remote add origin git@github.com:testuser/domain-project.git
 run_in "$domain_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
 run_in "$domain_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+run_in "$domain_repo" ./scripts/pilot.sh research --query "shift scheduling" --fixture "$research_fixture" >/dev/null 2>&1
 if out=$(run_in "$domain_repo" ./scripts/pilot.sh grill-done --text "$domain_summary" --source "$work/missing" --skip 2>&1) &&
   grep -q 'Shift board' "$domain_repo/GLOSSARY.md" &&
   [ -f "$domain_repo/docs/adr/0009-keep-the-schedule-view-local-first.md" ] &&
@@ -355,6 +428,7 @@ copy_repo "$prototype_repo"
 git -C "$prototype_repo" remote add origin git@github.com:testuser/prototype-project.git
 run_in "$prototype_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
 run_in "$prototype_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+run_in "$prototype_repo" ./scripts/pilot.sh research --query "shift scheduling" --fixture "$research_fixture" >/dev/null 2>&1
 prototype_summary="$(grill_summary)
 ## Prototype detour
 Does SQLite work offline?"
@@ -400,6 +474,7 @@ copy_repo "$spec_repo"
 git -C "$spec_repo" remote add origin git@github.com:testuser/spec-project.git
 run_in "$spec_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
 run_in "$spec_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+run_in "$spec_repo" ./scripts/pilot.sh research --query "shift scheduling" --fixture "$research_fixture" >/dev/null 2>&1
 run_in "$spec_repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" --skip >/dev/null 2>&1
 run_in "$spec_repo" ./scripts/pilot.sh phase spec >/dev/null 2>&1
 printf '| Shift board | The agreed view of upcoming shifts. |\n' >> "$spec_repo/GLOSSARY.md"
@@ -578,6 +653,7 @@ copy_repo "$publish_repo"
 git -C "$publish_repo" remote add origin git@github.com:testuser/publish-project.git
 run_in "$publish_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
 run_in "$publish_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+run_in "$publish_repo" ./scripts/pilot.sh research --query "shift scheduling" --fixture "$research_fixture" >/dev/null 2>&1
 run_in "$publish_repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" --skip >/dev/null 2>&1
 run_in "$publish_repo" ./scripts/pilot.sh phase spec >/dev/null 2>&1
 printf '| Shift board | The agreed view of upcoming shifts. |\n' >> "$publish_repo/GLOSSARY.md"

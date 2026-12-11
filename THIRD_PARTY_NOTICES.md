@@ -88,6 +88,18 @@ BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
 - See `docs/adr/0003-context-mode-as-context-engine.md` and
   `docs/agents/context-mode.md`.
 
+## last30days (pinned copy)
+
+- Source: <https://github.com/mvanhorn/last30days-skill>
+- Installed: `tools/last30days/upstream/`, pinned in `tools/last30days/PIN`
+  at commit `3c8e96b510eff2d42de2b87468ea3210670a10b9` (v4.10.0)
+- Licence: MIT, Copyright (c) 2026 Matt Van Horn
+- Text: `tools/last30days/LICENSE`
+- Use: `./scripts/pilot.sh research` runs the pinned engine through
+  `tools/last30days/last30days.sh` to write a source-cited brief. The copy is
+  under `tools/`, not `.agents`, so no skill loader reads it. No installer
+  runs. Assets and test-only scripts are not vendored.
+
 ## Support the upstream projects
 
 Freebuff is free and ad-funded. On 2026-12-10 it had no official donation page;
