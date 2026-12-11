@@ -48,6 +48,12 @@ An umbrella spec is a plan, not a ticket, so all mode skips titles that start
 with `Spec:` and prints `skip: #N is a spec, not a ticket`. Use `--ticket N` to
 run one deliberately. Use `--exclude 2,3` for other umbrellas.
 
+An all-blocked queue is not an empty queue. Ralph prints every blocked ticket
+with its open blockers, marks a blocker whose title starts with `Human:` as
+needing a human, and exits 1. An empty ready queue exits 0. Use
+`./scripts/pilot.sh unblock --text "<one unknown>" --parent N` to add a linked
+unblock ticket; the parent becomes ready only after that ticket closes.
+
 A finished ticket that is still open blocks its children. Close it. `--exclude`
 only hides a ticket; it does not unblock its children. If the agent makes no
 changes, the loop stops non-zero and does not close the ticket, so a finished

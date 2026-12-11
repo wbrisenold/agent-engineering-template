@@ -39,6 +39,7 @@ def main():
         return fail("issue JSON must be a list")
 
     ready = []
+    blocked = []
     for issue in issues:
         if not isinstance(issue, dict) or "number" not in issue:
             continue
@@ -57,13 +58,42 @@ def main():
             blocked_by.get("nodes"), list
         ):
             return fail(f"issue #{issue['number']} has an invalid blockedBy field")
-        if any(node.get("state") == "OPEN" for node in blocked_by["nodes"]):
+        open_blockers = [
+            node for node in blocked_by["nodes"]
+            if isinstance(node, dict) and node.get("state") == "OPEN"
+        ]
+        if open_blockers:
+            blocked.append((issue, open_blockers))
             continue
         ready.append(issue["number"])
 
     if ready:
         print(min(ready))
-    return 0
+        return 0
+    if not blocked:
+        return 0
+    for issue, blockers in sorted(blocked, key=lambda pair: pair[0]["number"]):
+        human = any(
+            str(blocker.get("title", "")).strip().lower().startswith("human:")
+            for blocker in blockers
+        )
+        parts = []
+        for blocker in blockers:
+            number = blocker.get("number")
+            title = str(blocker.get("title", "")).strip()
+            if number is None:
+                parts.append("an unnamed open blocker")
+                continue
+            suffix = f" {title}" if title else ""
+            parts.append(f"#{number}{suffix} (open)")
+        label = "needs a human" if human else "blocked"
+        print(
+            f"blocked: #{issue['number']} {issue.get('title', '')} "
+            f"({label} by {', '.join(parts)})",
+            file=sys.stderr,
+        )
+    print("the ready queue is all blocked; no ticket can start", file=sys.stderr)
+    return 3
 
 
 if __name__ == "__main__":

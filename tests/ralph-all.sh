@@ -27,10 +27,25 @@ fi
 cat > "$work/blocked.json" <<'JSON'
 [{"number": 4, "title": "Blocked", "blockedBy": {"nodes": [{"number": 3, "state": "OPEN"}]}}]
 JSON
-if [ -z "$(python3 "$root/scripts/next-ticket.py" < "$work/blocked.json")" ]; then
-  ok "a blocked ticket is not startable"
+out=$(python3 "$root/scripts/next-ticket.py" < "$work/blocked.json" 2>&1) && rc=0 || rc=$?
+if [ "$rc" -eq 3 ] && grep -q 'blocked: #4 Blocked' <<<"$out" &&
+  grep -q 'all blocked' <<<"$out"; then
+  ok "an all-blocked queue reports its blockers and exits non-zero"
 else
-  bad "a blocked ticket is not startable"
+  bad "an all-blocked queue reports its blockers and exits non-zero"
+  printf '%s\n' "$out"
+fi
+
+cat > "$work/human.json" <<'JSON'
+[{"number": 8, "title": "Legal review", "blockedBy": {"nodes": [{"number": 9, "title": "Human: sign the contract", "state": "OPEN"}]}}]
+JSON
+out=$(python3 "$root/scripts/next-ticket.py" < "$work/human.json" 2>&1) && rc=0 || rc=$?
+if [ "$rc" -eq 3 ] && grep -q 'needs a human' <<<"$out" &&
+  grep -q '#9 Human: sign the contract' <<<"$out"; then
+  ok "a human blocker is reported, not invented"
+else
+  bad "a human blocker is reported, not invented"
+  printf '%s\n' "$out"
 fi
 
 if printf '[{"number": 7, "title": "Partial"}]' |
@@ -150,6 +165,42 @@ else
   else
     bad "all mode keeps the agent requirement"
     printf '%s\n' "$out"
+  fi
+fi
+
+blockedrepo="$work/blockedrepo"
+mkdir -p "$blockedrepo/bin" "$blockedrepo/scripts" "$blockedrepo/docs/automation" "$blockedrepo/fakebin"
+cp "$root/scripts/ralph.sh" "$root/scripts/next-ticket.py" "$blockedrepo/scripts/"
+cp "$sandbox/fakebin/gh" "$blockedrepo/fakebin/gh"
+printf '#!/bin/sh\nexit 0\n' > "$blockedrepo/bin/tpl"
+printf '#!/bin/sh\nexit 1\n' > "$blockedrepo/scripts/rtk.sh"
+chmod +x "$blockedrepo/bin/tpl" "$blockedrepo/scripts/rtk.sh" "$blockedrepo/fakebin/gh"
+cat > "$work/all-blocked.json" <<'JSON'
+[{"number": 4, "title": "Blocked ticket", "blockedBy": {"nodes": [{"number": 3, "title": "Open unblock", "state": "OPEN"}]}}]
+JSON
+cd "$blockedrepo"
+git init -q
+printf 'seed\n' > seed.txt
+git add -A
+git -c user.name=t -c user.email=t@t commit -qm seed
+git config user.name t
+git config user.email t@t
+export PATH="$blockedrepo/fakebin:$PATH"
+export GH_STATE="$work/all-blocked.json"
+export GH_CLOSED="$blockedrepo/closed.txt"
+export GH_MODE=queue
+if ./scripts/ralph.sh --all --agent true > "$work/all-blocked.log" 2>&1; then
+  bad "Ralph stops an all-blocked queue with a non-zero status"
+else
+  rc=$?
+  if [ "$rc" -eq 1 ] &&
+    grep -q 'blocked: #4 Blocked ticket' "$work/all-blocked.log" &&
+    grep -q 'queue is blocked' "$work/all-blocked.log" &&
+    [ ! -e "$blockedrepo/closed.txt" ]; then
+    ok "Ralph stops an all-blocked queue with a non-zero status"
+  else
+    bad "Ralph stops an all-blocked queue with a non-zero status"
+    cat "$work/all-blocked.log"
   fi
 fi
 

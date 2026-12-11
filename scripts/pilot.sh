@@ -18,6 +18,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh phase NAME
        pilot.sh grill [--conversation PATH]
        pilot.sh research --query TEXT [--fixture PATH] [--mock]
+       pilot.sh unblock --text TEXT --parent N
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
        pilot.sh prototype --begin | --answer TEXT
        pilot.sh spec --text TEXT [--title TEXT] [--publish]
@@ -639,6 +640,56 @@ PY
   printf 'Next: run Grill With Docs with this brief, then scripts/pilot.sh grill-done --text ...\n'
 }
 
+unblock_command() {
+  local text="" parent=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --text) [ "$#" -ge 2 ] || fail "--text needs a value"; text=$2; shift 2 ;;
+      --parent) [ "$#" -ge 2 ] || fail "--parent needs a value"; parent=$2; shift 2 ;;
+      *) fail "unknown unblock option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  text=$(printf '%s' "$text" | tr '\n' ' ' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+  [ -n "$text" ] || fail "unblock needs --text with the one unknown fact"
+  case "$parent" in ''|*[!0-9]*) fail "unblock needs --parent with the GitHub issue number that waits on this answer" ;; esac
+  gh_ready || fail "unblock needs gh to create the linked ticket. Ask the user, finish gh auth, then retry."
+
+  local body url number parent_id child_id
+  body=$(mktemp "${TMPDIR:-/tmp}/unblock.XXXXXX")
+  {
+    printf '## One unknown\n\n%s\n\n' "$text"
+    printf 'Parent: #%s\n\n' "$parent"
+    printf 'Do not guess the answer. Resolve this one unknown, record the evidence, then close this ticket. The parent becomes ready only when this ticket closes.\n'
+  } >"$body"
+  if ! url=$(gh issue create --title "Unblock: $text" --body-file "$body" --label ready-for-agent 2>&1); then
+    rm -f "$body"
+    printf '%s\n' "$url" >&2
+    fail "The unblock ticket was not created. Ask the user, or fix gh and retry."
+  fi
+  rm -f "$body"
+  url=$(printf '%s\n' "$url" | tail -1)
+  case "${url##*/}" in
+    ''|*[!0-9]*) fail "The unblock ticket URL has no number: $url" ;;
+  esac
+  number=${url##*/}
+  record_field Unblock "#$number"
+  record_field UnblockParent "#$parent"
+  record_field UnblockUrl "$url"
+
+  parent_id=$(gh issue view "$parent" --json id -q .id 2>/dev/null) ||
+    fail "Unblock ticket created at $url, but the parent #$parent was not readable. Link it before work starts."
+  child_id=$(gh issue view "$number" --json id -q .id 2>/dev/null) ||
+    fail "Unblock ticket created at $url, but its ID was not readable. Link it before work starts."
+  if ! gh api graphql \
+    -f query='mutation($issue:ID!,$blocking:ID!){addBlockedBy(input:{issueId:$issue,blockingIssueId:$blocking}){issue{number}}}' \
+    -F issue="$parent_id" -F blocking="$child_id" >/dev/null 2>&1; then
+    fail "Unblock ticket created at $url, but linking it to #$parent failed. Fix the link before work starts."
+  fi
+  printf 'Unblock ticket: %s\n' "$url"
+  printf 'Parent #%s is blocked until #%s closes. Ralph drains the unblock ticket first.\n' "$parent" "$number"
+}
+
 grill_done() {
   local text="" source_arg="" limit=5 confirm=0 skip=0
   while [ $# -gt 0 ]; do
@@ -1237,6 +1288,7 @@ case "$command" in
   phase) shift; set_phase "${1:-}" ;;
   grill) shift; grill "$@" ;;
   research) shift; research_command "$@" ;;
+  unblock) shift; unblock_command "$@" ;;
   grill-done) shift; grill_done "$@" ;;
   prototype) shift; prototype_command "$@" ;;
   spec) shift; spec_command "$@" ;;

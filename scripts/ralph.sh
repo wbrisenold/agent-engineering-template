@@ -170,7 +170,13 @@ inline_prepare() {
   local current_ticket title
   current_ticket=$ticket_arg
   if [ -z "$current_ticket" ]; then
-    if ! current_ticket=$(next_ticket); then
+    local rc=0
+    current_ticket=$(next_ticket) || rc=$?
+    if [ "$rc" -eq 3 ]; then
+      printf 'stopping: the ready queue is blocked; see the blockers above\n' >&2
+      return 1
+    fi
+    if [ "$rc" -ne 0 ]; then
       printf 'stopping: the ticket queue could not be read\n' >&2
       return 1
     fi
@@ -254,7 +260,13 @@ for i in $(seq 1 "$iterations"); do
   fi
   current_ticket=$ticket_arg
   if [ -z "$current_ticket" ]; then
-    if ! current_ticket=$(next_ticket); then
+    rc=0
+    current_ticket=$(next_ticket) || rc=$?
+    if [ "$rc" -eq 3 ]; then
+      printf 'stopping: the ready queue is blocked; see the blockers above\n' >&2
+      exit 1
+    fi
+    if [ "$rc" -ne 0 ]; then
       printf 'stopping: the ticket queue could not be read\n' >&2
       exit 1
     fi

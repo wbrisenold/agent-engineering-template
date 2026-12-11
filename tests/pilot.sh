@@ -257,6 +257,51 @@ else
   printf '%s\n' "$out"
 fi
 
+unblock_bin="$work/unblock-bin"
+mkdir -p "$unblock_bin"
+cat >"$unblock_bin/gh" <<'SH'
+#!/bin/sh
+case "$1 $2" in
+  "auth status") exit 0 ;;
+  "issue create") printf 'https://github.com/testuser/control-center/issues/77\n' ;;
+  "issue view")
+    case "$3" in
+      12) printf 'I_parent_12\n' ;;
+      77) printf 'I_child_77\n' ;;
+      *) exit 1 ;;
+    esac ;;
+  "api graphql") exit 0 ;;
+  *) exit 1 ;;
+esac
+SH
+chmod +x "$unblock_bin/gh"
+run_unblock_in() {
+  local dir=$1
+  shift
+  (cd "$dir" && HOME="$fake_home" PATH="$unblock_bin:$PATH" "$@")
+}
+if out=$(run_unblock_in "$repo" ./scripts/pilot.sh unblock --text "Does the supplier API accept offline keys?" --parent 12 2>&1) &&
+  grep -q '^Unblock: #77$' "$state" &&
+  grep -q '^UnblockParent: #12$' "$state" &&
+  grep -q '^UnblockUrl: https://github.com/testuser/control-center/issues/77$' "$state" &&
+  grep -q 'blocked until #77 closes' <<<"$out"; then
+  ok "an unknown creates one linked unblock ticket"
+else
+  bad "an unknown creates one linked unblock ticket"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh unblock --text "Does the supplier API accept offline keys?" --parent 12 2>&1); then
+  bad "unblock asks the user when gh is not ready"
+else
+  if grep -q 'Ask the user' <<<"$out"; then
+    ok "unblock asks the user when gh is not ready"
+  else
+    bad "unblock asks the user when gh is not ready"
+    printf '%s\n' "$out"
+  fi
+fi
+
 agency_source="$work/agency-source"
 mkdir -p "$agency_source/engineering"
 printf '%s\n' '{"divisions": {"engineering": {}}}' >"$agency_source/divisions.json"

@@ -161,6 +161,23 @@ commits the throwaway work on that branch, writes
 records `Prototype: answered`. It never merges the branch. Rerun `grill-done`
 to advance to spec with the answer; the spec can link the answer file.
 
+## Unblock ticket
+
+When one unknown fact stops the work, create one linked unblock ticket instead
+of guessing:
+
+```bash
+./scripts/pilot.sh unblock --text "Does the supplier API accept offline keys?" --parent 42
+```
+
+The new ticket carries `ready-for-agent` and the parent is blocked by it with a
+native GitHub edge. Ralph drains the unblock ticket first. The parent becomes
+ready only after the unblock ticket closes. The command records `Unblock`,
+`UnblockParent` and `UnblockUrl`. Without `gh` it fails and asks the user; it
+never writes a guessed answer or a fake ticket. A ticket-plan cycle is refused
+by `tickets`, and a time budget or human-only blocker stops the chain with a
+visible reason.
+
 ## Spec
 
 When the grill has advanced to spec, write the spec without a second
