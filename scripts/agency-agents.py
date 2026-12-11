@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install selected agency-agents as Freebuff project skills.
+"""Find or install agency-agents as Freebuff project skills.
 
 Reads the agency-agents Markdown directly. It does not run the checkout's
 installer. Freebuff reads project skills from .agents/skills; it does not
@@ -7,7 +7,9 @@ document loading .claude/agents subagents.
 """
 import argparse
 import json
+import os
 import re
+import shlex
 import subprocess
 import sys
 from datetime import date
@@ -16,6 +18,51 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "msitarzewski/agency-agents"
 SOURCE_URL = "https://github.com/msitarzewski/agency-agents"
+
+STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "build", "by", "can",
+    "create", "do", "for", "from", "get", "has", "have", "i", "in",
+    "into", "is", "it", "its", "make", "my", "new", "of", "on", "or",
+    "our", "project", "so", "some", "that", "the", "their", "them", "then",
+    "there", "these", "they", "this", "to", "use", "user", "users", "using",
+    "want", "we", "what", "when", "where", "which", "who", "why", "will",
+    "with", "you", "your",
+}
+ALIASES = {
+    "accessible": "accessibility",
+    "a11y": "accessibility",
+    "app": "app",
+    "apps": "app",
+    "application": "app",
+    "applications": "app",
+    "apis": "api",
+    "designs": "design",
+    "designer": "design",
+    "designing": "design",
+    "visual": "design",
+    "docs": "documentation",
+    "doc": "documentation",
+    "documentation": "documentation",
+    "games": "game",
+    "gaming": "game",
+    "interfaces": "ui",
+    "interface": "ui",
+    "ios": "mobile",
+    "android": "mobile",
+    "machine": "ai",
+    "learning": "ai",
+    "ml": "ai",
+    "qa": "testing",
+    "quality": "testing",
+    "tests": "testing",
+    "test": "testing",
+    "testing": "testing",
+    "systems": "system",
+    "sales": "sales",
+    "support": "support",
+}
+TOKEN_RE = re.compile(r"[a-z0-9]+")
+FALLBACK_NAMES = {"product manager", "ui designer", "frontend developer"}
 
 
 def slugify(text):
@@ -121,11 +168,159 @@ def resolve(agents, token):
     raise SystemExit(f"Unknown agency agent: {token}")
 
 
+def query_terms(text):
+    terms = set()
+    for raw in TOKEN_RE.findall(text.lower()):
+        if len(raw) < 2 or raw in STOPWORDS:
+            continue
+        term = ALIASES.get(raw, raw)
+        if term not in STOPWORDS:
+            terms.add(term)
+    return terms
+
+
+def resolve_source(value):
+    source_arg = value or os.environ.get("AGENCY_AGENTS_SOURCE")
+    if not source_arg:
+        default_source = Path("/tmp/agency-agents")
+        if default_source.is_dir():
+            source_arg = str(default_source)
+    if not source_arg:
+        raise SystemExit(
+            "Pass --source or set AGENCY_AGENTS_SOURCE. Clone the roster first: "
+            f"git clone {SOURCE_URL} /tmp/agency-agents"
+        )
+    return Path(source_arg).expanduser().resolve()
+
+
+def find_main(argv):
+    parser = argparse.ArgumentParser(
+        prog="agency-agents.py find",
+        description="Rank agency-agents from a Grill summary. It writes nothing.",
+    )
+    parser.add_argument(
+        "--source",
+        help="local agency-agents checkout (default: AGENCY_AGENTS_SOURCE or /tmp/agency-agents)",
+    )
+    parser.add_argument("--text", action="append", default=[], help="Grill summary; repeatable")
+    parser.add_argument("--text-file", action="append", default=[], help="file with a Grill summary")
+    parser.add_argument("--division", action="append", default=[], help="limit to a division")
+    parser.add_argument("--limit", type=int, default=5, help="number of matches to show (default 5)")
+    parser.add_argument("--json", action="store_true", help="print JSON only")
+    args = parser.parse_args(argv)
+
+    if not 1 <= args.limit <= 20:
+        parser.error("--limit must be between 1 and 20")
+
+    parts = list(args.text)
+    for filename in args.text_file:
+        try:
+            parts.append(Path(filename).read_text(encoding="utf-8"))
+        except OSError as error:
+            raise SystemExit(f"Cannot read Grill summary: {error}")
+    query = " ".join(part.strip() for part in parts if part.strip())
+    if not query:
+        raise SystemExit("Provide the Grill summary with --text or --text-file.")
+
+    source = resolve_source(args.source)
+    divisions, agents = load_agents(source)
+    wanted_divisions = set()
+    for value in args.division:
+        for division in (part.strip() for part in value.split(",") if part.strip()):
+            if division not in divisions:
+                raise SystemExit(f"Unknown division: {division}")
+            wanted_divisions.add(division)
+    pool = [
+        agent for agent in agents
+        if not wanted_divisions or agent["division"] in wanted_divisions
+    ]
+
+    wanted = query_terms(query)
+    matches = []
+    for agent in pool:
+        name_terms = query_terms(agent["name"])
+        description_terms = query_terms(agent["description"])
+        division_terms = query_terms(agent["division"].replace("-", " "))
+        score = 0
+        matched = set()
+        for terms, weight in (
+            (description_terms, 3),
+            (division_terms, 2),
+            (name_terms, 5),
+        ):
+            hits = terms & wanted
+            if hits:
+                score += len(hits) * weight
+                matched |= hits
+        if score:
+            matches.append({**agent, "score": score, "matched": sorted(matched)})
+    fallback = False
+    if not matches and not wanted_divisions:
+        for agent in pool:
+            if agent["name"].strip().lower() in FALLBACK_NAMES:
+                matches.append({
+                    **agent,
+                    "score": 0,
+                    "matched": [],
+                    "fallback": True,
+                })
+        fallback = bool(matches)
+    matches.sort(key=lambda agent: (-agent["score"], agent["name"].lower(), agent["slug"]))
+    top = matches[:args.limit]
+    install = [agent["slug"] for agent in top]
+    commit = source_commit(source)
+
+    if args.json:
+        print(json.dumps({
+            "source": str(source),
+            "commit": commit,
+            "query": query,
+            "fallback": fallback,
+            "matches": [
+                {
+                    "name": agent["name"],
+                    "slug": agent["slug"],
+                    "division": agent["division"],
+                    "path": agent["path"],
+                    "score": agent["score"],
+                    "matched": agent["matched"],
+                    "fallback": agent.get("fallback", False),
+                }
+                for agent in top
+            ],
+            "install": install,
+        }, indent=2))
+        return 0
+
+    print(f"source: {source} ({commit[:12]})")
+    print(f"grill: {query}")
+    print(f"matches: {len(matches)}" + (f" (showing {len(top)})" if len(matches) > len(top) else ""))
+    if fallback:
+        print("No direct keyword match; showing generic starter roles for review.")
+    if not top:
+        print("No agency agent matches this Grill summary.")
+        return 0
+    for index, agent in enumerate(top, 1):
+        print(f"  {index}. {agent['name']} ({agent['division']}) score={agent['score']}")
+        print(f"     why: {', '.join(agent['matched']) or 'generic starter role'}")
+        print(f"     skill: agency-{agent['slug']}")
+    print("\nReview the matches, then confirm with --yes:")
+    print(
+        "  ./bin/tpl agency --source " + shlex.quote(str(source))
+        + " --agent " + ",".join(install)
+    )
+    print("The finder is read-only; it copied nothing. Add --yes after review.")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Install selected agency-agents as Freebuff project skills."
     )
-    parser.add_argument("--source", required=True, help="local agency-agents checkout")
+    parser.add_argument(
+        "--source",
+        help="local agency-agents checkout (default: AGENCY_AGENTS_SOURCE or /tmp/agency-agents)",
+    )
     parser.add_argument("--dest", default=".agents/skills", help="skill directory")
     parser.add_argument("--division", action="append", default=[], help="division, comma-separated")
     parser.add_argument("--agent", action="append", default=[], help="agent, comma-separated")
@@ -136,7 +331,7 @@ def main():
     parser.add_argument("--force", action="store_true", help="replace an existing skill")
     args = parser.parse_args()
 
-    source = Path(args.source).expanduser().resolve()
+    source = resolve_source(args.source)
     dest = Path(args.dest).expanduser()
     if not dest.is_absolute():
         dest = (ROOT / dest).resolve()
@@ -215,4 +410,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "find":
+        sys.exit(find_main(sys.argv[2:]))
     sys.exit(main())

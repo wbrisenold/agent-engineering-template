@@ -79,6 +79,8 @@ state="$repo/docs/automation/state.md"
 if [ "$rc" -eq 0 ] && [ "$(head -1 "$repo/README.md")" = "# Control Center" ] &&
   grep -q '^Mode: pilot$' "$state" && grep -q '^Phase: setup$' "$state" &&
   grep -q '^Task: Pilot: Control Center$' "$state" &&
+  grep -q '^Requirements: .*what kind of project this is' "$state" &&
+  grep -q '^Requirements: .*grill-done' "$state" &&
   grep -q '^Next: .*setup-matt-pocock-skills' "$state"; then
   ok "fresh start runs the setup and writes the record"
 else
@@ -124,6 +126,99 @@ if grep -q 'Phase: grill' <<<"$out" && grep -q 'Next: .*Grill With Docs' <<<"$ou
   ok "status shows the current phase and next action"
 else
   bad "status shows the current phase and next action"
+  printf '%s\n' "$out"
+fi
+
+out=$(run_in "$repo" ./scripts/pilot.sh status 2>&1)
+if grep -q 'Next: .*Ask first what kind of project' <<<"$out" &&
+  grep -q 'grill-done' <<<"$out" &&
+  grep -q 'what the user wants to make' <<<"$out"; then
+  ok "grill starts with the product questions and ends with grill-done"
+else
+  bad "grill starts with the product questions and ends with grill-done"
+  printf '%s\n' "$out"
+fi
+
+if grep -q 'What kind of project is this?' "$root/AGENTS.md" &&
+  grep -q 'What do you want to make?' "$root/AGENTS.md" &&
+  grep -q 'Do not ask whether' "$root/AGENTS.md" &&
+  grep -q 'grill-done' "$root/AGENTS.md" &&
+  grep -q 'What kind of project is this?' "$root/docs/agents/pilot.md" &&
+  grep -q 'What do you want to make?' "$root/docs/agents/pilot.md" &&
+  grep -q 'grill-done' "$root/docs/agents/pilot.md" &&
+  grep -q 'what kind of project this is' "$root/docs/engineering/workflow.md" &&
+  grep -q 'grill-done' "$root/docs/engineering/workflow.md"; then
+  ok "Pilot docs open Grill with the product questions and grill-done"
+else
+  bad "Pilot docs open Grill with the product questions and grill-done"
+fi
+
+agency_source="$work/agency-source"
+mkdir -p "$agency_source/engineering"
+printf '%s\n' '{"divisions": {"engineering": {}}}' >"$agency_source/divisions.json"
+cat >"$agency_source/engineering/engineering-frontend-developer.md" <<'MD'
+---
+name: Frontend Developer
+description: Modern web UI, accessibility and performance.
+---
+# Frontend Developer
+MD
+
+if out=$(run_in "$repo" ./scripts/pilot.sh phase spec 2>&1); then
+  bad "phase spec is refused until grill-done"
+else
+  if grep -q 'grill-done' <<<"$out" && grep -q '^Phase: grill$' "$state"; then
+    ok "phase spec is refused until grill-done"
+  else
+    bad "phase spec is refused until grill-done"
+    printf '%s\n' "$out"
+  fi
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "accessible web interface" --source "$work/missing" 2>&1); then
+  bad "a missing finder source keeps phase grill"
+else
+  if grep -q '^Phase: grill$' "$state"; then
+    ok "a missing finder source keeps phase grill"
+  else
+    bad "a missing finder source keeps phase grill"
+    printf '%s\n' "$out"
+  fi
+fi
+
+skip_repo="$work/skip-child"
+copy_repo "$skip_repo"
+git -C "$skip_repo" remote add origin git@github.com:testuser/skip-project.git
+run_in "$skip_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
+run_in "$skip_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+if out=$(run_in "$skip_repo" ./scripts/pilot.sh grill-done --text "web" --source "$work/missing" --skip 2>&1) &&
+  grep -q '^Agency: skipped:finder-unavailable$' "$skip_repo/docs/automation/state.md" &&
+  grep -q '^Phase: spec$' "$skip_repo/docs/automation/state.md"; then
+  ok "an explicit skip records the finder result and advances"
+else
+  bad "an explicit skip records the finder result and advances"
+  printf '%s\n' "$out"
+fi
+
+out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "accessible web interface" --source "$agency_source" 2>&1)
+if grep -q 'frontend-developer' <<<"$out" &&
+  grep -q 'No agents copied' <<<"$out" &&
+  grep -q '^Phase: grill$' "$state" &&
+  ! grep -q '^Agency:' "$state" &&
+  [ ! -e "$repo/.agents/skills/agency-frontend-developer" ]; then
+  ok "grill-done shows matches without copying"
+else
+  bad "grill-done shows matches without copying"
+  printf '%s\n' "$out"
+fi
+
+out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "accessible web interface" --source "$agency_source" --yes 2>&1)
+if grep -q '^Agency: installed:frontend-developer$' "$state" &&
+  grep -q '^Phase: spec$' "$state" &&
+  [ -f "$repo/.agents/skills/agency-frontend-developer/SKILL.md" ]; then
+  ok "grill-done installs a confirmed match and advances"
+else
+  bad "grill-done installs a confirmed match and advances"
   printf '%s\n' "$out"
 fi
 

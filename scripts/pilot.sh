@@ -15,6 +15,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh status [--brief]
        pilot.sh resume
        pilot.sh phase NAME
+       pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
        pilot.sh concern TEXT
 TXT
 }
@@ -125,7 +126,7 @@ PY
 next_for() {
   case "$1" in
     setup) printf '%s' "Follow .agents/skills/setup-matt-pocock-skills/SKILL.md, then run scripts/pilot.sh phase grill" ;;
-    grill) printf '%s' "Run Grill With Docs; record glossary terms and ADRs, then run scripts/pilot.sh phase spec" ;;
+    grill) printf '%s' "Run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. At the end, run scripts/pilot.sh grill-done --text '<the project and what you want to make>'; review the matches, then rerun with --yes to install or --skip" ;;
     spec) printf '%s' "Run To Spec; publish the spec, then run scripts/pilot.sh phase tickets" ;;
     tickets) printf '%s' "Run To Tickets with blocking edges, then run scripts/pilot.sh phase implement" ;;
     implement) printf '%s' "Run the first unblocked ticket with Ralph" ;;
@@ -142,7 +143,7 @@ show_status() {
     printf 'No active Pilot.\n'
     return 0
   fi
-  local task phase next_action head_recorded head_now files digest path entry expected current
+  local task phase next_action agency head_recorded head_now files digest path entry expected current
   task=$(field Task)
   phase=$(field Phase)
   next_action=$(field Next)
@@ -150,6 +151,8 @@ show_status() {
     printf 'Pilot: %s | %s\n' "${phase:--}" "$next_action"
   else
     printf 'Pilot: %s\nPhase: %s\nNext: %s\n' "${task:--}" "${phase:--}" "$next_action"
+    agency=$(field Agency)
+    [ -z "$agency" ] || printf 'Agency: %s\n' "$agency"
   fi
 
   head_recorded=$(field HEAD)
@@ -222,7 +225,7 @@ start() {
     --task "Pilot: $title" \
     --mode pilot \
     --phase setup \
-    --requirements "Run the setup skill once; then Grill With Docs; keep the record current" \
+    --requirements "Run the setup skill once; then Grill With Docs by asking what kind of project this is and what the user wants to make; finish the grill with grill-done; keep the record current" \
     --files "AGENTS.md,GLOSSARY.md,README.md" \
     --next "$(next_for setup)" \
     --validation "pilot start; init-repo.sh" \
@@ -245,6 +248,20 @@ set_phase() {
     *) fail "unknown phase: $target (known: $phases)" ;;
   esac
   is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  if [ "$target" = spec ]; then
+    local current agency
+    current=$(field Phase)
+    case "$current" in
+      setup) fail "Finish setup and grill before phase spec." ;;
+      grill)
+        agency=$(field Agency)
+        case "$agency" in
+          installed|installed:*|none|skipped|skipped:*) ;;
+          *) fail "Run scripts/pilot.sh grill-done --text '<Grill summary>' before phase spec." ;;
+        esac
+        ;;
+    esac
+  fi
   local next_action
   next_action=$(next_for "$target") || fail "no next action for phase $target"
   python3 - "$state" "$target" "$next_action" <<'PY'
@@ -253,6 +270,8 @@ import sys
 
 path, phase, next_action = sys.argv[1], sys.argv[2], sys.argv[3]
 lines = open(path, encoding="utf-8").read().splitlines()
+if phase == "grill":
+    lines = [line for line in lines if not line.startswith("Agency: ")]
 now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 seen_phase = False
 seen_next = False
@@ -292,6 +311,111 @@ PY
   printf 'phase: %s\nNext: %s\n' "$target" "$next_action"
 }
 
+record_agency() {
+  local value=$1
+  python3 - "$state" "$value" <<'PY'
+import os
+import sys
+import tempfile
+
+path, value = sys.argv[1], sys.argv[2]
+lines = open(path, encoding="utf-8").read().splitlines()
+seen = False
+out = []
+for line in lines:
+    if line.startswith("Agency: "):
+        out.append("Agency: " + value)
+        seen = True
+    else:
+        out.append(line)
+if not seen:
+    for index, line in enumerate(out):
+        if line.startswith("Phase: "):
+            out.insert(index + 1, "Agency: " + value)
+            break
+    else:
+        out.append("Agency: " + value)
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", prefix=".state.")
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(out) + "\n")
+    os.replace(tmp, path)
+except Exception:
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    raise
+PY
+}
+
+grill_done() {
+  local text="" source_arg="" limit=5 confirm=0 skip=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --text) [ $# -ge 2 ] || fail "--text needs a value"; text=$2; shift 2 ;;
+      --source) [ $# -ge 2 ] || fail "--source needs a value"; source_arg=$2; shift 2 ;;
+      --limit) [ $# -ge 2 ] || fail "--limit needs a value"; limit=$2; shift 2 ;;
+      --yes) confirm=1; shift ;;
+      --skip) skip=1; shift ;;
+      *) fail "unknown grill-done option: $1" ;;
+    esac
+  done
+  [ -n "$text" ] || fail "grill-done needs --text with the Grill summary"
+  [ "$confirm" -eq 1 ] && [ "$skip" -eq 1 ] && fail "use --yes or --skip, not both"
+  case "$limit" in ''|*[!0-9]*) fail "--limit needs a positive number" ;; esac
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  [ "$(field Phase)" = grill ] || fail "grill-done runs in phase grill; current phase: $(field Phase)"
+
+  local -a find_args=(--text "$text" --limit "$limit")
+  [ -n "$source_arg" ] && find_args+=(--source "$source_arg")
+  local human json source slugs count fallback
+  if ! human=$(./bin/tpl agency find "${find_args[@]}" 2>&1); then
+    printf '%s\n' "$human" >&2
+    if [ "$skip" -eq 1 ]; then
+      record_agency "skipped:finder-unavailable"
+      printf 'Finder unavailable; recorded an explicit skip.\n'
+      set_phase spec
+      return 0
+    fi
+    fail "The agency finder did not run. Fix the source, then retry. Phase stays grill."
+  fi
+  printf '%s\n' "$human"
+  if ! json=$(./bin/tpl agency find "${find_args[@]}" --json 2>&1); then
+    printf '%s\n' "$json" >&2
+    fail "The agency finder JSON did not run. Phase stays grill."
+  fi
+  source=$(printf '%s' "$json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["source"])') ||
+    fail "The agency finder returned no source. Phase stays grill."
+  slugs=$(printf '%s' "$json" | python3 -c 'import json,sys; print(",".join(json.load(sys.stdin)["install"]))') ||
+    fail "The agency finder returned no selection. Phase stays grill."
+  count=$(printf '%s' "$json" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["install"]))') ||
+    fail "The agency finder returned no count. Phase stays grill."
+  fallback=$(printf '%s' "$json" | python3 -c 'import json,sys; print(str(json.load(sys.stdin).get("fallback", False)).lower())') || true
+
+  if [ "$skip" -eq 1 ]; then
+    record_agency "skipped"
+    printf 'Agency finder recorded: skipped.\n'
+    set_phase spec
+    return 0
+  fi
+  if [ "$confirm" -ne 1 ]; then
+    printf '\nNo agents copied. Rerun with --yes to install these matches, or --skip to record no agents.\n'
+    return 0
+  fi
+  if [ "$count" -eq 0 ]; then
+    record_agency "none"
+    printf 'Agency finder recorded: no matches.\n'
+  else
+    [ "$fallback" = true ] && printf 'Installing the reviewed fallback starter roles.\n'
+    ./bin/tpl agency --source "$source" --agent "$slugs" --yes ||
+      fail "The agency install failed. Phase stays grill."
+    record_agency "installed:$slugs"
+    printf 'Agency finder recorded: installed %s.\n' "$slugs"
+  fi
+  set_phase spec
+}
+
 concern() {
   [ "${1:-}" = "--" ] && shift
   local text="$*"
@@ -314,14 +438,14 @@ concern() {
     --task "Concern: $text" \
     --mode pilot \
     --phase "$phase" \
-    --requirements "Concern: $text. One flow: Grill With Docs, To Spec, To Tickets, Implement, Retro." \
+    --requirements "Concern: $text. One flow: Grill With Docs (end with grill-done), To Spec, To Tickets, Implement, Retro." \
     --files "$files" \
     --next "$next_action" \
     --validation "pilot concern" \
     --notes "One concern flow; the agent runs the skills" >/dev/null
 
   local steps=(
-    "Grill With Docs|grill and domain-model; write the glossary and ADRs.|spec"
+    "Grill With Docs|grill and domain-model; finish with grill-done; write the glossary and ADRs.|spec"
     "To Spec|synthesize the spec and publish it.|tickets"
     "To Tickets|tracer bullets with blocking edges.|implement"
     "Implement one ticket|TDD and Code Review are inside.|retro"
@@ -356,6 +480,7 @@ case "$command" in
     printf 'Resuming.\n'
     show_status ;;
   phase) shift; set_phase "${1:-}" ;;
+  grill-done) shift; grill_done "$@" ;;
   concern) shift; concern "$@" ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;

@@ -33,6 +33,14 @@ description: Visual design systems and interaction patterns.
 # UI Designer
 You design the interface.
 MD
+cat >"$source_dir/engineering/engineering-backend-developer.md" <<'MD'
+---
+name: Backend Developer
+description: APIs, databases and payments.
+---
+# Backend Developer
+You build server systems.
+MD
 git -C "$source_dir" init -q
 git -C "$source_dir" config user.email agency@example.com
 git -C "$source_dir" config user.name Agency
@@ -54,6 +62,65 @@ if ./bin/tpl agency --source "$source_dir" --dest "$dest" --agent frontend-devel
 fi
 ./bin/tpl agency --source "$source_dir" --dest "$dest" --agent frontend-developer --dry-run >/dev/null
 [ ! -e "$dest/agency-frontend-developer" ] || fail 'dry run wrote a skill'
+AGENCY_AGENTS_SOURCE="$source_dir" ./bin/tpl agency --dest "$dest" --agent frontend-developer --dry-run >/dev/null
+
+if ./bin/tpl agency find --source "$source_dir" --text "" >/dev/null 2>&1; then
+  fail 'agency finder accepted an empty Grill summary'
+fi
+if ./bin/tpl agency find --source "$work/missing" --text "web" >/dev/null 2>&1; then
+  fail 'agency finder accepted a missing source'
+fi
+
+human=$(./bin/tpl agency find --source "$source_dir" --text "accessible web interface" --limit 1)
+grep -q 'Review the matches' <<<"$human" || fail 'finder does not ask for review'
+if grep -q '^  ./bin/tpl agency.*--yes' <<<"$human"; then
+  fail 'finder pre-fills consent with --yes'
+fi
+
+./bin/tpl agency find --source "$source_dir" --text "accessible web interface" \
+  --limit 1 --json >"$work/find-web.json"
+python3 - "$work/find-web.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data["matches"][0]["slug"] == "frontend-developer", data
+assert data["install"] == ["frontend-developer"], data
+PY
+
+./bin/tpl agency find --source "$source_dir" --text "visual design system" \
+  --limit 1 --json >"$work/find-design.json"
+python3 - "$work/find-design.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data["matches"][0]["slug"] == "ui-designer", data
+PY
+
+./bin/tpl agency find --source "$source_dir" --text "web accessibility" \
+  --division design --json >"$work/find-filtered.json"
+python3 - "$work/find-filtered.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data["matches"] == [], data
+PY
+
+./bin/tpl agency find --source "$source_dir" --text "a sleep tracker for shift workers" \
+  --json >"$work/find-fallback.json"
+python3 - "$work/find-fallback.json" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data["fallback"] is True, data
+assert data["matches"], data
+PY
+
+[ -z "$(find "$dest" -mindepth 1 -print -quit 2>/dev/null)" ] ||
+  fail 'the finder wrote a skill'
 
 ./bin/tpl agency --source "$source_dir" --dest "$dest" --agent frontend-developer --yes >/dev/null
 [ -f "$dest/agency-frontend-developer/SKILL.md" ] || fail 'agent skill was not created'

@@ -43,7 +43,10 @@ checks cover:
 - C39-C47 cover the Context Mode route, template identity and the initialize
   flow.
 - C48-C52 cover the Pilot, the all-ticket Ralph, harness pointers, doc truth
-  and the trust boundary.
+  and the trust boundary. C48 also proves the Pilot's grill next action asks
+  what kind of project this is, what the user wants to make, runs the agency
+  finder, refuses `grill → spec` without a recorded result, and installs a
+  confirmed match end to end.
 - C56 builds a temporary child, runs `./bin/tpl core --yes`, and proves the
   child gate passes after the extra layers are removed.
 - C57 builds two temporary children: one runs init with `--blank`, one runs
@@ -53,7 +56,9 @@ checks cover:
 - C58 runs the agency-agents adapter against a fixture checkout. It refuses an
   empty selection and a copy without consent, writes a real `SKILL.md` and a
   source lock to a temp skill directory, does not run the checkout's installer,
-  and does not create `.claude/agents`.
+  and does not create `.claude/agents`. The finder ranks the fixture from a
+  Grill summary, filters by division, falls back to starter roles, writes
+  nothing, refuses empty text, and prints no consent pre-filled.
 
 ## Rules
 

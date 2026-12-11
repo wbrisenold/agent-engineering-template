@@ -119,7 +119,7 @@ skip). It does not create a GitHub repository and does not push.
 ./bin/tpl check     # the quality gate
 ./bin/tpl core      # remove the extra layers from a derived project
 ./bin/tpl blank     # remove template credits and empty the README
-./bin/tpl agency    # install selected agency-agents as Freebuff skills
+./bin/tpl agency    # find or install agency-agents as Freebuff skills
 ./bin/tpl hooks     # install the local pre-push guard
 ./bin/tpl help      # every command, one line each
 ```
@@ -165,6 +165,25 @@ git clone https://github.com/msitarzewski/agency-agents /tmp/agency-agents
 git -C /tmp/agency-agents checkout <pinned-commit>
 ./bin/tpl agency --source /tmp/agency-agents --division engineering --yes
 ```
+
+At the end of Grill, the Pilot runs:
+
+```bash
+./scripts/pilot.sh grill-done --text "a web app for shift workers"
+```
+
+It runs the finder, records the result, and advances to spec only after you
+rerun with `--yes` to install the matches or `--skip` to choose no agents.
+The finder alone is read-only:
+
+```bash
+./bin/tpl agency find --text "a web app for shift workers" --limit 5
+```
+
+It ranks the roster and prints the install command without consent pre-filled.
+It uses `/tmp/agency-agents` or `AGENCY_AGENTS_SOURCE` when `--source` is
+absent. An empty or product-only summary gets a small generic starter set;
+review it before you install.
 
 The roster is opt-in; no agency agent is copied by default. The adapter reads
 the agent Markdown and writes `SKILL.md` directly into `.agents/skills`; it does

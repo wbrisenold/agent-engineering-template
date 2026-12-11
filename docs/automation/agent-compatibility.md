@@ -92,6 +92,25 @@ git -C /tmp/agency-agents checkout <pinned-commit>
 ./bin/tpl agency --source /tmp/agency-agents --division engineering --yes
 ```
 
+At the end of Grill, the Pilot runs:
+
+```bash
+./scripts/pilot.sh grill-done --text "a web app for shift workers"
+```
+
+It runs the finder, records the result, and advances to spec only after you
+rerun with `--yes` to install the matches or `--skip` to choose no agents.
+The finder alone is read-only:
+
+```bash
+./bin/tpl agency find --text "a web app for shift workers" --limit 5
+```
+
+It ranks the roster, prints the matches and the install command without
+consent pre-filled, and writes nothing. It uses `/tmp/agency-agents` or
+`AGENCY_AGENTS_SOURCE` when `--source` is absent. An empty or product-only
+summary gets a small generic starter set; review it before installation.
+
 Use `--agent` for one agent, `--all` for the whole roster, `--dry-run` first,
 and `--force` to replace an existing skill. The adapter makes no network calls,
 does not execute the checkout, and does not create `.claude/agents`. It writes

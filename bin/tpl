@@ -42,7 +42,7 @@ The one command interface. Project commands come from config/project.env.
   context        report, configure or remove the Freebuff Context Mode entries
   core           remove the extra layers from a derived project
   blank          remove template credits and empty the README
-  agency         install selected agency-agents as Freebuff skills
+  agency         find or install agency-agents as Freebuff skills
   concern        record a concern and print the one Grill → Spec → Tickets → Implement → Retro flow
   hooks          install the local pre-push guard
   ralph          run the bounded ticket queue; --all drains every ready ticket

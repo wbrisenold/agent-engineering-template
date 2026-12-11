@@ -43,11 +43,37 @@ guardrails still apply: keep the canonical instructions canonical, keep the
 harness pointer short, keep existing domain docs, and create only missing
 labels.
 
+## Grill
+
+When setup is done, the first grill round is about the product. Ask:
+
+- What kind of project is this?
+- What do you want to make?
+
+Then ask for the target user and the first useful outcome. Do not ask whether
+to keep the template, whether setup is enough, or whether to continue. The
+template and setup are already decided. A setup-only run is the user's
+decision, not the opening question; if the user says it, record it and run
+`./scripts/pilot.sh phase done`.
+
+At the end of the grill, run:
+
+```bash
+./scripts/pilot.sh grill-done --text "a web app for shift workers"
+```
+
+It runs the read-only finder and records the result. Review the matches, then
+rerun with `--yes` to install them or `--skip` to choose no agents. It advances
+to spec only after one of those flags; `phase spec` refuses while no finder
+result is recorded. Use `--source` when the checkout is not at
+`/tmp/agency-agents` or `AGENCY_AGENTS_SOURCE`. If no checkout exists, give
+the documented clone command; do not invent a match.
+
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
-validation and file digests. The Pilot is the only writer of the Pilot fields.
-An old checkpoint without them stays valid.
+validation, file digests and the agency result (`Agency`). The Pilot is the
+only writer of the Pilot fields. An old checkpoint without them stays valid.
 
 ## Session start
 

@@ -40,6 +40,27 @@ action to `docs/automation/state.md`, and resumes that record in a later
 session. `scripts/pilot.sh status` shows the phase and next action; `resume`
 also reports stale files. Read `docs/agents/pilot.md` for the commands.
 
+### Grill
+
+When the Pilot reaches grill, the first round asks about the product, not the
+template. Ask:
+
+1. What kind of project is this?
+2. What do you want to make?
+
+Then ask for the target user and the first useful outcome. Do not ask whether
+to keep using the template, whether setup is enough, or whether to continue
+the workflow. The template and setup are already decided. If the user says the
+run is setup only, record that and mark the Pilot done; do not ask it as the
+opening question.
+
+At the end of the grill, run:
+`./scripts/pilot.sh grill-done --text '<the project and what you want to make>'`.
+It runs the read-only finder and records the result. Review the matches, then
+rerun with `--yes` to install them or `--skip` to choose no agents. Do not run
+`phase spec` directly; it refuses until the finder result is recorded. If no
+checkout exists, give the documented clone command; do not invent a match.
+
 ## Concerns
 
 When the user raises a concern (a bug, problem, idea or change), run
@@ -179,7 +200,7 @@ not happen.
 | `./bin/tpl eval` | Run a portable eval scenario with any agent command |
 | `./bin/tpl core` | Remove the extra layers from a derived project |
 | `./bin/tpl blank` | Remove template credits and empty the README |
-| `./bin/tpl agency` | Install selected agency-agents as Freebuff skills |
+| `./bin/tpl agency` | Find or install selected agency-agents as Freebuff skills |
 | `./bin/tpl clean` | Remove build artifacts only |
 | `./bin/tpl status` | Repository and environment status |
 
@@ -205,9 +226,10 @@ policy skills). Repository-specific skills live in
 it; no slash commands are installed. Do not run the installer with a
 per-harness flag that copies the skills into a second directory. See
 `docs/automation/agent-compatibility.md`. The optional `./bin/tpl agency`
-command installs selected agency-agents as Freebuff skills. Freebuff reads
-`.agents/skills`; its docs list skills, not `.claude/agents`, and the command
-does not create that directory.
+command finds and installs selected agency-agents as Freebuff skills. The
+finder ranks the roster from the Grill summary; install still needs `--yes`.
+Freebuff reads `.agents/skills`; its docs list skills, not `.claude/agents`,
+and the command does not create that directory.
 
 ### Issue tracker
 
