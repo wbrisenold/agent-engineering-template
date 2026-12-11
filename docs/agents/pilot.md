@@ -279,6 +279,13 @@ The text must name a check, doc or ticket. The retro is saved to
 `docs/automation/retro.md`; `--done` completes the Pilot and clears the next
 action.
 
+## Command module
+
+The non-phase commands `research`, `role` and `unblock` live in
+`scripts/pilot-commands.sh`. `scripts/pilot.sh` owns the state helpers and
+sources that module before dispatch. It reads the same `$state`; it has no
+state of its own.
+
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
