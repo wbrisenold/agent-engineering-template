@@ -24,6 +24,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh implement [--done] [--agent COMMAND]
        pilot.sh review --text TEXT [--independent] [--approve]
        pilot.sh retro --text TEXT [--done]
+       pilot.sh check
        pilot.sh concern TEXT
 
 TEXT must contain the eight spec sections and a source-cited Research brief.
@@ -600,6 +601,45 @@ PY
   set_phase spec
 }
 
+check_command() {
+  python3 - "$root" "$phases" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+expected = sys.argv[2].split()
+pilot = root / "docs/agents/pilot.md"
+agents = root / "AGENTS.md"
+start_docs = [root / "README.md", root / "docs/getting-started.md", root / "docs/beginner-guide.md"]
+text = pilot.read_text(encoding="utf-8")
+match = re.search(r"(?m)^([a-z]+(?:\s*→\s*[a-z]+)+)$", text)
+if not match:
+    print("pilot.md has no phase line with arrows")
+    sys.exit(1)
+actual = [part.strip() for part in match.group(1).split("→")]
+if actual != expected:
+    print(f"phase drift: pilot.md={actual} command={expected}")
+    sys.exit(1)
+agents_text = agents.read_text(encoding="utf-8")
+if "The Pilot owns the start" not in agents_text or "scripts/pilot.sh start" not in agents_text:
+    print("AGENTS.md does not name the Pilot start entry point")
+    sys.exit(1)
+if not all(word in agents_text.lower() for word in ("hello", "start")):
+    print("AGENTS.md is missing a start trigger")
+    sys.exit(1)
+for path in start_docs:
+    if "pilot.md" not in path.read_text(encoding="utf-8"):
+        print(f"{path.relative_to(root)} does not point to docs/agents/pilot.md")
+        sys.exit(1)
+guide = (root / "docs/getting-started.md").read_text(encoding="utf-8")
+if "Manual equivalent" not in guide or "config/project.env.example" not in guide:
+    print("docs/getting-started.md lost the manual setup path")
+    sys.exit(1)
+print("Pilot phase and start docs agree")
+PY
+}
+
 review_command() {
   local text="" independent=0 approve=0
   while [ $# -gt 0 ]; do
@@ -976,6 +1016,7 @@ case "$command" in
   implement) shift; implement_command "$@" ;;
   review) shift; review_command "$@" ;;
   retro) shift; retro_command "$@" ;;
+  check) shift; check_command "$@" ;;
   concern) shift; concern "$@" ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;

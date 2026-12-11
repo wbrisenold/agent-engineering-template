@@ -968,5 +968,16 @@ else
   printf '     %s\n' "$(tail -5 "$tmpdir/session-hook.log")"
 fi
 
+# C61 Pilot drift: phase list, start entry point and start docs agree
+if [ ! -f tests/pilot-drift.sh ] || [ ! -f docs/agents/pilot.md ] || \
+  [ ! -f docs/getting-started.md ] || [ ! -f docs/beginner-guide.md ]; then
+  skip "C61 Pilot drift (blank profile)"
+elif tests/pilot-drift.sh >"$tmpdir/pilot-drift.log" 2>&1; then
+  ok "C61 Pilot drift"
+else
+  bad "C61 Pilot drift"
+  printf '     %s\n' "$(tail -5 "$tmpdir/pilot-drift.log")"
+fi
+
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]

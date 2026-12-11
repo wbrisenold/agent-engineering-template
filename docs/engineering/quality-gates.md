@@ -63,6 +63,14 @@ checks cover:
   merge into Claude, Codex and Freebuff configs, keep unrelated and Context
   Mode hooks, are idempotent, remove only their own entries, refuse invalid
   JSON without a write and fail open when Node is missing.
+- C60 runs `tests/session-hook.sh`. It proves the opt-in session-start hook
+  merges into a harness config, keeps foreign hooks, is idempotent, removes
+  only its own entry, and returns control when the status command fails or is
+  slow.
+- C61 runs `tests/pilot-drift.sh`. It proves the Pilot phase line, the
+  canonical start entry point and the README, getting-started and beginner
+  links agree; a missing phase, an extra phase, a missing trigger, a missing
+  entry point, a missing link and a missing manual path each fail the check.
 
 ## Rules
 

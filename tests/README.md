@@ -18,6 +18,10 @@ a fake binary, a merge that keeps unrelated servers and hooks, idempotence,
 refusal of invalid JSON, scoped removal and the fallback status. Check C39 runs
 it. The RTK ownership rule has its own fixture in check C40.
 
+`pilot-drift.sh` checks that the Pilot phase line, the canonical start point and
+the three start docs agree. It also proves a missing phase, extra phase, trigger
+or link fails. Check C61 runs it.
+
 `session-hook.sh` tests the opt-in session-start installer offline: it adds
 the bounded hook, preserves foreign hooks, is idempotent, removes only its own
 entry, and returns 0 when the status command fails or is slow. Check C60 runs

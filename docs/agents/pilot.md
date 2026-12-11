@@ -32,8 +32,9 @@ the same and fails when no Pilot record exists. The record is
 setup → grill → spec → tickets → implement → review → retro → done
 ```
 
-Move the phase with `./scripts/pilot.sh phase <name>`. The phase document and
-the drift gate are added by the drift ticket.
+Move the phase with `./scripts/pilot.sh phase <name>`. Run
+`./scripts/pilot.sh check` to prove this phase line, `AGENTS.md` and the three
+start docs still agree. The check needs no Pilot record.
 
 ## Setup
 

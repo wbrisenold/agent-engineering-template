@@ -61,8 +61,9 @@ The address must contain **your** name, not `wbrisenold`.
 
 Open the repository folder in Freebuff. Start a new session in that folder.
 
-You can type "start" to let the Pilot begin the setup. A message with the
-stack and the first slice is faster, because the agent does not have to ask.
+You can type "start" to let the [Pilot](agents/pilot.md) begin the setup. A
+message with the stack and the first slice is faster, because the agent does
+not have to ask.
 
 Say what you want, like this:
 

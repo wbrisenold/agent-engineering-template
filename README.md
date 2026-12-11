@@ -299,7 +299,9 @@ config/                project toolchain configuration
 
 Discovery → prototype → specification → tickets → implementation → review →
 retrospective. Each phase names the skill that does it and the artefact it
-leaves behind. Small changes skip phases; the workflow says which.
+leaves behind. Start with the [Pilot](docs/agents/pilot.md), which owns the
+seven-phase route and its record. Small changes skip phases; the workflow says
+which.
 
 ## Local warm builds
 
