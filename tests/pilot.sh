@@ -38,6 +38,30 @@ copy_from() {
 }
 copy_repo() { copy_from "$root" "$1"; }
 
+grill_summary() {
+  cat <<'MD'
+## Problem
+Shift workers cannot see their schedule in one place.
+## Objectives
+Give one clear view of the next shift.
+## Stories
+As a shift worker, I want to see my next shift quickly.
+## Requirements
+A web app for shift workers with a local-first schedule view.
+## Constraints
+It works offline and stores no credentials.
+## Acceptance criteria
+A worker can open the app and see the next shift.
+## Exclusions
+No payroll and no messaging.
+## Risks
+Time zones can show the wrong day.
+## Research brief
+Source: https://example.com/research
+Workers lose time when schedules are split across tools.
+MD
+}
+
 positives=(
   "hello" "hi" "hey" "hiya" "howdy" "yo" "greetings" "good morning"
   "what's up" "hello there" "start" "begin" "initialize" "set up" "setup"
@@ -175,7 +199,62 @@ else
   fi
 fi
 
-if out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "accessible web interface" --source "$work/missing" 2>&1); then
+printf 'Agency: none\n' >>"$state"
+if out=$(run_in "$repo" ./scripts/pilot.sh phase spec 2>&1); then
+  bad "phase spec requires recorded Grill evidence"
+else
+  if grep -q 'recorded Grill summary is missing' <<<"$out" && grep -q '^Phase: grill$' "$state"; then
+    ok "phase spec requires recorded Grill evidence"
+  else
+    bad "phase spec requires recorded Grill evidence"
+    printf '%s\n' "$out"
+  fi
+fi
+sed -i.bak '/^Agency: /d' "$state"
+
+missing_section=$(grill_summary | sed '/^## Risks$/d')
+if out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$missing_section" --source "$agency_source" 2>&1); then
+  bad "grill-done refuses a missing spec section"
+else
+  if grep -q 'missing section(s): Risks' <<<"$out" &&
+    grep -q '^Phase: grill$' "$state" && ! grep -q '^Grill:' "$state" &&
+    [ ! -e "$repo/docs/automation/grill-summary.md" ]; then
+    ok "grill-done refuses a missing spec section"
+  else
+    bad "grill-done refuses a missing spec section"
+    printf '%s\n' "$out"
+  fi
+fi
+
+missing_brief=$(grill_summary | sed '/^## Research brief$/,$d')
+if out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$missing_brief" --source "$agency_source" 2>&1); then
+  bad "grill-done refuses a missing research brief"
+else
+  if grep -q 'missing section(s): Research brief' <<<"$out" &&
+    grep -q '^Phase: grill$' "$state" &&
+    [ ! -e "$repo/docs/automation/grill-summary.md" ]; then
+    ok "grill-done refuses a missing research brief"
+  else
+    bad "grill-done refuses a missing research brief"
+    printf '%s\n' "$out"
+  fi
+fi
+
+uncited_brief=$(grill_summary | sed 's#https://example.com/research#no source#')
+if out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$uncited_brief" --source "$agency_source" 2>&1); then
+  bad "grill-done refuses an uncited research brief"
+else
+  if grep -q 'Research brief needs at least one source URL' <<<"$out" &&
+    grep -q '^Phase: grill$' "$state" &&
+    [ ! -e "$repo/docs/automation/grill-summary.md" ]; then
+    ok "grill-done refuses an uncited research brief"
+  else
+    bad "grill-done refuses an uncited research brief"
+    printf '%s\n' "$out"
+  fi
+fi
+
+if out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" 2>&1); then
   bad "a missing finder source keeps phase grill"
 else
   if grep -q '^Phase: grill$' "$state"; then
@@ -191,7 +270,7 @@ copy_repo "$skip_repo"
 git -C "$skip_repo" remote add origin git@github.com:testuser/skip-project.git
 run_in "$skip_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
 run_in "$skip_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
-if out=$(run_in "$skip_repo" ./scripts/pilot.sh grill-done --text "web" --source "$work/missing" --skip 2>&1) &&
+if out=$(run_in "$skip_repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" --skip 2>&1) &&
   grep -q '^Agency: skipped:finder-unavailable$' "$skip_repo/docs/automation/state.md" &&
   grep -q '^Phase: spec$' "$skip_repo/docs/automation/state.md"; then
   ok "an explicit skip records the finder result and advances"
@@ -200,8 +279,10 @@ else
   printf '%s\n' "$out"
 fi
 
-out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "accessible web interface" --source "$agency_source" 2>&1)
+out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$agency_source" 2>&1)
 if grep -q 'frontend-developer' <<<"$out" &&
+  grep -q '^Grill: grill-summary.md$' "$state" &&
+  grep -q '^## Problem$' "$repo/docs/automation/grill-summary.md" &&
   grep -q 'No agents copied' <<<"$out" &&
   grep -q '^Phase: grill$' "$state" &&
   ! grep -q '^Agency:' "$state" &&
@@ -212,7 +293,7 @@ else
   printf '%s\n' "$out"
 fi
 
-out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "accessible web interface" --source "$agency_source" --yes 2>&1)
+out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$agency_source" --yes 2>&1)
 if grep -q '^Agency: installed:frontend-developer$' "$state" &&
   grep -q '^Phase: spec$' "$state" &&
   [ -f "$repo/.agents/skills/agency-frontend-developer/SKILL.md" ]; then

@@ -1,0 +1,167 @@
+{
+  "version": "2.0",
+  "description": "Skill activation triggers for this template. Names refer to skills in .agents/skills or .agents/custom-skills.",
+  "settings": {
+    "skill_activation_mode": "disabled",
+    "conservativeness": "balanced"
+  },
+  "skills": {
+    "grill-with-docs": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Sharpen a product idea or plan and record the domain language and decisions.",
+      "promptTriggers": {
+        "keywords": ["grill", "grill me", "interview", "requirements", "product idea", "what do you want to build", "glossary", "domain model"],
+        "intentPatterns": ["\\b(grill|interview|stress.test)\\b", "\\b(what|which).*\\b(build|product|project)\\b"]
+      }
+    },
+    "to-spec": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Turn the Grill result into a published specification.",
+      "promptTriggers": {
+        "keywords": ["spec", "specification", "acceptance criteria", "user stories", "requirements", "objectives", "non-goals", "risks"],
+        "intentPatterns": ["\\b(write|create|make|publish)\\b.*\\bspec\\b", "\\bacceptance criteria\\b"]
+      }
+    },
+    "to-tickets": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Split a specification into independently verifiable tickets with blocking edges.",
+      "promptTriggers": {
+        "keywords": ["tickets", "tracer bullet", "vertical slice", "blocking edges", "blockers", "dependency graph", "split the work"],
+        "intentPatterns": ["\\b(create|make|split|write)\\b.*\\btickets?\\b", "\\bblocked by\\b"]
+      }
+    },
+    "implement": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Implement one ticket with a focused change and verification.",
+      "promptTriggers": {
+        "keywords": ["implement", "build the ticket", "make the change", "fix the feature"],
+        "intentPatterns": ["\\b(implement|build|ship)\\b.*\\b(feature|ticket|change)\\b"]
+      }
+    },
+    "implement-spec": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "Implement a coordinated specification across its tickets.",
+      "promptTriggers": {
+        "keywords": ["implement the spec", "whole spec", "all tickets", "coordinated implementation"],
+        "intentPatterns": ["\\b(implement|build|ship)\\b.*\\bspec\\b"]
+      }
+    },
+    "code-review": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Review a diff or branch against its request and the project standards.",
+      "promptTriggers": {
+        "keywords": ["code review", "review the diff", "review this branch", "pull request review", "review my changes"],
+        "intentPatterns": ["\\breview\\b.*\\b(code|diff|branch|pull request|changes?)\\b"]
+      }
+    },
+    "tdd": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "Build a feature or fix a bug test-first.",
+      "promptTriggers": {
+        "keywords": ["tdd", "test first", "red green refactor", "write a failing test"],
+        "intentPatterns": ["\\b(test.first|failing test|red.green)\\b"]
+      }
+    },
+    "diagnosing-bugs": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Diagnose a failure or performance regression before changing code.",
+      "promptTriggers": {
+        "keywords": ["bug", "debug", "failure", "broken", "error", "regression", "does not work"],
+        "intentPatterns": ["\\b(fix|diagnose|debug|why)\\b.*\\b(error|failure|bug|broken|regression)\\b"]
+      }
+    },
+    "research": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Research a question from primary sources and cite the result.",
+      "promptTriggers": {
+        "keywords": ["research", "sources", "current docs", "compare", "latest", "cite"],
+        "intentPatterns": ["\\b(research|find out|look up|compare)\\b", "\\b(latest|current|up.to.date)\\b.*\\b(docs?|api|version)\\b"]
+      }
+    },
+    "audit": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Check requirements, scope, evidence and risk before and after work.",
+      "promptTriggers": {
+        "keywords": ["audit", "requirements check", "scope check", "risk check"],
+        "intentPatterns": ["\\b(audit|check)\\b.*\\b(requirements|scope|risk)\\b"]
+      }
+    },
+    "context-management": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "Preserve task facts across a long task, compaction or handoff.",
+      "promptTriggers": {
+        "keywords": ["checkpoint", "context", "handoff", "compaction", "resume"],
+        "intentPatterns": ["\\b(checkpoint|handoff|compact|resume)\\b"]
+      }
+    },
+    "ponytail": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "medium",
+      "description": "Choose the smallest complete implementation.",
+      "promptTriggers": {
+        "keywords": ["smallest change", "minimal change", "simplest solution", "over-engineered"],
+        "intentPatterns": ["\\b(minimal|smallest|simplest|over.engineer)\\b"]
+      }
+    },
+    "caveman": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "low",
+      "description": "Write a terse, exact user-facing report.",
+      "promptTriggers": {
+        "keywords": ["terse", "brief answer", "short answer", "less words"],
+        "intentPatterns": ["\\b(be brief|shorter|terse|less words)\\b"]
+      }
+    },
+    "writing-for-agents": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "low",
+      "description": "Write or edit instructions and skills for agents.",
+      "promptTriggers": {
+        "keywords": ["AGENTS.md", "CLAUDE.md", "skill", "instructions", "prompt"],
+        "intentPatterns": ["\\b(edit|write|update)\\b.*\\b(agents?\\.md|claude\\.md|skill|instructions?|prompt)\\b"]
+      }
+    },
+    "retro": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "low",
+      "description": "Review a completed session and turn causes into checks or tickets.",
+      "promptTriggers": {
+        "keywords": ["retro", "retrospective", "what went well", "what went wrong"],
+        "intentPatterns": ["\\b(retro|retrospective)\\b"]
+      }
+    }
+  },
+  "notes": {
+    "enforcement_types": {
+      "suggest": "Suggest the skill without blocking.",
+      "warn": "Warn without blocking.",
+      "block": "Block until the skill is read. Use sparingly."
+    }
+  }
+}

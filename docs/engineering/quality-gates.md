@@ -59,6 +59,10 @@ checks cover:
   and does not create `.claude/agents`. The finder ranks the fixture from a
   Grill summary, filters by division, falls back to starter roles, writes
   nothing, refuses empty text, and prints no consent pre-filled.
+- C59 runs `tests/skill-hooks.sh`. It proves the four essential skill hooks
+  merge into Claude, Codex and Freebuff configs, keep unrelated and Context
+  Mode hooks, are idempotent, remove only their own entries, refuse invalid
+  JSON without a write and fail open when Node is missing.
 
 ## Rules
 

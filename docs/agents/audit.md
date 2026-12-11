@@ -59,6 +59,7 @@ Watch for and fix recoverable cases of:
 - unresolved errors, warnings and failing checks;
 - unsafe operations, including deletes, resets and pushes;
 - conflicting architectural decisions;
+- a guessed fact where a source or a research/unblock ticket is needed;
 - work that would collide with another writer.
 
 Unrecoverable or destructive ambiguity stops the work and goes to the user.

@@ -42,8 +42,9 @@ Read access to the repository and `git`. The gate command comes from
 3. **During execution.** Watch for scope drift, unnecessary dependencies,
    duplicate implementations, instruction violations, needless rebuilds,
    duplicate checkouts, context waste, missing tests, unresolved errors or
-   warnings, unsafe operations, conflicting decisions and edits unrelated to
-   the request. Fix recoverable problems before continuing.
+   warnings, unsafe operations, conflicting decisions, guessed facts where a
+   source or a research/unblock ticket is needed, and edits unrelated to the
+   request. Fix recoverable problems before continuing.
 4. **Post-execution.** Verify each requirement, complete implementation (not a
    placeholder), tests and gate, build errors and actionable warnings,
    preserved behaviour, changed-file scope, updated docs, no secrets or

@@ -18,5 +18,10 @@ a fake binary, a merge that keeps unrelated servers and hooks, idempotence,
 refusal of invalid JSON, scoped removal and the fallback status. Check C39 runs
 it. The RTK ownership rule has its own fixture in check C40.
 
+`skill-hooks.sh` tests the optional skill-hook installer offline: Claude,
+Codex and Freebuff configs, preservation of unrelated and Context Mode hooks,
+idempotence, scoped removal, refusal of invalid JSON and the missing-Node
+fail-open path. Check C59 runs it. It does not need Node or the hook runtime.
+
 Template checks do not live here: they are `scripts/validate.sh`, run by
 `./bin/tpl check` and CI.

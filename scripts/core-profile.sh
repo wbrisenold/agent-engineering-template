@@ -32,6 +32,9 @@ fi
 
 paths=(
   .agents/roles
+  .claude
+  .codex
+  docs/agents/hooks.md
   docs/agents/roles.md
   docs/agents/evaluation.md
   docs/agents/upstream-capabilities.md
@@ -45,12 +48,15 @@ paths=(
   scripts/check-sdk-contract.py
   scripts/tmux-agent.sh
   scripts/context-mode.sh
+  scripts/skill-hooks.sh
   tests/agent-role.sh
   tests/agent-eval.sh
   tests/tmux-agent.sh
   tests/context-mode.sh
+  tests/skill-hooks.sh
   tests/README.md
   licenses/context-mode-Elastic-2.0.txt
+  licenses/claude-code-infrastructure-showcase-MIT.txt
   docs/engineering/validation.md
   docs/engineering/readiness.md
 )

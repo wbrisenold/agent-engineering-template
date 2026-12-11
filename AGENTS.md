@@ -54,12 +54,19 @@ the workflow. The template and setup are already decided. If the user says the
 run is setup only, record that and mark the Pilot done; do not ask it as the
 opening question.
 
-At the end of the grill, run:
-`./scripts/pilot.sh grill-done --text '<the project and what you want to make>'`.
-It runs the read-only finder and records the result. Review the matches, then
-rerun with `--yes` to install them or `--skip` to choose no agents. Do not run
-`phase spec` directly; it refuses until the finder result is recorded. If no
-checkout exists, give the documented clone command; do not invent a match.
+Before the grill can end, the summary must cover all eight spec sections:
+Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria,
+Exclusions and Risks. It must also include a Research brief with at least one
+source URL. Do not guess an unknown fact or continue to the spec on a guess.
+
+The summary is recorded in `docs/automation/grill-summary.md` and the Pilot
+record. Run:
+`./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"`.
+It refuses a missing section or an uncited brief, then runs the read-only
+finder. Review the matches, then rerun with `--yes` to install them or `--skip`
+to choose no agents. Do not run `phase spec` directly; it refuses until the
+finder result is recorded. If no checkout exists, give the documented clone
+command; do not invent a match.
 
 ## Concerns
 
@@ -195,6 +202,7 @@ not happen.
 | `./bin/tpl role` | List, show or check model-neutral roles |
 | `./bin/tpl capabilities` | Report harness level and tools |
 | `./bin/tpl context` | Report, configure or remove the Freebuff Context Mode entries |
+| `./bin/tpl skill-hooks` | Merge the skill activation hooks into Claude, Codex or Freebuff |
 | `./bin/tpl hooks` | Install the local pre-push guard |
 | `./bin/tpl ralph` | Run the bounded ticket queue; `--all` drains every ready ticket |
 | `./bin/tpl eval` | Run a portable eval scenario with any agent command |
@@ -229,7 +237,10 @@ per-harness flag that copies the skills into a second directory. See
 command finds and installs selected agency-agents as Freebuff skills. The
 finder ranks the roster from the Grill summary; install still needs `--yes`.
 Freebuff reads `.agents/skills`; its docs list skills, not `.claude/agents`,
-and the command does not create that directory.
+and the command does not create that directory. The optional skill hooks are
+under `.claude/hooks/`; `./bin/tpl skill-hooks` merges them into Claude Code,
+Codex or Freebuff. Context Mode hooks are preserved. Read
+`docs/agents/hooks.md` before enabling them.
 
 ### Issue tracker
 

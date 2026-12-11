@@ -20,3 +20,12 @@ synonyms. Add terms only when a decision fixes their meaning.
 | Checkpoint | The local `docs/automation/state.md` record of task, git state, validation and next action; ignored by Git. |
 | Context budget | The reading and recording limit for a task; it never changes the model's real context window. |
 | Capability level | Native, Portable or Minimum: what the harness can do and what the agent may truthfully claim. |
+| Public template | A repository others copy to start their own project. It is not a released product and carries no release promise. |
+| Full scaffold | The default template shape with every layer present. External agency agents are not copied until the user consents. |
+| Pilot | The mode that owns the start and routes a child repository through the seven phases. It is not a second workflow. |
+| Role | A model-neutral prompt contract for one kind of agent work. The harness supplies the model. |
+| Role selection | The agent's choice of role for a piece of work, with the reason recorded. |
+| Research brief | A source-cited summary of the first product statement, used as evidence in Grill. |
+| Unblock ticket | A linked work item that removes a technical or research blocker. The parent is ready only after it closes. |
+| Blocked | A ticket condition with an open blocker. It is never complete, and Ralph reports it instead of treating the queue as empty. |
+| Agency gate | The hard stop at the end of Grill. The Pilot records an agency result before the spec may start. |

@@ -58,6 +58,19 @@ BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
   tmux helper adapt ideas from the Freebuff repository. The template does not
   claim authorship of those ideas.
 
+## Claude Code Infrastructure Showcase
+
+- Source: <https://github.com/diet103/claude-code-infrastructure-showcase>
+- Source commit: `07f75ce3c301259e857343596e7883b8ce5a9f50`
+- Installed: the four essential hooks under `.claude/hooks/` and the Codex
+  adapter at `.codex/hooks/_codex-adapter.sh`
+- Licence: MIT, Copyright (c) 2025 Claude Code Infrastructure Contributors
+- Text: `licenses/claude-code-infrastructure-showcase-MIT.txt`
+- Use: adapted as the optional skill-activation hooks. The optional Stop hooks
+  are not included. The hook runtime is installed from npm; this repository
+  vendors the MIT hook source and does not download it at run time.
+- See `docs/agents/hooks.md`.
+
 ## Context Mode
 
 - Source: <https://github.com/mksglu/context-mode>

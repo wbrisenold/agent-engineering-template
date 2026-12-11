@@ -120,6 +120,7 @@ skip). It does not create a GitHub repository and does not push.
 ./bin/tpl core      # remove the extra layers from a derived project
 ./bin/tpl blank     # remove template credits and empty the README
 ./bin/tpl agency    # find or install agency-agents as Freebuff skills
+./bin/tpl skill-hooks # merge the optional skill activation hooks
 ./bin/tpl hooks     # install the local pre-push guard
 ./bin/tpl help      # every command, one line each
 ```
@@ -169,11 +170,12 @@ git -C /tmp/agency-agents checkout <pinned-commit>
 At the end of Grill, the Pilot runs:
 
 ```bash
-./scripts/pilot.sh grill-done --text "a web app for shift workers"
+./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"
 ```
 
-It runs the finder, records the result, and advances to spec only after you
-rerun with `--yes` to install the matches or `--skip` to choose no agents.
+The summary needs the eight spec sections and a Research brief with a source
+URL. It runs the finder, records the result, and advances to spec only after
+you rerun with `--yes` to install the matches or `--skip` to choose no agents.
 The finder alone is read-only:
 
 ```bash
@@ -235,6 +237,15 @@ not run the checkout's installer. It does not create
   a dependency; the model is injected by the harness at runtime.
 - **Security**: `docs/agents/security.md` covers the Markdown-only trust
   boundary, executable agents, MCP, secrets and eval isolation.
+- **Skill hooks**: the four essential hooks from
+  [claude-code-infrastructure-showcase](https://github.com/diet103/claude-code-infrastructure-showcase)
+  are in `.claude/hooks/`. They suggest skills from the prompt, track edits and
+  guard optional `block` rules. Install the runtime with
+  `npm install --prefix .claude/hooks` (or `(cd .claude/hooks && bun install)`),
+  then run `./bin/tpl skill-hooks setup --harness claude --apply` (or `codex`
+  or `freebuff`). `setup` merges into the harness and keeps Context Mode hooks.
+  The optional Stop hooks are not enabled; they need project-specific checks.
+  See `docs/agents/hooks.md`.
 - **TUI sessions**: `scripts/tmux-agent.sh` is an extra tmux helper with
   bracketed paste and capture logs. tmux is not required.
 - **Upstream**: `docs/agents/upstream-capabilities.md` records the Freebuff
@@ -248,6 +259,8 @@ This template adapts engineering ideas from
 docs, evals, runtime and tmux helpers. The Codebuff SDK informed the extra
 adapter contract. Freebuff and the SDK are Apache-2.0, Copyright CodebuffAI.
 The 26 Matt Pocock skills are MIT, Ponytail is MIT and Caveman is Apache-2.0.
+The four essential skill hooks adapt the MIT
+[claude-code-infrastructure-showcase](https://github.com/diet103/claude-code-infrastructure-showcase).
 The optional agency-agents adapter is MIT, Copyright (c) 2025 AgentLand
 Contributors.
 No upstream Freebuff files are vendored; the tmux helper adapts the
@@ -277,6 +290,8 @@ config/                project toolchain configuration
 .agents/skills/        installed engineering skills
 .agents/custom-skills/ repository-specific agent skills
 .agents/roles/         model-neutral role prompts
+.claude/               skill hooks, rule config and harness hook settings
+.codex/                Codex hook adapter and registration
 .github/               CI, issue templates, Dependabot
 ```
 

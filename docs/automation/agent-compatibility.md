@@ -95,7 +95,7 @@ git -C /tmp/agency-agents checkout <pinned-commit>
 At the end of Grill, the Pilot runs:
 
 ```bash
-./scripts/pilot.sh grill-done --text "a web app for shift workers"
+./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"
 ```
 
 It runs the finder, records the result, and advances to spec only after you
@@ -121,6 +121,32 @@ loaded them.
 
 In Freebuff Desktop, enable **Project instructions** before relying on
 `AGENTS.md`; the official docs say it is off by default.
+
+## Skill activation hooks
+
+The optional skill hooks are copied from the MIT
+[claude-code-infrastructure-showcase](https://github.com/diet103/claude-code-infrastructure-showcase).
+They use the same events in Claude Code and Codex:
+
+| Event | Hook |
+| --- | --- |
+| `UserPromptSubmit` | `skill-activation-prompt.sh` |
+| `PreToolUse` | `skill-verification-guard.sh` |
+| `PostToolUse` | `post-tool-use-tracker.sh` |
+| `PostToolUse` on `Skill` | `skill-activation-tracker.sh` |
+
+Claude Code reads `.claude/settings.json`. Codex reads `.codex/hooks.json`
+through `_codex-adapter.sh`, which sets `CLAUDE_PROJECT_DIR` and translates
+`apply_patch` events. Freebuff reads the user-level `~/.agents/hooks.json`; the
+installer writes that file and keeps the Context Mode entries.
+
+Run `npm install --prefix .claude/hooks` (or
+`(cd .claude/hooks && bun install)`) once, then
+`./bin/tpl skill-hooks setup --harness claude|codex|freebuff --apply`. The
+hook runtime needs Node 18 or later and `jq`. A missing dependency fails open.
+The rules are advisory (`suggest`), not blocking. Optional Stop hooks are not
+enabled because they need project-specific build checks. See
+`docs/agents/hooks.md`.
 
 ## Default policy across harnesses
 

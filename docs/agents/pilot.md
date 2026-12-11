@@ -56,24 +56,44 @@ template and setup are already decided. A setup-only run is the user's
 decision, not the opening question; if the user says it, record it and run
 `./scripts/pilot.sh phase done`.
 
-At the end of the grill, run:
+The grill ends only with a complete summary. Use these exact headings:
 
-```bash
-./scripts/pilot.sh grill-done --text "a web app for shift workers"
+```text
+## Problem
+## Objectives
+## Stories
+## Requirements
+## Constraints
+## Acceptance criteria
+## Exclusions
+## Risks
+## Research brief
 ```
 
-It runs the read-only finder and records the result. Review the matches, then
-rerun with `--yes` to install them or `--skip` to choose no agents. It advances
-to spec only after one of those flags; `phase spec` refuses while no finder
-result is recorded. Use `--source` when the checkout is not at
-`/tmp/agency-agents` or `AGENCY_AGENTS_SOURCE`. If no checkout exists, give
-the documented clone command; do not invent a match.
+Every section needs content. The Research brief needs at least one source URL.
+The grill does not skip an unknown fact or guess it. Write the summary to
+`docs/automation/grill-summary.md`, then run:
+
+```bash
+./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"
+```
+
+`grill-done` refuses a missing section, an empty section or an uncited brief,
+and stays in grill. A complete summary is recorded in that file and the state,
+then the read-only finder runs. Review the matches, then rerun with `--yes` to
+install them or `--skip` to choose no agents. It advances to spec only after one
+of those flags; `phase spec` refuses while no finder result is recorded. Use
+`--source` when the checkout is not at `/tmp/agency-agents` or
+`AGENCY_AGENTS_SOURCE`. If no checkout exists, give the documented clone
+command; do not invent a match.
 
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
-validation, file digests and the agency result (`Agency`). The Pilot is the
-only writer of the Pilot fields. An old checkpoint without them stays valid.
+validation, file digests, the Grill summary (`Grill`) and the agency result
+(`Agency`). The full summary is in `docs/automation/grill-summary.md`. The Pilot
+is the only writer of the Pilot fields. An old checkpoint without them stays
+valid.
 
 ## Session start
 

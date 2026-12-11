@@ -23,7 +23,7 @@ export PATH="$work/bin:$PATH"
 ./scripts/init-repo.sh --repo demo/core-profile --title "Core Profile" --purpose "Core profile check" >/dev/null
 ./bin/tpl core --yes >/dev/null
 
-removed=".agents/roles docs/agents/roles.md evals scripts/agent-eval.sh scripts/context-mode.sh scripts/tmux-agent.sh docs/agents/sdk-adapter.md docs/agents/upstream-capabilities.md tests/context-mode.sh docs/engineering/validation.md docs/engineering/readiness.md"
+removed=".agents/roles .claude .codex docs/agents/hooks.md evals scripts/agent-eval.sh scripts/context-mode.sh scripts/skill-hooks.sh scripts/tmux-agent.sh docs/agents/sdk-adapter.md docs/agents/upstream-capabilities.md tests/context-mode.sh tests/skill-hooks.sh docs/engineering/validation.md docs/engineering/readiness.md"
 for path in $removed; do
   if [ -e "$path" ]; then
     printf 'core profile kept %s\n' "$path" >&2

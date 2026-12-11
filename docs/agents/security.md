@@ -28,6 +28,13 @@ MCP servers or provider SDKs from a repository.
   least privilege, no production credentials and egress denied where the
   harness allows it.
 
+The optional skill hooks under `.claude/hooks/` and `.codex/hooks/` are
+executable. They are vendored MIT source, not downloaded at run time. Review
+them before installation. `./bin/tpl skill-hooks setup` merges them into the
+harness config and needs `--apply`; `remove` removes only those entries. The
+hooks fail open, and their `node_modules` and state are ignored by Git. Do not
+copy an unreviewed hook into a repository.
+
 ## Commands and data
 
 - The executor role validates the working directory, sets a timeout for long

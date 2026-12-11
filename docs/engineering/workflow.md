@@ -24,10 +24,16 @@ task or checkpoint.
 `/grill-me` or `/grill-with-docs` to expose what is unknown. For a Pilot in
 grill, the first round asks what kind of project this is and what the user
 wants to make. Keep the template choice and setup out of the questions; the
-Pilot already reports them as done. End Grill with
-`./scripts/pilot.sh grill-done --text '<summary>'`. It runs the finder and
-records the result; review the matches, then rerun with `--yes` or `--skip`.
-`phase spec` refuses without that record. `/research` for external facts.
+Pilot already reports them as done.
+
+Grill ends only with all eight sections: Problem, Objectives, Stories,
+Requirements, Constraints, Acceptance criteria, Exclusions and Risks. It also
+needs a Research brief with a source URL. Record the summary in
+`docs/automation/grill-summary.md`, then run
+`./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"`.
+It refuses an incomplete summary, then runs the finder and records the result;
+review the matches, then rerun with `--yes` or `--skip`. `phase spec` refuses
+without that record. `/research` for external facts.
 `/wayfinder` when the route is unclear. Exit when the problem, outcome,
 constraints and open questions are written down.
 

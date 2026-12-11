@@ -1,0 +1,22 @@
+{
+  "name": "agent-template-skill-hooks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Skill activation and edit guard hooks adapted from claude-code-infrastructure-showcase",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "minimatch": "^10.1.1",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  },
+  "devDependencies": {
+    "@types/minimatch": "^5.1.2",
+    "@types/node": "^20.11.0"
+  }
+}

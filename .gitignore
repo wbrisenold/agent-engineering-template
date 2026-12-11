@@ -31,9 +31,20 @@ ralph.log
 
 # Local task checkpoint (scripts/checkpoint.sh)
 docs/automation/state.md
+docs/automation/grill-summary.md
 
 # Local eval output
 evals/results/
 
 # Local tmux eval logs
 debug/
+
+# Skill hook runtime state and local configuration
+.claude/hooks/node_modules/
+.claude/hooks/state/
+.claude/hooks/data/
+.claude/hooks/*.log
+.claude/hooks/.env
+.claude/settings.local.json
+.claude/tsc-cache/
+.codex/hooks/state/

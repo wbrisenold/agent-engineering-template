@@ -17,6 +17,8 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh phase NAME
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
        pilot.sh concern TEXT
+
+TEXT must contain the eight spec sections and a source-cited Research brief.
 TXT
 }
 
@@ -126,7 +128,7 @@ PY
 next_for() {
   case "$1" in
     setup) printf '%s' "Follow .agents/skills/setup-matt-pocock-skills/SKILL.md, then run scripts/pilot.sh phase grill" ;;
-    grill) printf '%s' "Run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. At the end, run scripts/pilot.sh grill-done --text '<the project and what you want to make>'; review the matches, then rerun with --yes to install or --skip" ;;
+    grill) printf '%s' "Run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. Cover Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria, Exclusions and Risks, with a source-cited Research brief. Then run scripts/pilot.sh grill-done --text '<the full summary>'; review the matches, then rerun with --yes to install or --skip" ;;
     spec) printf '%s' "Run To Spec; publish the spec, then run scripts/pilot.sh phase tickets" ;;
     tickets) printf '%s' "Run To Tickets with blocking edges, then run scripts/pilot.sh phase implement" ;;
     implement) printf '%s' "Run the first unblocked ticket with Ralph" ;;
@@ -249,7 +251,7 @@ set_phase() {
   esac
   is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
   if [ "$target" = spec ]; then
-    local current agency
+    local current agency grill
     current=$(field Phase)
     case "$current" in
       setup) fail "Finish setup and grill before phase spec." ;;
@@ -257,8 +259,11 @@ set_phase() {
         agency=$(field Agency)
         case "$agency" in
           installed|installed:*|none|skipped|skipped:*) ;;
-          *) fail "Run scripts/pilot.sh grill-done --text '<Grill summary>' before phase spec." ;;
+          *) fail "Run scripts/pilot.sh grill-done --text '<full eight-section summary with a cited research brief>' before phase spec." ;;
         esac
+        grill=$(field Grill)
+        [ "$grill" = "grill-summary.md" ] && [ -s "$(dirname "$state")/grill-summary.md" ] ||
+          fail "The recorded Grill summary is missing. Run scripts/pilot.sh grill-done --text '<full eight-section summary with a cited research brief>' before phase spec."
         ;;
     esac
   fi
@@ -311,30 +316,30 @@ PY
   printf 'phase: %s\nNext: %s\n' "$target" "$next_action"
 }
 
-record_agency() {
-  local value=$1
-  python3 - "$state" "$value" <<'PY'
+record_field() {
+  local name=$1 value=$2
+  python3 - "$state" "$name" "$value" <<'PY'
 import os
 import sys
 import tempfile
 
-path, value = sys.argv[1], sys.argv[2]
+path, name, value = sys.argv[1:4]
 lines = open(path, encoding="utf-8").read().splitlines()
 seen = False
 out = []
 for line in lines:
-    if line.startswith("Agency: "):
-        out.append("Agency: " + value)
+    if line.startswith(name + ": "):
+        out.append(name + ": " + value)
         seen = True
     else:
         out.append(line)
 if not seen:
     for index, line in enumerate(out):
         if line.startswith("Phase: "):
-            out.insert(index + 1, "Agency: " + value)
+            out.insert(index + 1, name + ": " + value)
             break
     else:
-        out.append("Agency: " + value)
+        out.append(name + ": " + value)
 fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", prefix=".state.")
 try:
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -347,6 +352,16 @@ except Exception:
         pass
     raise
 PY
+}
+
+record_agency() { record_field Agency "$1"; }
+
+record_grill() {
+  local summary_file
+  summary_file="$(dirname "$state")/grill-summary.md"
+  mkdir -p "$(dirname "$summary_file")"
+  printf '%s\n' "$1" >"$summary_file"
+  record_field Grill "grill-summary.md"
 }
 
 grill_done() {
@@ -366,6 +381,41 @@ grill_done() {
   case "$limit" in ''|*[!0-9]*) fail "--limit needs a positive number" ;; esac
   is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
   [ "$(field Phase)" = grill ] || fail "grill-done runs in phase grill; current phase: $(field Phase)"
+
+  local grill_error
+  if ! grill_error=$(python3 - "$text" <<'PY'
+import re
+import sys
+
+text = sys.argv[1]
+required = [
+    "Problem", "Objectives", "Stories", "Requirements", "Constraints",
+    "Acceptance criteria", "Exclusions", "Risks",
+]
+research = "Research brief"
+blocks = {}
+for match in re.finditer(r"(?m)^##[ \t]+(.+?)[ \t]*$", text):
+    name = match.group(1).strip().lower()
+    start = match.end()
+    next_heading = re.search(r"(?m)^##[ \t]+", text[start:])
+    body = text[start:start + next_heading.start()] if next_heading else text[start:]
+    blocks[name] = body.strip()
+missing = [name for name in required if not blocks.get(name.lower())]
+if missing:
+    print("missing section(s): " + ", ".join(missing))
+    sys.exit(1)
+brief = blocks.get(research.lower(), "")
+if not brief:
+    print("missing section(s): " + research)
+    sys.exit(1)
+if not re.search(r"https?://\S+", brief):
+    print("Research brief needs at least one source URL")
+    sys.exit(1)
+PY
+  ); then
+    fail "grill-done refused: $grill_error. Phase stays grill."
+  fi
+  record_grill "$text"
 
   local -a find_args=(--text "$text" --limit "$limit")
   [ -n "$source_arg" ] && find_args+=(--source "$source_arg")

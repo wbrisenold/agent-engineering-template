@@ -30,10 +30,17 @@ for f in AGENTS.md README.md LICENSE GLOSSARY.md CONTRIBUTING.md \
   tests/core-profile.sh tests/blank-template.sh scripts/blank-template.sh \
   tests/agency-agents.sh scripts/agency-agents.py \
   scripts/session-start.sh scripts/demo.sh \
-  .github/ISSUE_TEMPLATE/agent-task.yml docs/agents/hooks.md \
+  .github/ISSUE_TEMPLATE/agent-task.yml \
   SECURITY.md CODEOWNERS docs/README.md skills-lock.json; do
   [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
 done
+if [ -d .claude ]; then
+  for f in tests/skill-hooks.sh scripts/skill-hooks.sh \
+    .claude/settings.json .claude/skills/skill-rules.json .codex/hooks.json \
+    docs/agents/hooks.md; do
+    [ -f "$f" ] || { printf '     missing %s\n' "$f"; missing=1; }
+  done
+fi
 if [ "$missing" -eq 0 ]; then ok "C01 required files"; else bad "C01 required files"; fi
 
 # C02 AGENTS.md carries the required sections
@@ -688,7 +695,9 @@ fi
 
 # C43 no machine-specific path reaches the template
 path_problems=0
-if grep -rn --exclude-dir=.git --exclude=.git --exclude=validate.sh --exclude=validation.md \
+if grep -rn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=tsc-cache \
+  --exclude-dir=state --exclude-dir=results --exclude='*.log' \
+  --exclude=.git --exclude=validate.sh --exclude=validation.md \
   -e '/home/ken' -e '/opt/Freebuff' -e 'gnome-libsecret' . >"$tmpdir/paths.log" 2>&1; then
   printf '     %s\n' "$(head -3 "$tmpdir/paths.log")"
   path_problems=1
@@ -937,6 +946,16 @@ if tests/agency-agents.sh >"$tmpdir/agency.log" 2>&1; then
 else
   bad "C58 agency agents"
   printf '     %s\n' "$(tail -5 "$tmpdir/agency.log")"
+fi
+
+# C59 skill hooks: merge without replacing Context Mode or unrelated hooks
+if [ ! -f scripts/skill-hooks.sh ] || [ ! -f tests/skill-hooks.sh ]; then
+  skip "C59 skill hooks (removed)"
+elif tests/skill-hooks.sh >"$tmpdir/skill-hooks.log" 2>&1; then
+  ok "C59 skill hooks"
+else
+  bad "C59 skill hooks"
+  printf '     %s\n' "$(tail -5 "$tmpdir/skill-hooks.log")"
 fi
 
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
