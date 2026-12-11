@@ -350,6 +350,51 @@ else
   printf '%s\n' "$out"
 fi
 
+prototype_repo="$work/prototype-child"
+copy_repo "$prototype_repo"
+git -C "$prototype_repo" remote add origin git@github.com:testuser/prototype-project.git
+run_in "$prototype_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
+run_in "$prototype_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+prototype_summary="$(grill_summary)
+## Prototype detour
+Does SQLite work offline?"
+run_in "$prototype_repo" ./scripts/pilot.sh grill-done --text "$prototype_summary" --source "$work/missing" --skip >/dev/null 2>&1
+git -C "$prototype_repo" add -A
+git -C "$prototype_repo" -c user.name=test -c user.email=test@example.com commit -qm "grill before prototype"
+prototype_state="$prototype_repo/docs/automation/state.md"
+return_branch=$(git -C "$prototype_repo" branch --show-current)
+if out=$(run_in "$prototype_repo" ./scripts/pilot.sh prototype --begin 2>&1) &&
+  grep -q '^Prototype: active$' "$prototype_state" &&
+  [[ "$(git -C "$prototype_repo" branch --show-current)" == prototype/* ]] &&
+  grep -q '^PrototypeBranch: prototype/' "$prototype_state"; then
+  ok "prototype begin creates its own branch"
+else
+  bad "prototype begin creates its own branch"
+  printf '%s\n' "$out"
+fi
+
+printf 'SQLite prototype\n' >"$prototype_repo/prototype.txt"
+if out=$(run_in "$prototype_repo" ./scripts/pilot.sh prototype --answer "SQLite works offline." 2>&1) &&
+  grep -q '^Prototype: answered$' "$prototype_state" &&
+  grep -q "^PrototypeAnswer: prototype-answer.md$" "$prototype_state" &&
+  [ "$(git -C "$prototype_repo" branch --show-current)" = "$return_branch" ] &&
+  grep -q 'SQLite works offline.' "$prototype_repo/docs/automation/prototype-answer.md" &&
+  [ -n "$(git -C "$prototype_repo" branch --list 'prototype/*')" ] &&
+  ! git -C "$prototype_repo" log --oneline | grep -q 'prototype: record the answer'; then
+  ok "prototype answer returns to the original branch without a merge"
+else
+  bad "prototype answer returns to the original branch without a merge"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$prototype_repo" ./scripts/pilot.sh grill-done --text "$prototype_summary" --source "$work/missing" --skip 2>&1) &&
+  grep -q '^Phase: spec$' "$prototype_state"; then
+  ok "a recorded prototype answer lets Grill advance"
+else
+  bad "a recorded prototype answer lets Grill advance"
+  printf '%s\n' "$out"
+fi
+
 spec_repo="$work/spec-child"
 copy_repo "$spec_repo"
 git -C "$spec_repo" remote add origin git@github.com:testuser/spec-project.git

@@ -121,6 +121,23 @@ creates the next ADR number. Existing entries and ADRs stay unchanged. Put a
 question needing runnable evidence under `## Prototype detour`; the Pilot
 records the detour and stays in grill instead of guessing or advancing.
 
+## Prototype detour
+
+If a Grill question needs a runnable answer, put it under `## Prototype detour`.
+The Pilot records `Prototype: pending` and stays in Grill. Start the detour:
+
+```bash
+./scripts/pilot.sh prototype --begin
+# Build the throwaway answer on the new prototype/<stamp> branch.
+./scripts/pilot.sh prototype --answer "The answer, with evidence."
+```
+
+`--begin` refuses a dirty tree, creates the branch and records it. `--answer`
+commits the throwaway work on that branch, writes
+`docs/automation/prototype-answer.md`, returns to the original branch, and
+records `Prototype: answered`. It never merges the branch. Rerun `grill-done`
+to advance to spec with the answer; the spec can link the answer file.
+
 ## Spec
 
 When the grill has advanced to spec, write the spec without a second

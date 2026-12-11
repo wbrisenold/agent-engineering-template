@@ -18,6 +18,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh phase NAME
        pilot.sh grill [--conversation PATH]
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
+       pilot.sh prototype --begin | --answer TEXT
        pilot.sh spec --text TEXT [--title TEXT] [--publish]
        pilot.sh spec --approve
        pilot.sh tickets --text TEXT [--publish]
@@ -585,7 +586,7 @@ match = re.search(r"(?ms)^##[ \t]+Prototype detour[ \t]*$\n(.*?)(?=^##[ \t]+|\Z)
 print(match.group(1).strip() if match else "")
 PY
   )
-  if [ -n "$prototype" ]; then
+  if [ -n "$prototype" ] && [ "$(field Prototype)" != answered ]; then
     record_field Prototype pending
     record_field Frontier prototype
   fi
@@ -598,6 +599,10 @@ PY
     if [ "$skip" -eq 1 ]; then
       record_agency "skipped:finder-unavailable"
       printf 'Finder unavailable; recorded an explicit skip.\n'
+      if [ "$(field Prototype)" = pending ]; then
+        printf 'Prototype detour required; phase stays grill.\n'
+        return 0
+      fi
       set_phase spec
       return 0
     fi
@@ -889,6 +894,52 @@ PY
   printf 'Review the plan, then run: ./scripts/pilot.sh tickets --approve\n'
 }
 
+prototype_command() {
+  local begin=0 answer="" return_branch branch
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --begin) begin=1; shift ;;
+      --answer) [ "$#" -ge 2 ] || fail "--answer needs a value"; answer=$2; shift 2 ;;
+      *) fail "unknown prototype option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  [ "$(field Phase)" = grill ] || fail "prototype runs in phase grill; current phase: $(field Phase)"
+
+  if [ "$begin" -eq 1 ]; then
+    [ "$(field Prototype)" = pending ] || fail "No pending prototype question in the Grill."
+    [ -z "$(git status --porcelain)" ] || fail "Commit or stash the current work before the prototype branch."
+    return_branch=$(git branch --show-current)
+    [ -n "$return_branch" ] || fail "The prototype needs a named branch to return to."
+    branch="prototype/$(date +%Y%m%d-%H%M%S)-$$"
+    git switch -c "$branch" >/dev/null
+    record_field Prototype active
+    record_field PrototypeBranch "$branch"
+    record_field PrototypeReturn "$return_branch"
+    printf '%s\n' "# Prototype question" >"$(dirname "$state")/prototype-brief.md"
+    printf 'Prototype branch: %s\nAsk the runnable question, then run: ./scripts/pilot.sh prototype --answer "<answer>"\n' "$branch"
+    return 0
+  fi
+
+  [ -n "$answer" ] || fail "prototype needs --begin or --answer TEXT"
+  [ "$(field Prototype)" = active ] || fail "No active prototype; run prototype --begin first."
+  return_branch=$(field PrototypeReturn)
+  branch=$(field PrototypeBranch)
+  [ -n "$return_branch" ] && [ -n "$branch" ] || fail "The prototype branch record is incomplete."
+  [ "$(git branch --show-current)" = "$branch" ] || fail "Switch back to the prototype branch $branch first."
+  printf '%s\n' "$answer" >"$(dirname "$state")/prototype-answer.md"
+  git add -A
+  git commit -q -m "prototype: record the answer"
+  printf '%s\n' "$answer" >"$(dirname "$state")/prototype-answer.md"
+  git switch "$return_branch" >/dev/null
+  printf '%s\n' "$answer" >"$(dirname "$state")/prototype-answer.md"
+  record_field Prototype answered
+  record_field PrototypeAnswer prototype-answer.md
+  record_field Frontier ""
+  printf 'Prototype answer recorded on %s; branch %s stays unmerged.\n' "$return_branch" "$branch"
+  printf 'Rerun grill-done to advance to spec with the answer.\n'
+}
+
 spec_command() {
   local text="" title="" publish=0 approve=0
   while [ $# -gt 0 ]; do
@@ -1060,6 +1111,7 @@ case "$command" in
   phase) shift; set_phase "${1:-}" ;;
   grill) shift; grill "$@" ;;
   grill-done) shift; grill_done "$@" ;;
+  prototype) shift; prototype_command "$@" ;;
   spec) shift; spec_command "$@" ;;
   tickets) shift; tickets_command "$@" ;;
   implement) shift; implement_command "$@" ;;
