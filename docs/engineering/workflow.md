@@ -70,12 +70,16 @@ software.
 
 `/code-review` against the ticket and these standards. Use an independent
 reviewer when the harness supports one; otherwise run a separate read-only pass
-and label it `self-review`. Then `/pr` for a reviewable pull request with
-evidence. The post-execution audit checks that every requirement is covered.
+and label it `self-review`. The Pilot records findings with
+`./scripts/pilot.sh review --text '<path:line severity: finding>' --approve`.
+Then `/pr` for a reviewable pull request with evidence. The post-execution audit
+checks that every requirement is covered.
 
 ## Phase 7 — Retrospective
 
-`/retro`: turn recurring mistakes into checks, docs or tickets.
+`/retro`: turn recurring mistakes into checks, docs or tickets. The Pilot
+records the result and completes with
+`./scripts/pilot.sh retro --text '<cause and conversion>' --done`.
 
 ## Supporting skills
 

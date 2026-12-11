@@ -461,6 +461,27 @@ else
   printf '%s\n' "$out"
 fi
 
+if out=$(run_in "$spec_repo" ./scripts/pilot.sh review --text "README.md:1 low: Add a note about the stub." --approve 2>&1) &&
+  grep -q '^Review: self-review$' "$spec_state" &&
+  grep -q '^ReviewFile: review.md$' "$spec_state" &&
+  grep -q '^Phase: retro$' "$spec_state" &&
+  [ -f "$spec_repo/docs/automation/review.md" ]; then
+  ok "review records findings as self-review and moves to retro"
+else
+  bad "review records findings as self-review and moves to retro"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$spec_repo" ./scripts/pilot.sh retro --text "The stub hid a missing check; add a gate check." --done 2>&1) &&
+  grep -q '^Retro: retro.md$' "$spec_state" &&
+  grep -q '^Phase: done$' "$spec_state" &&
+  grep -q '^Next: Done$' "$spec_state"; then
+  ok "retro completes the Pilot and clears the next action"
+else
+  bad "retro completes the Pilot and clears the next action"
+  printf '%s\n' "$out"
+fi
+
 publish_bin="$work/publish-bin"
 mkdir -p "$publish_bin"
 cat > "$publish_bin/gh" <<'SH'

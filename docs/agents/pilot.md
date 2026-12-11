@@ -164,13 +164,37 @@ the full gate, commits, closes the ticket, and moves the Pilot to review. Set
 `RALPH_AGENT_CMD` or pass `--agent "<headless command>"` only when you want an
 external bounded loop; the default is inline. Ralph never pushes or merges.
 
+## Review
+
+In phase review, record one finding per line with a file, line and severity:
+
+```bash
+./scripts/pilot.sh review --text "scripts/pilot.sh:12 medium: The check is not covered." --approve
+```
+
+The default label is `self-review`. Use `--independent` only after a separate
+reviewer actually ran. The findings are saved to `docs/automation/review.md`
+and the record. `--approve` moves to retro.
+
+## Retro
+
+In phase retro, record the recurring cause and what it becomes:
+
+```bash
+./scripts/pilot.sh retro --text "The missing check recurred; add a gate check." --done
+```
+
+The text must name a check, doc or ticket. The retro is saved to
+`docs/automation/retro.md`; `--done` completes the Pilot and clears the next
+action.
+
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
 validation, file digests, the Grill summary (`Grill`), round (`GrillRound`),
 frontier (`Frontier`), the agency result (`Agency`), the spec (`Spec`),
 `SpecTitle`, `SpecFile`, `SpecApproved`, the ticket plan (`Tickets`) and
-`TicketsApproved` and `Implement`. The full summary is in `docs/automation/grill-summary.md`;
+`TicketsApproved`, `Implement`, `Review`, `ReviewFile` and `Retro`. The full summary is in `docs/automation/grill-summary.md`;
 the spec is in `docs/automation/spec.md`; the tickets are in
 `docs/automation/tickets/`. The Pilot is the only writer of the Pilot fields.
 An old checkpoint without them stays valid.

@@ -22,6 +22,8 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh tickets --text TEXT [--publish]
        pilot.sh tickets --approve
        pilot.sh implement [--done] [--agent COMMAND]
+       pilot.sh review --text TEXT [--independent] [--approve]
+       pilot.sh retro --text TEXT [--done]
        pilot.sh concern TEXT
 
 TEXT must contain the eight spec sections and a source-cited Research brief.
@@ -138,8 +140,8 @@ next_for() {
     spec) printf '%s' "Write the spec with scripts/pilot.sh spec --text '<the eight-section spec>' [--publish]; review it, then run scripts/pilot.sh spec --approve" ;;
     tickets) printf '%s' "Run scripts/pilot.sh tickets --text '<the ticket plan>' [--publish]; review it, then run scripts/pilot.sh tickets --approve" ;;
     implement) printf '%s' "Prepare the frontier ticket with scripts/pilot.sh implement; after the work and inline finish, run scripts/pilot.sh implement --done" ;;
-    review) printf '%s' "Run Code Review against the spec and the standards, then run scripts/pilot.sh phase retro" ;;
-    retro) printf '%s' "Run Retro; record the result, then run scripts/pilot.sh phase done" ;;
+    review) printf '%s' "Review the slice against the spec and standards; record findings with scripts/pilot.sh review --text '<findings>' --approve" ;;
+    retro) printf '%s' "Run Retro; record the causes and a conversion with scripts/pilot.sh retro --text '<retro>' --done" ;;
     done) printf '%s' "Done" ;;
     *) return 1 ;;
   esac
@@ -264,6 +266,9 @@ set_phase() {
     [ "$(field TicketsApproved)" = yes ] || fail "Approve the ticket plan with scripts/pilot.sh tickets --approve before phase implement."
     [ -n "$(field Tickets)" ] || fail "Write the ticket plan with scripts/pilot.sh tickets --text '<the ticket plan>' before phase implement."
     [ -n "$(field Frontier)" ] && [ "$(field Frontier)" != empty ] || fail "The ticket plan has no unblocked frontier ticket."
+  fi
+  if [ "$target" = done ]; then
+    [ -n "$(field Retro)" ] || fail "Record the Retro with scripts/pilot.sh retro --text '<retro>' before phase done."
   fi
   if [ "$target" = spec ]; then
     local current agency grill
@@ -595,6 +600,75 @@ PY
   set_phase spec
 }
 
+review_command() {
+  local text="" independent=0 approve=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --text) [ "$#" -ge 2 ] || fail "--text needs a value"; text=$2; shift 2 ;;
+      --independent) independent=1; shift ;;
+      --approve) approve=1; shift ;;
+      *) fail "unknown review option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  [ "$(field Phase)" = review ] || fail "review runs in phase review; current phase: $(field Phase)"
+  [ -n "$text" ] || fail "review needs --text with findings that name a file and severity"
+  if ! python3 - "$text" <<'PY'
+import re, sys
+text = sys.argv[1]
+lines = [line.strip() for line in text.splitlines() if line.strip()]
+if not lines:
+    print("review has no findings")
+    sys.exit(1)
+bad = [line for line in lines if not re.search(r"[A-Za-z0-9_./-]+:\d+\s+(critical|high|medium|low)\b", line, re.I)]
+if bad:
+    print("each finding needs path:line and a severity (critical, high, medium, low)")
+    sys.exit(1)
+PY
+  then
+    fail "review refused: name every finding as path:line severity: text."
+  fi
+  record_field ReviewFile "review.md"
+  printf '%s\n' "$text" >"$(dirname "$state")/review.md"
+  if [ "$independent" -eq 1 ]; then
+    record_field Review independent
+    printf 'Review recorded as independent.\n'
+  else
+    record_field Review self-review
+    printf 'Review recorded as self-review.\n'
+  fi
+  if [ "$approve" -eq 1 ]; then
+    set_phase retro
+  else
+    printf 'Review the findings, then run: ./scripts/pilot.sh review --text "$(cat %s/review.md)" --approve\n' "$(dirname "$state")"
+  fi
+}
+
+retro_command() {
+  local text="" done=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --text) [ "$#" -ge 2 ] || fail "--text needs a value"; text=$2; shift 2 ;;
+      --done) done=1; shift ;;
+      *) fail "unknown retro option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  [ "$(field Phase)" = retro ] || fail "retro runs in phase retro; current phase: $(field Phase)"
+  [ -n "$text" ] || fail "retro needs --text with the causes and the conversion"
+  if ! printf '%s' "$text" | grep -qiE 'check|doc|ticket'; then
+    fail "retro must turn a cause into a check, doc or ticket"
+  fi
+  printf '%s\n' "$text" >"$(dirname "$state")/retro.md"
+  record_field Retro retro.md
+  printf 'Retro recorded: %s/retro.md\n' "$(dirname "$state")"
+  if [ "$done" -eq 1 ]; then
+    set_phase done
+  else
+    printf 'Finish with: ./scripts/pilot.sh retro --text "$(cat %s/retro.md)" --done\n' "$(dirname "$state")"
+  fi
+}
+
 implement_command() {
   local done=0 agent=${RALPH_AGENT_CMD:-}
   while [ $# -gt 0 ]; do
@@ -900,6 +974,8 @@ case "$command" in
   spec) shift; spec_command "$@" ;;
   tickets) shift; tickets_command "$@" ;;
   implement) shift; implement_command "$@" ;;
+  review) shift; review_command "$@" ;;
+  retro) shift; retro_command "$@" ;;
   concern) shift; concern "$@" ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;
