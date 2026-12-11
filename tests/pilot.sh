@@ -101,6 +101,7 @@ out=$(run_in "$repo" ./scripts/pilot.sh start --title "Control Center" --purpose
 rc=$?
 state="$repo/docs/automation/state.md"
 if [ "$rc" -eq 0 ] && [ "$(head -1 "$repo/README.md")" = "# Control Center" ] &&
+  grep -q '^Harness: ' <<<"$out" &&
   grep -q '^Mode: pilot$' "$state" && grep -q '^Phase: setup$' "$state" &&
   grep -q '^Task: Pilot: Control Center$' "$state" &&
   grep -q '^Requirements: .*what kind of project this is' "$state" &&

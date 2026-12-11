@@ -6,7 +6,9 @@ neither.
 
 ## Detect the harness
 
-Run the detector before setup:
+`scripts/init-repo.sh` and the first `scripts/pilot.sh start` report the
+detected harness through the same detector. Run the detector yourself before
+setup:
 
 ```bash
 ./bin/tpl harness detect

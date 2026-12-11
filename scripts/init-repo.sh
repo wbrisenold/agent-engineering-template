@@ -39,6 +39,14 @@ if [ "$blank" -eq 1 ] && [ "$enable_template" -eq 1 ]; then
   exit 2
 fi
 
+if [ -x scripts/harness.sh ]; then
+  if harness_line=$(scripts/harness.sh detect 2>/dev/null); then
+    printf 'Harness: %s\n' "$harness_line"
+  else
+    printf 'Harness: ambiguous; ask the user to pick Freebuff, Claude Code or Codex, then run ./bin/tpl harness setup.\n'
+  fi
+fi
+
 old_slug=wbrisenold/agent-engineering-template
 old_title="Agent Engineering Template"
 old_name=agent-engineering-template
