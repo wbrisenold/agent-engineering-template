@@ -218,5 +218,50 @@ else
   fi
 fi
 
+inline="$work/inline"
+mkdir -p "$inline/bin" "$inline/scripts" "$inline/docs/automation" "$inline/fakebin"
+cp "$root/scripts/ralph.sh" "$root/scripts/next-ticket.py" "$inline/scripts/"
+printf '#!/bin/sh\nexit 0\n' > "$inline/bin/tpl"
+printf '#!/bin/sh\nexit 1\n' > "$inline/scripts/rtk.sh"
+cp "$sandbox/fakebin/gh" "$inline/fakebin/gh"
+chmod +x "$inline/bin/tpl" "$inline/scripts/rtk.sh" "$inline/fakebin/gh"
+cat > "$inline/state.json" <<'JSON'
+[{"number": 8, "title": "Inline ticket", "blockedBy": {"nodes": []}}]
+JSON
+cd "$inline"
+git init -q
+printf 'seed\n' > seed.txt
+git add -A
+git -c user.name=t -c user.email=t@t commit -qm seed
+git config user.name t
+git config user.email t@t
+export PATH="$inline/fakebin:$PATH"
+export GH_STATE="$inline/state.json"
+export GH_CLOSED="$inline/closed.txt"
+export GH_MODE=queue
+
+if ./scripts/ralph.sh --inline --ticket 8 > "$work/inline-prepare.log" 2>&1 &&
+  grep -q 'inline ticket: #8' "$work/inline-prepare.log" &&
+  [ -f .git/ralph-inline/ticket ] &&
+  [ "$(git log --oneline | wc -l)" -eq 1 ]; then
+  ok "inline mode prepares a ticket without an external session"
+else
+  bad "inline mode prepares a ticket without an external session"
+  cat "$work/inline-prepare.log"
+fi
+
+printf 'work\n' >> seed.txt
+if ./scripts/ralph.sh --finish > "$work/inline-finish.log" 2>&1 &&
+  grep -q 'ralph: #8' <(git log --oneline) &&
+  grep -qx 8 "$GH_CLOSED" &&
+  grep -q 'issue #8' docs/automation/progress.md &&
+  [ ! -e .git/ralph-inline ]; then
+  ok "inline finish runs the gate, commits, closes and clears state"
+else
+  bad "inline finish runs the gate, commits, closes and clears state"
+  cat "$work/inline-finish.log"
+  git log --oneline
+fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

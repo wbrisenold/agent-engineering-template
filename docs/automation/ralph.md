@@ -16,6 +16,25 @@ prompt; the harness choice is yours. The Freebuff CLI opens an interactive TUI
 and the desktop app has no headless stdin command; neither can be this shell
 command. Use a harness with a headless mode.
 
+## Inline mode
+
+Use inline mode when the current agent, not a separate process, must do the
+work. It selects one ticket and writes its prompt; it never starts Codex, a
+Freebuff TUI or another external session.
+
+```bash
+./bin/tpl ralph --inline
+# Implement the printed ticket in this session.
+./bin/tpl ralph --finish
+```
+
+`--inline` refuses a dirty tree and writes the ticket and prompt under
+`.git/ralph-inline/`. The current agent implements the ticket and runs the
+focused checks. `--finish` runs the full gate, commits, closes the ticket,
+appends progress and removes the inline state. It preserves the same safety
+rules: no push, merge, rebase or reset. Run `--inline` again for the next
+ticket. The prompt file is local and is not committed.
+
 ## All ticket work
 
 `--all` drains the ready queue. It selects the lowest-numbered open issue that
@@ -80,6 +99,7 @@ Its progress line uses the caveman voice; commit messages do not.
 | Clean tree | required | Refuses to start with uncommitted changes |
 | All queue | off | `--all` drains ready tickets; `--exclude N[,N]` skips more |
 | Branch | `ralph/<stamp>` | Review before merge; `--branch NAME` overrides |
+| Inline | off | `--inline` prepares one prompt; `--finish` commits it |
 | Exit status | - | Non-zero when any iteration failed |
 
 It never pushes, merges, rebases or resets. It commits locally only.
