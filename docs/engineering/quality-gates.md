@@ -81,6 +81,10 @@ checks cover:
   guess alone asks and exits 3, a declined setup writes nothing, an accepted
   setup installs only the matching hook and prints the restart step, and the
   detector never restarts or kills a harness.
+- C64 checks the public-template positioning: the README says public template
+  and not public beta, names GitHub Discussions and Issues with no response
+  promise, keeps the full scaffold as the default, lists all seven phases in
+  one path with no fast route, and carries no 1.0 release tag.
 
 ## Rules
 

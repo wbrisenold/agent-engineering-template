@@ -1013,5 +1013,31 @@ else
   printf '     %s\n' "$(tail -5 "$tmpdir/harness.log")"
 fi
 
+# C64 public-template positioning: no product claim and one seven-phase path
+if ! grep -qF '**Status:** public template' README.md 2>/dev/null; then
+  skip "C64 public-template positioning (derived project)"
+else
+  position_bad=0
+  for phrase in 'public template' 'GitHub Discussions' 'no response promise' \
+    'full scaffold is the default' 'no second fast route' 'OpenInterpreter'; do
+    grep -qi "$phrase" README.md || { printf '     README lacks: %s\n' "$phrase"; position_bad=1; }
+  done
+  grep -qi 'public beta' README.md && { printf '     README still says public beta\n'; position_bad=1; }
+  for entry in '1 setup' '2 grill' '3 spec' '4 tickets' '5 implement' '6 review' '7 retro'; do
+    number=${entry%% *}
+    phase=${entry#* }
+    grep -q "# $number\. $phase" README.md || { printf '     README path lacks phase %s\n' "$phase"; position_bad=1; }
+  done
+  if git tag 2>/dev/null | grep -Eq '^v?1\.0'; then
+    printf '     a 1.0 release tag exists\n'
+    position_bad=1
+  fi
+  if [ "$position_bad" -eq 0 ]; then
+    ok "C64 public-template positioning"
+  else
+    bad "C64 public-template positioning"
+  fi
+fi
+
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]
