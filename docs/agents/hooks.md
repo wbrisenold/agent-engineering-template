@@ -4,6 +4,32 @@ The template has two optional hook families: the session-start reminder and
 the skill-activation hooks. They are separate. A harness can use one, both or
 neither.
 
+## Detect the harness
+
+Run the detector before setup:
+
+```bash
+./bin/tpl harness detect
+./bin/tpl harness setup
+./bin/tpl harness setup --yes
+```
+
+Precedence is `--harness`, then `AGENT_HARNESS`, then one documented marker:
+
+| Harness | Marker | Hook file | Adapter |
+| --- | --- | --- | --- |
+| Freebuff | `FREEBUFF_SESSION` or `FREEBUFF_BUN` | `~/.agents/hooks.json` | Claude-compatible JSON hook entry |
+| Claude Code | `CLAUDECODE` or `CLAUDE_CODE` | `.claude/settings.json` | Claude hook format |
+| Codex | `CODEX_THREAD_ID` or `CODEX_SANDBOX` | `.codex/hooks.json` | Codex adapter |
+| OpenInterpreter | `OPENINTERPRETER` | none | optional fourth harness; no hook installer |
+
+A directory such as `.claude` or `.codex` alone never selects a harness. If no
+marker exists, the command asks the user and exits 3. `setup` proposes the
+session-start hook and the matching skill-hook command. It installs only with
+`--yes`, then prints the exact restart step. It never restarts or kills the
+harness. OpenInterpreter is documented as the optional fourth harness; it runs
+`scripts/session-start.sh` manually and does not use the hook installer.
+
 ## Session start
 
 `scripts/session-start.sh` shows the active Pilot record, checks a normal

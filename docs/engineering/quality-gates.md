@@ -76,6 +76,11 @@ checks cover:
   pin names the upstream commit, that no `.agents` skill loads it and no
   installer runs, that the offline engine cites sources, and that a missing
   engine fails visibly.
+- C63 runs `tests/harness.sh`. It proves the explicit flag and `AGENT_HARNESS`
+  win over markers, each documented marker selects its harness, a directory
+  guess alone asks and exits 3, a declined setup writes nothing, an accepted
+  setup installs only the matching hook and prints the restart step, and the
+  detector never restarts or kills a harness.
 
 ## Rules
 

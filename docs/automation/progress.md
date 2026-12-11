@@ -18,3 +18,4 @@ risk. Keep the newest last. No chat transcripts.
 - inline, issue #15, committed
 - inline, issue #16, committed
 - inline, issue #17, committed
+- inline, issue #18, committed

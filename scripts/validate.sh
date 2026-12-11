@@ -1003,5 +1003,15 @@ else
   fi
 fi
 
+# C63 harness detection: explicit flag, documented markers, consent, no restart
+if [ ! -f scripts/harness.sh ] || [ ! -f tests/harness.sh ]; then
+  skip "C63 harness detection (removed)"
+elif tests/harness.sh >"$tmpdir/harness.log" 2>&1; then
+  ok "C63 harness detection"
+else
+  bad "C63 harness detection"
+  printf '     %s\n' "$(tail -5 "$tmpdir/harness.log")"
+fi
+
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]
