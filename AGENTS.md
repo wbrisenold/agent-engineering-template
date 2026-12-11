@@ -133,7 +133,6 @@ not happen.
 | `./bin/tpl role` | List, show or check model-neutral roles |
 | `./bin/tpl capabilities` | Report harness level and tools |
 | `./bin/tpl context` | Install, configure or report Context Mode for one host |
-| `./bin/tpl hindsight` | Report or wire Hindsight memory for Freebuff, see `docs/agents/hindsight.md` |
 | `./bin/tpl eval` | Run a portable eval scenario with any agent command |
 | `./bin/tpl clean` | Remove build artifacts only |
 | `./bin/tpl status` | Repository and environment status |

@@ -48,21 +48,6 @@ add to `PATH`. If the project command installs a prerequisite RTK needs, the
 second attempt can succeed. If both fail, bootstrap still keeps the project
 result and says RTK is unavailable.
 
-## Optional: agent memory
-
-Hindsight keeps facts across sessions. It is not required, and the template
-works without it.
-
-```bash
-./bin/tpl hindsight serve --dry-run   # what it would start
-./bin/tpl hindsight serve             # local model, no key
-./bin/tpl hindsight setup --apply     # point Freebuff's CLI at it
-./bin/tpl hindsight status
-```
-
-See `agents/hindsight.md` for the limits, including that Freebuff Desktop
-cannot load the HTTP entry yet.
-
 ## 4. First slice
 
 Pick one vertical slice through the product and implement it end to end before

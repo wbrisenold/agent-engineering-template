@@ -67,20 +67,6 @@ BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
 - See `docs/adr/0003-context-mode-as-context-engine.md` and
   `docs/agents/context-mode.md`.
 
-## Hindsight
-
-Hindsight is an optional agent memory service from Hindsight AI
-(`hindsightai/hindsight`). It is **not vendored**: no file from that repository
-is copied here, and no image is pulled by this template.
-
-- Licence: MIT
-- Used as: an external MCP service over Streamable HTTP, wired by
-  `./bin/tpl hindsight`
-- Freebuff support: absent upstream. The template writes the HTTP entry the
-  Freebuff CLI and SDK read and records the Desktop gap in
-  `docs/agents/hindsight.md`.
-- Upstream: <https://github.com/hindsightai/hindsight>
-
 ## Support the upstream projects
 
 Freebuff is free and ad-funded. On 2026-12-10 it had no official donation page;
