@@ -8,3 +8,4 @@ risk. Keep the newest last. No chat transcripts.
 | 2026-12-10 | template | initial | Template created and validated |
 - iteration 1, issue #4, committed
 - inline, issue #5, committed
+- inline, issue #6, committed

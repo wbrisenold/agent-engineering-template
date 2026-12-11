@@ -51,8 +51,11 @@ when `gh` is ready, then moves on only after `./scripts/pilot.sh spec --approve`
 
 ## Phase 4 — Tickets
 
-`/to-tickets`: vertical slices with acceptance criteria and blocking edges,
-published as issues. Each ticket must be independently verifiable.
+`/to-tickets`: vertical slices with acceptance criteria and blocking edges.
+The Pilot validates the plan with `./scripts/pilot.sh tickets --text "$(cat /tmp/tickets.md)"`,
+rejects cycles, publishes issues with the `ready-for-agent` label, and moves on
+only after `./scripts/pilot.sh tickets --approve`. Each ticket must be
+independently verifiable.
 
 ## Phase 5 — Implementation
 

@@ -126,14 +126,36 @@ With `--publish` and a working `gh`, it runs `gh issue create` with the title
 is kept and the exact publish command is printed. `spec --approve` records the
 approval and moves to tickets; `phase tickets` refuses before that approval.
 
+## Tickets
+
+When the spec is approved, write one vertical-slice ticket per `## 01 Title`
+heading. Each ticket needs `### What to build`, `### Acceptance criteria` and
+`### Blocked by`. Use `none` for an unblocked ticket and the two-digit ticket
+ID for an edge:
+
+```bash
+./scripts/pilot.sh tickets --text "$(cat /tmp/tickets.md)" --publish
+./scripts/pilot.sh tickets --approve
+```
+
+The command rejects a missing section, an unknown blocker and a cycle. It
+requires at least one unblocked frontier ticket, writes one file per ticket
+under `docs/automation/tickets/`, and records `Tickets`, `TicketsApproved` and
+`Frontier`. With `--publish` and a working `gh`, it creates issues with the
+`ready-for-agent` label and adds native blocking edges; the ticket body keeps
+the text edge as the fallback. Without `gh`, it writes local files and prints
+the exact publish commands. `tickets --approve` moves to implement; `phase
+implement` refuses before approval.
+
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
 validation, file digests, the Grill summary (`Grill`), round (`GrillRound`),
 frontier (`Frontier`), the agency result (`Agency`), the spec (`Spec`),
-`SpecTitle`, `SpecFile` and `SpecApproved`. The full summary is in
-`docs/automation/grill-summary.md`; the spec is in
-`docs/automation/spec.md`. The Pilot is the only writer of the Pilot fields.
+`SpecTitle`, `SpecFile`, `SpecApproved`, the ticket plan (`Tickets`) and
+`TicketsApproved`. The full summary is in `docs/automation/grill-summary.md`;
+the spec is in `docs/automation/spec.md`; the tickets are in
+`docs/automation/tickets/`. The Pilot is the only writer of the Pilot fields.
 An old checkpoint without them stays valid.
 
 ## Session start

@@ -19,6 +19,8 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
        pilot.sh spec --text TEXT [--title TEXT] [--publish]
        pilot.sh spec --approve
+       pilot.sh tickets --text TEXT [--publish]
+       pilot.sh tickets --approve
        pilot.sh concern TEXT
 
 TEXT must contain the eight spec sections and a source-cited Research brief.
@@ -133,7 +135,7 @@ next_for() {
     setup) printf '%s' "Follow .agents/skills/setup-matt-pocock-skills/SKILL.md, then run scripts/pilot.sh phase grill" ;;
     grill) printf '%s' "Run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. Cover Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria, Exclusions and Risks, with a source-cited Research brief. Then run scripts/pilot.sh grill-done --text '<the full summary>'; review the matches, then rerun with --yes to install or --skip" ;;
     spec) printf '%s' "Write the spec with scripts/pilot.sh spec --text '<the eight-section spec>' [--publish]; review it, then run scripts/pilot.sh spec --approve" ;;
-    tickets) printf '%s' "Run To Tickets with blocking edges, then run scripts/pilot.sh phase implement" ;;
+    tickets) printf '%s' "Run scripts/pilot.sh tickets --text '<the ticket plan>' [--publish]; review it, then run scripts/pilot.sh tickets --approve" ;;
     implement) printf '%s' "Run the first unblocked ticket with Ralph" ;;
     review) printf '%s' "Run Code Review against the spec and the standards, then run scripts/pilot.sh phase retro" ;;
     retro) printf '%s' "Run Retro; record the result, then run scripts/pilot.sh phase done" ;;
@@ -256,6 +258,11 @@ set_phase() {
   if [ "$target" = tickets ]; then
     [ "$(field SpecApproved)" = yes ] || fail "Approve the spec with scripts/pilot.sh spec --approve before phase tickets."
     [ -n "$(field Spec)" ] || fail "Write the spec with scripts/pilot.sh spec --text '<the eight-section spec>' before phase tickets."
+  fi
+  if [ "$target" = implement ]; then
+    [ "$(field TicketsApproved)" = yes ] || fail "Approve the ticket plan with scripts/pilot.sh tickets --approve before phase implement."
+    [ -n "$(field Tickets)" ] || fail "Write the ticket plan with scripts/pilot.sh tickets --text '<the ticket plan>' before phase implement."
+    [ -n "$(field Frontier)" ] && [ "$(field Frontier)" != empty ] || fail "The ticket plan has no unblocked frontier ticket."
   fi
   if [ "$target" = spec ]; then
     local current agency grill
@@ -587,6 +594,97 @@ PY
   set_phase spec
 }
 
+tickets_command() {
+  local text="" file_arg="" publish=0 approve=0 tickets_dir
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --text) [ "$#" -ge 2 ] || fail "--text needs a value"; text=$2; shift 2 ;;
+      --file) [ "$#" -ge 2 ] || fail "--file needs a value"; file_arg=$2; shift 2 ;;
+      --publish) publish=1; shift ;;
+      --approve) approve=1; shift ;;
+      *) fail "unknown tickets option: $1" ;;
+    esac
+  done
+  [ -n "$text" ] && [ -n "$file_arg" ] && fail "use --text or --file, not both"
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  tickets_dir="$(dirname "$state")/tickets"
+
+  if [ "$approve" -eq 1 ]; then
+    [ "$(field Phase)" = tickets ] || fail "tickets --approve runs in phase tickets; current phase: $(field Phase)"
+    [ -s "$tickets_dir/plan.json" ] || fail "No ticket plan found; run scripts/pilot.sh tickets --text '<the ticket plan>' first."
+    local frontier
+    frontier=$(python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); print(p["frontier"][0] if p["frontier"] else "")' "$tickets_dir/plan.json") || fail "Cannot read the ticket plan."
+    [ -n "$frontier" ] || fail "The ticket plan has no unblocked frontier ticket."
+    record_field Tickets "docs/automation/tickets"
+    record_field TicketsApproved yes
+    record_field Frontier "$frontier"
+    set_phase implement
+    return 0
+  fi
+
+  [ "$(field Phase)" = tickets ] || fail "tickets runs in phase tickets; current phase: $(field Phase)"
+  [ -n "$text" ] || [ -n "$file_arg" ] || fail "tickets needs --text or --file with the ticket plan"
+  local -a plan_args=(--out "$tickets_dir")
+  if [ -n "$file_arg" ]; then plan_args+=(--file "$file_arg"); else plan_args+=(--text "$text"); fi
+  if ! scripts/ticket-plan.py "${plan_args[@]}" >/tmp/pilot-tickets-plan.$$ 2>/tmp/pilot-tickets-error.$$; then
+    local error
+    error=$(cat /tmp/pilot-tickets-error.$$ 2>/dev/null || true)
+    rm -f /tmp/pilot-tickets-plan.$$ /tmp/pilot-tickets-error.$$
+    fail "ticket plan refused: ${error:-invalid plan}"
+  fi
+  rm -f /tmp/pilot-tickets-error.$$ /tmp/pilot-tickets-plan.$$
+  local frontier count
+  frontier=$(python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); print(p["frontier"][0] if p["frontier"] else "")' "$tickets_dir/plan.json") || fail "Cannot read the ticket plan."
+  count=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["tickets"]))' "$tickets_dir/plan.json") || fail "Cannot read the ticket plan."
+  [ -n "$frontier" ] || fail "The ticket plan has no unblocked frontier ticket."
+  record_field Tickets "docs/automation/tickets"
+  record_field TicketsApproved no
+  record_field Frontier "$frontier"
+  printf 'Ticket plan: %s tickets; frontier: %s.\n' "$count" "$frontier"
+
+  if [ "$publish" -eq 1 ] && gh_ready; then
+    local id file title url number blocker child_issue blocker_issue
+    while IFS=$'\t' read -r id file title; do
+      [ -n "$id" ] || continue
+      if ! url=$(gh issue create --title "$title" --body-file "$file" --label ready-for-agent 2>&1); then
+        printf '%s\n' "$url" >&2
+        fail "Ticket publication failed for $id. The local plan is kept."
+      fi
+      number=${url##*/}
+      case "$number" in ''|*[!0-9]*) fail "gh returned no issue number for $id: $url" ;; esac
+      python3 - "$tickets_dir/plan.json" "$id" "$number" <<'PY'
+import json, sys
+path, ticket_id, number = sys.argv[1], sys.argv[2], int(sys.argv[3])
+plan = json.load(open(path, encoding="utf-8"))
+for ticket in plan["tickets"]:
+    if ticket["id"] == ticket_id:
+        ticket["issue"] = str(number)
+json.dump(plan, open(path, "w", encoding="utf-8"), indent=2)
+open(path, "a", encoding="utf-8").write("\n")
+PY
+      printf 'Published %s: #%s\n' "$id" "$number"
+    done < <(python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); [print(t["id"], t["file"], t["title"], sep="\t") for t in p["tickets"]]' "$tickets_dir/plan.json")
+    while IFS=$'\t' read -r id child_issue blockers; do
+      [ -n "$child_issue" ] || continue
+      for blocker in ${blockers//,/ }; do
+        blocker_issue=$(python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); print(next((t["issue"] for t in p["tickets"] if t["id"]==sys.argv[2]), ""))' "$tickets_dir/plan.json" "$blocker")
+        [ -n "$blocker_issue" ] || continue
+        if ! gh issue edit "$child_issue" --add-blocked-by "$blocker_issue" >/dev/null 2>&1; then
+          printf 'warning: native blocker #%s -> #%s not set; the ticket text is the fallback.\n' "$blocker_issue" "$child_issue" >&2
+        fi
+      done
+    done < <(python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); [print(t["id"], t["issue"], ",".join(t["blocked_by"]), sep="\t") for t in p["tickets"] if t["issue"]]' "$tickets_dir/plan.json")
+  elif [ "$publish" -eq 1 ]; then
+    printf 'Ticket plan written locally; publish when gh is ready:\n'
+    while IFS=$'\t' read -r id file title; do
+      printf '  gh issue create --title "%s" --body-file %s --label ready-for-agent\n' "$title" "$file"
+    done < <(python3 -c 'import json,sys; p=json.load(open(sys.argv[1])); [print(t["id"], t["file"], t["title"], sep="\t") for t in p["tickets"]]' "$tickets_dir/plan.json")
+  else
+    printf 'Publish with --publish when gh is ready.\n'
+  fi
+  printf 'Review the plan, then run: ./scripts/pilot.sh tickets --approve\n'
+}
+
 spec_command() {
   local text="" title="" publish=0 approve=0
   while [ $# -gt 0 ]; do
@@ -758,6 +856,7 @@ case "$command" in
   grill) shift; grill "$@" ;;
   grill-done) shift; grill_done "$@" ;;
   spec) shift; spec_command "$@" ;;
+  tickets) shift; tickets_command "$@" ;;
   concern) shift; concern "$@" ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;

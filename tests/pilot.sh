@@ -353,6 +353,87 @@ else
   printf '%s\n' "$out"
 fi
 
+cycle_plan="## 01 Build the first slice
+### What to build
+One complete path.
+### Acceptance criteria
+- The path works.
+### Blocked by
+- 02
+
+## 02 Build the second slice
+### What to build
+One complete path.
+### Acceptance criteria
+- The path works.
+### Blocked by
+- 01
+"
+if out=$(run_in "$spec_repo" ./scripts/pilot.sh tickets --text "$cycle_plan" 2>&1); then
+  bad "ticket plan rejects a cycle"
+else
+  if grep -q 'cycle detected' <<<"$out" && grep -q '^Phase: tickets$' "$spec_state"; then
+    ok "ticket plan rejects a cycle"
+  else
+    bad "ticket plan rejects a cycle"
+    printf '%s\n' "$out"
+  fi
+fi
+
+ticket_plan="## 01 Build the shift list
+### What to build
+A worker can see the next shift.
+### Acceptance criteria
+- The next shift appears after start.
+### Blocked by
+- none
+
+## 02 Add the date filter
+### What to build
+A worker can filter by date.
+### Acceptance criteria
+- A selected date changes the list.
+### Blocked by
+- 01
+
+## 03 Add the team filter
+### What to build
+A worker can filter by team.
+### Acceptance criteria
+- A selected team changes the list.
+### Blocked by
+- 01
+
+## 04 Keep the filters in the URL
+### What to build
+The selected filters survive a reload.
+### Acceptance criteria
+- A reload keeps both filters.
+### Blocked by
+- 02
+"
+out=$(run_in "$spec_repo" ./scripts/pilot.sh tickets --text "$ticket_plan" 2>&1)
+if grep -q '^Tickets: docs/automation/tickets$' "$spec_state" &&
+  grep -q '^TicketsApproved: no$' "$spec_state" &&
+  grep -q '^Frontier: 01$' "$spec_state" &&
+  [ -f "$spec_repo/docs/automation/tickets/01-build-the-shift-list.md" ] &&
+  [ -f "$spec_repo/docs/automation/tickets/04-keep-the-filters-in-the-url.md" ] &&
+  grep -q 'Ticket plan: 4 tickets; frontier: 01' <<<"$out"; then
+  ok "ticket plan writes a chain and a parallel branch"
+else
+  bad "ticket plan writes a chain and a parallel branch"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$spec_repo" ./scripts/pilot.sh tickets --approve 2>&1) &&
+  grep -q '^TicketsApproved: yes$' "$spec_state" &&
+  grep -q '^Phase: implement$' "$spec_state"; then
+  ok "ticket approval moves to implement"
+else
+  bad "ticket approval moves to implement"
+  printf '%s\n' "$out"
+fi
+
 publish_bin="$work/publish-bin"
 mkdir -p "$publish_bin"
 cat > "$publish_bin/gh" <<'SH'
