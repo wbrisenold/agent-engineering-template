@@ -162,10 +162,13 @@ To use the
 selected agents as skills:
 
 ```bash
-git clone https://github.com/msitarzewski/agency-agents /tmp/agency-agents
-git -C /tmp/agency-agents checkout <pinned-commit>
-./bin/tpl agency --source /tmp/agency-agents --division engineering --yes
+./bin/tpl agency --division engineering --yes
 ```
+
+With no local checkout, the finder fetches the roster at the pinned commit and
+verifies its MIT licence first. A moved or unverified source fails closed, and
+the source installer never runs. For an offline checkout, pass
+`--source /path/to/agency-agents`.
 
 Before the summary, the Pilot records the product research:
 

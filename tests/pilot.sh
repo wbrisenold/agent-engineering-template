@@ -347,6 +347,7 @@ fi
 agency_source="$work/agency-source"
 mkdir -p "$agency_source/engineering"
 printf '%s\n' '{"divisions": {"engineering": {}}}' >"$agency_source/divisions.json"
+printf 'MIT License\n\nPermission is hereby granted, free of charge.\n' >"$agency_source/LICENSE"
 cat >"$agency_source/engineering/engineering-frontend-developer.md" <<'MD'
 ---
 name: Frontend Developer

@@ -146,9 +146,14 @@ brief. A complete summary is recorded in that file and the state,
 then the read-only finder runs. Review the matches, then rerun with `--yes` to
 install them or `--skip` to choose no agents. It advances to spec only after one
 of those flags; `phase spec` refuses while no finder result is recorded. Use
-`--source` when the checkout is not at `/tmp/agency-agents` or
-`AGENCY_AGENTS_SOURCE`. If no checkout exists, give the documented clone
-command; do not invent a match.
+Use `--source` when the checkout is not at `/tmp/agency-agents` or
+`AGENCY_AGENTS_SOURCE`. If no checkout exists, the finder fetches the roster
+from the agency repository at the pinned commit, verifies the MIT licence and
+writes `agency-fetch.lock` beside it. A moved, missing or unverified source
+fails closed and writes no match. The source installer never runs. The finder
+ranks the matches and copies nothing; the Pilot installs only selected agents
+after explicit consent. The starter-role fallback is shown for review and is
+never installed automatically.
 
 Add settled terms under `## Domain terms` as `- **Term**: definition`. Add a
 hard-to-reverse choice under `## Decisions` with `### Decision: Title`, followed

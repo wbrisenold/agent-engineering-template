@@ -10,6 +10,13 @@ mkdir -p "$source_dir/engineering" "$source_dir/design" "$source_dir/scripts"
 cat >"$source_dir/divisions.json" <<'JSON'
 {"divisions": {"engineering": {}, "design": {}}}
 JSON
+cat >"$source_dir/LICENSE" <<'MD'
+MIT License
+
+Copyright (c) 2025 AgentLand Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy.
+MD
 cat >"$source_dir/scripts/install.sh" <<'SH'
 #!/usr/bin/env bash
 printf 'the source installer must not run\n' >&2
@@ -69,6 +76,27 @@ if ./bin/tpl agency find --source "$source_dir" --text "" >/dev/null 2>&1; then
 fi
 if ./bin/tpl agency find --source "$work/missing" --text "web" >/dev/null 2>&1; then
   fail 'agency finder accepted a missing source'
+fi
+
+bad_source="$work/bad-licence"
+cp -R "$source_dir" "$bad_source"
+printf 'GNU GENERAL PUBLIC LICENSE\n' >"$bad_source/LICENSE"
+if out=$(./bin/tpl agency find --source "$bad_source" --text "web" 2>&1); then
+  fail 'agency finder accepted a non-MIT licence'
+else
+  grep -q 'not the MIT licence' <<<"$out" || fail 'bad licence did not fail closed'
+fi
+
+moved_cache="$work/moved-cache"
+cp -R "$source_dir" "$moved_cache"
+rm -rf "$moved_cache/.git"
+git -C "$moved_cache" init -q
+git -C "$moved_cache" add -A
+git -C "$moved_cache" -c user.email=agency@example.com -c user.name=Agency commit -qm moved
+if out=$(AGENCY_AGENTS_CACHE="$moved_cache" ./bin/tpl agency find --text "web" 2>&1); then
+  fail 'agency finder accepted a moved roster source'
+else
+  grep -q 'Roster source moved' <<<"$out" || fail 'moved source did not fail closed'
 fi
 
 human=$(./bin/tpl agency find --source "$source_dir" --text "accessible web interface" --limit 1)
@@ -143,3 +171,36 @@ fi
 ./bin/tpl agency --source "$source_dir" --dest "$dest" --all --force --yes >/dev/null
 [ -f "$dest/agency-frontend-developer/SKILL.md" ] &&
   [ -f "$dest/agency-ui-designer/SKILL.md" ] || fail 'all did not keep both skills'
+
+fetch_bin="$work/fetch-bin"
+mkdir -p "$fetch_bin"
+cat >"$fetch_bin/git" <<'SH'
+#!/bin/sh
+case "$*" in
+  *rev-parse*) printf '%s\n' "${FAKE_COMMIT:?}" ;;
+  *init*) mkdir -p "${FAKE_CACHE:?}"; cp -R "${FAKE_SOURCE:?}/." "$FAKE_CACHE/" ;;
+  *) : ;;
+esac
+exit 0
+SH
+chmod +x "$fetch_bin/git"
+fetch_cache="$work/fetch-cache"
+out=$(PATH="$fetch_bin:$PATH" AGENCY_AGENTS_CACHE="$fetch_cache" \
+  FAKE_COMMIT="dca2ec4dfad654e7e0b355786aa79566ecdeb7d1" \
+  FAKE_CACHE="$fetch_cache" FAKE_SOURCE="$source_dir" \
+  ./bin/tpl agency find --text "accessible web interface" --limit 1 2>&1) ||
+  fail 'a missing checkout did not fetch the pinned roster'
+grep -q 'frontend-developer' <<<"$out" || fail 'fetched roster returned no match'
+grep -q '"commit": "dca2ec4dfad654e7e0b355786aa79566ecdeb7d1"' "$fetch_cache/agency-fetch.lock" ||
+  fail 'the fetch did not record its commit in the lock'
+
+bad_fetch="$work/bad-fetch-cache"
+if out=$(PATH="$fetch_bin:$PATH" AGENCY_AGENTS_CACHE="$bad_fetch" \
+  FAKE_COMMIT="dca2ec4dfad654e7e0b355786aa79566ecdeb7d1" \
+  FAKE_CACHE="$bad_fetch" FAKE_SOURCE="$bad_source" \
+  ./bin/tpl agency find --text "web" 2>&1); then
+  fail 'a fetched roster with a bad licence was accepted'
+else
+  grep -q 'not MIT licensed' <<<"$out" || fail 'bad fetched licence did not fail closed'
+fi
+[ ! -e "$bad_fetch" ] || fail 'a bad fetched roster was left in place'
