@@ -674,7 +674,7 @@ if [ "$cap_ctx_problems" -eq 0 ]; then ok "C44 capability probe reports context"
 # C45 Context Mode writes the route that ran on Freebuff
 ctx_route=0
 grep -qF 'hook_adapter=claude-code' scripts/context-mode.sh || ctx_route=1
-grep -qF 'hook --agent $hook_adapter' scripts/context-mode.sh || ctx_route=1
+grep -qF "hook --agent \$hook_adapter" scripts/context-mode.sh || ctx_route=1
 grep -qF '&& exec' scripts/context-mode.sh || ctx_route=1
 grep -qF 'server --agent codex' scripts/context-mode.sh || ctx_route=1
 grep -qF 'hook --agent codex' scripts/context-mode.sh && ctx_route=1
