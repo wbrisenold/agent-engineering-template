@@ -80,9 +80,11 @@ gate passes. Choose a language in `config/project.env` (see
   `docs/automation/state.md` at handoff and compaction boundaries.
 - **Context Mode**: optional local engine for large tool output. One command,
   `./bin/tpl context status`, reports the install, the MCP entry, the hooks and
-  the readiness label. Freebuff has no native adapter and uses the Codex server
-  adapter as a compatibility shim. That route ran on 2026-12-11: MCP tools,
-  hooks and database. Nothing is vendored. See `docs/agents/context-mode.md`.
+  the readiness label. Freebuff is not a native host: the template writes the
+  two entries that work, hooks through the `claude-code` adapter and an MCP
+  server wrapped to `cd` into the repo. That route ran on 2026-12-11: MCP
+  tools, hooks and database. Nothing is vendored. See
+  `docs/agents/context-mode.md`.
 - **Routing**: `docs/agents/routing.md` maps bug, feature, refactor, build
   failure, research, launch, autonomous and review work to existing skills.
 - **Discovery and orchestration**: search first, read narrowly; native

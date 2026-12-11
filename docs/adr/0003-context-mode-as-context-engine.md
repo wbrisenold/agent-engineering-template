@@ -30,9 +30,12 @@ returns only a bounded view plus a retrieval reference. The parts that matter:
 2. One entry point, `scripts/context-mode.sh`, reached through
    `./bin/tpl context`. It is not a second CLI: it is a subcommand of the
    existing router.
-3. For Freebuff, use the Codex server adapter as a compatibility shim:
-   `context-mode server --agent codex`. Record `harness=freebuff` and
-   `context_adapter=codex` as separate facts. Never call this native support.
+3. For Freebuff, write the two entries that ran on 2026-12-11. Hooks use
+   `context-mode hook --agent claude-code`, the message format Freebuff sends.
+   The MCP server runs as `sh -c 'cd <repo> && exec <launcher> server --agent
+   codex'`, because the server needs the project directory. Record
+   `harness=freebuff`, `hook_adapter=claude-code` and `server_adapter=codex` as
+   separate facts. Never call this native support.
 4. Native hosts (Claude Code, Codex, Gemini, Qwen, Copilot CLI, VS Code, Kiro,
    ZCode, Pi, OpenCode, OMP) use the upstream installer. The script prints the
    exact command and changes nothing.

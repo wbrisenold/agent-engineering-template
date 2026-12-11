@@ -374,11 +374,12 @@ esac
 RTK
   chmod +x "$sandbox/bin/rtk"
   printf 'BOOTSTRAP_CMD="true"\n' > "$sandbox/config/project.env"
-  PATH="$sandbox/bin:/usr/bin:/bin" RTK_HOOK_LOG="$tmpdir/hook.log" \
+  mkdir -p "$sandbox/home-repo"
+  PATH="$sandbox/bin:/usr/bin:/bin" HOME="$sandbox/home-repo" RTK_HOOK_LOG="$tmpdir/hook.log" \
     ./scripts/rtk.sh hook codex > "$tmpdir/hook-codex.log" 2>&1 || exit 1
   grep -q -- 'init -g --codex' "$tmpdir/hook.log" || exit 1
   : > "$tmpdir/hook.log"
-  env RTK_AGENT=claude RTK_HOOK_LOG="$tmpdir/hook.log" PATH="$sandbox/bin:/usr/bin:/bin" \
+  env RTK_AGENT=claude HOME="$sandbox/home-repo" RTK_HOOK_LOG="$tmpdir/hook.log" PATH="$sandbox/bin:/usr/bin:/bin" \
     ./scripts/rtk.sh hook > "$tmpdir/hook-auto.log" 2>&1 || exit 1
   grep -q -- 'init -g --hook-only --auto-patch' "$tmpdir/hook.log" || exit 1
   : > "$tmpdir/hook.log"
@@ -669,6 +670,17 @@ assert c["readiness"] in ("fallback", "installed-only", "mcp-ready", "configured
   cap_ctx_problems=1
 fi
 if [ "$cap_ctx_problems" -eq 0 ]; then ok "C44 capability probe reports context"; else bad "C44 capability probe reports context"; fi
+
+# C45 Context Mode writes the route that ran on Freebuff
+ctx_route=0
+grep -qF 'hook_adapter=claude-code' scripts/context-mode.sh || ctx_route=1
+grep -qF 'hook --agent $hook_adapter' scripts/context-mode.sh || ctx_route=1
+grep -qF '&& exec' scripts/context-mode.sh || ctx_route=1
+grep -qF 'server --agent codex' scripts/context-mode.sh || ctx_route=1
+grep -qF 'hook --agent codex' scripts/context-mode.sh && ctx_route=1
+grep -qF 'hook --agent claude-code' docs/agents/context-mode.md || ctx_route=1
+grep -qF '/bin/sh' docs/agents/context-mode.md || ctx_route=1
+if [ "$ctx_route" -eq 0 ]; then ok "C45 Context Mode working route"; else bad "C45 Context Mode working route"; fi
 
 printf '\n%s checks passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

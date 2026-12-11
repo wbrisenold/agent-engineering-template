@@ -2,9 +2,9 @@
 # Context Mode for one host at a time: locate, install, merge config, report.
 # Dry-run is the default; a change needs --apply. No sudo, no autostart.
 #
-# Freebuff has no native Context Mode adapter. This script uses the Codex
-# server adapter as a compatibility shim and records both names separately:
-#   harness=freebuff  context_adapter=codex
+# Freebuff has no native Context Mode adapter. This script writes the two
+# entries that ran there, and records the split:
+#   harness=freebuff  hook_adapter=claude-code  server_adapter=codex
 set -uo pipefail
 
 version_default=2.2.12
@@ -20,8 +20,13 @@ launcher=$bin_dir/context-mode
 agents_dir=${CONTEXT_MODE_AGENTS_DIR:-$home/.agents}
 state_dir=${CONTEXT_MODE_STATE_DIR:-${XDG_STATE_HOME:-$home/.local/state}/agent-engineering-template}
 manifest=$state_dir/context-mode-owned.json
-adapter=codex
-hook_matcher='^(Bash|Read|Grep|Edit|Write)$'
+hook_adapter=claude-code
+server_adapter=codex
+hook_matcher='Bash|Read|Grep|Edit|Write'
+project_dir=${CONTEXT_MODE_PROJECT_DIR:-}
+if [ -z "$project_dir" ]; then
+  project_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+fi
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 
 say() { printf '%s\n' "$*"; }
@@ -35,18 +40,20 @@ usage: context-mode.sh <command> [options]
   status   [--harness H] [--json]   report install, MCP, hooks, readiness
   doctor   [--harness H]            diagnose; changes nothing
   install  [--apply]                install the pinned release into ~/.local
-  setup    [--harness H] [--apply] [--no-hooks] [--hooks]
+  setup    [--harness H] [--apply] [--no-hooks] [--hooks] [--force]
                                     merge the MCP server and hook entries
   remove   [--harness H] [--apply]  delete only entries this script added
 
   -h, --help                        this text
 
-Harness: freebuff (compatibility shim through the Codex adapter), or one of
+Harness: freebuff (compatibility shim: hooks use the Claude Code adapter, the
+MCP server uses the Codex adapter), or one of
 claude-code, codex, gemini, qwen, copilot-cli, vscode, kiro, zcode, pi,
 opencode, omp (these use the upstream installer; this script changes nothing).
 
 Environment: CONTEXT_MODE_BIN, CONTEXT_MODE_HOME, CONTEXT_MODE_BIN_DIR,
-CONTEXT_MODE_AGENTS_DIR, CONTEXT_MODE_STATE_DIR, CONTEXT_MODE_VERSION.
+CONTEXT_MODE_AGENTS_DIR, CONTEXT_MODE_STATE_DIR, CONTEXT_MODE_VERSION,
+CONTEXT_MODE_PROJECT_DIR.
 
 Exit codes: 0 ok, 1 failure, 2 usage, 3 blocked (missing binary or host).
 TXT
@@ -191,13 +198,23 @@ backup_file() {
   say "backup: $dir/$(basename "$file")"
 }
 
-# mcp_merge <check|apply>. Exit 0 changed, 10 unchanged, 1 error.
+mcp_entry_json() {
+  python3 - "$launcher" "$project_dir" "$home" <<'PY'
+import json, shlex, sys
+launcher, project, home = sys.argv[1:4]
+command = "cd " + shlex.quote(project) + " && exec " + shlex.quote(launcher) + " server --agent codex"
+print(json.dumps({"command": "/bin/sh", "args": ["-c", command], "env": {"HOME": home}}, sort_keys=True))
+PY
+}
+
+# mcp_merge <check|apply> [force]. Exit 0 changed, 10 unchanged, 1 error,
+# 2 needs --force to replace an entry this script did not write.
 mcp_merge() {
-  python3 - "$agents_dir/mcp.json" "$launcher" "$1" <<'PY'
+  python3 - "$agents_dir/mcp.json" "$(mcp_entry_json)" "$1" "${2:-0}" <<'PY'
 import json, os, sys
 
-path, launcher, mode = sys.argv[1], sys.argv[2], sys.argv[3]
-entry = {"command": launcher, "args": ["server", "--agent", "codex"]}
+path, entry_json, mode, force = sys.argv[1:5]
+entry = json.loads(entry_json)
 data = {}
 if os.path.exists(path):
     try:
@@ -223,8 +240,11 @@ if current == entry:
     sys.exit(10)
 if current is not None:
     print("mcp: entry differs: " + json.dumps(current, sort_keys=True))
+    if force != "1":
+        print("mcp: existing entry has another command; use --force to replace it")
+        sys.exit(2)
 if mode != "apply":
-    print("mcp: would set context-mode server -> " + launcher + " server --agent codex")
+    print("mcp: would set context-mode server -> " + entry["command"] + " " + " ".join(entry["args"]))
     sys.exit(0)
 servers["context-mode"] = entry
 mode_bits = os.stat(path).st_mode & 0o777 if os.path.exists(path) else 0o600
@@ -241,7 +261,7 @@ PY
 
 # hooks_merge <check|apply>. Exit 0 changed, 10 unchanged, 1 error.
 hooks_merge() {
-  python3 - "$agents_dir/hooks.json" "$launcher hook --agent codex" "$hook_matcher" "$1" <<'PY'
+  python3 - "$agents_dir/hooks.json" "$launcher hook --agent $hook_adapter" "$hook_matcher" "$1" <<'PY'
 import json, os, sys
 
 path, command, matcher, mode = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
@@ -285,7 +305,7 @@ if mode != "apply":
     print("hooks: would add " + ", ".join(todo) + " -> " + command)
     sys.exit(0)
 for event in todo:
-    hooks[event].append({"matcher": matcher, "hooks": [{"type": "command", "command": command, "timeout": 5}]})
+    hooks[event].append({"matcher": matcher, "hooks": [{"type": "command", "command": command, "timeout": 10}]})
 mode_bits = os.stat(path).st_mode & 0o777 if os.path.exists(path) else 0o600
 tmp = path + ".tmp"
 os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -300,16 +320,17 @@ PY
 
 write_manifest() {
   mkdir -p "$state_dir" || return 1
-  python3 - "$manifest" "$launcher" "$hook_matcher" <<'PY'
+  python3 - "$manifest" "$(mcp_entry_json)" "$launcher" "$hook_adapter" "$hook_matcher" <<'PY'
 import json, os, sys
-path, launcher, matcher = sys.argv[1:4]
+path, entry_json, launcher, hook_adapter, matcher = sys.argv[1:6]
 data = {
     "tool": "context-mode",
     "harness": "freebuff",
-    "context_adapter": "codex",
-    "mcp": {"file": "mcp.json", "key": "context-mode", "command": launcher},
-    "hooks": {"file": "hooks.json", "command": launcher + " hook --agent codex", "matcher": matcher,
-              "events": ["PreToolUse", "PostToolUse"]},
+    "hook_adapter": hook_adapter,
+    "server_adapter": "codex",
+    "mcp": {"file": "mcp.json", "key": "context-mode", "entry": json.loads(entry_json)},
+    "hooks": {"file": "hooks.json", "command": launcher + " hook --agent " + hook_adapter,
+              "matcher": matcher, "events": ["PreToolUse", "PostToolUse"]},
 }
 tmp = path + ".tmp"
 with open(tmp, "w", encoding="utf-8") as fh:
@@ -322,7 +343,7 @@ PY
 # ---------------------------------------------------------------- commands
 
 cmd_setup() {
-  local explicit="" mode=check hooks=1 rc mode_label
+  local explicit="" mode=check hooks=1 force=0 rc mode_label
   while [ $# -gt 0 ]; do
     case "$1" in
       --harness) [ $# -ge 2 ] || die "--harness needs a value" 2; explicit=$2; shift 2 ;;
@@ -330,6 +351,7 @@ cmd_setup() {
       --dry-run) mode=check; shift ;;
       --hooks) hooks=1; shift ;;
       --no-hooks) hooks=0; shift ;;
+      --force) force=1; shift ;;
       *) die "setup: unknown option $1" 2 ;;
     esac
   done
@@ -351,9 +373,14 @@ cmd_setup() {
     say "  verify: context-mode doctor --agents $harness"
     return 0
   fi
+  case "$project_dir" in
+    /*) ;;
+    *) die "setup: CONTEXT_MODE_PROJECT_DIR must be absolute: $project_dir" 2 ;;
+  esac
+  [ -d "$project_dir" ] || die "setup: project directory does not exist: $project_dir" 2
 
   say "harness: $harness ($source)"
-  say "adapter: $adapter (compatibility shim; not native Freebuff support)"
+  say "adapter: $hook_adapter (hooks) / $server_adapter (server); compatibility shim"
   say "config:  $agents_dir"
   if [ "$mode" = apply ]; then mode_label=apply; else mode_label='dry run'; fi
   say "mode:    $mode_label"
@@ -366,12 +393,22 @@ cmd_setup() {
   if [ "$mode" = apply ]; then
     mkdir -p "$agents_dir" || die "cannot create $agents_dir"
   fi
-  mcp_merge check >/dev/null 2>&1
+  mcp_merge check "$force" >/dev/null 2>&1
   rc=$?
   if [ "$rc" -eq 1 ]; then die "setup: refuse to touch an invalid mcp.json"; fi
+  if [ "$rc" -eq 2 ]; then
+    if [ "$mode" = apply ]; then die "setup: mcp entry has another command; use --force to replace it"; fi
+    say "mcp: entry has another command; --force replaces it"
+    say "dry run: nothing changed (add --apply)"
+    return 0
+  fi
   if [ "$rc" -ne 10 ] && [ "$mode" = apply ]; then backup_file "$agents_dir/mcp.json"; fi
-  mcp_merge "$mode"; rc=$?
-  [ "$rc" -le 10 ] || die "setup: mcp merge failed"
+  mcp_merge "$mode" "$force"; rc=$?
+  case "$rc" in
+    0|10) ;;
+    2) die "setup: mcp entry has another command; use --force to replace it" ;;
+    *) die "setup: mcp merge failed" ;;
+  esac
 
   if [ "$hooks" -eq 1 ]; then
     hooks_merge check >/dev/null 2>&1
@@ -450,7 +487,12 @@ if isinstance(data, dict):
     servers = data.get("mcpServers")
     if isinstance(servers, dict) and owned["mcp"]["key"] in servers:
         entry = servers[owned["mcp"]["key"]]
-        if isinstance(entry, dict) and entry.get("command") == owned["mcp"]["command"]:
+        expected = owned["mcp"].get("entry")
+        if expected is not None:
+            owned_here = entry == expected
+        else:
+            owned_here = isinstance(entry, dict) and entry.get("command") == owned["mcp"]["command"]
+        if owned_here:
             del servers[owned["mcp"]["key"]]
             save(mcp_path, data)
             changed.append("mcp")
@@ -490,7 +532,7 @@ print("remove: cleared " + (", ".join(changed) if changed else "nothing; entries
 PY
   rc=$?
   [ "$rc" -eq 0 ] || die "remove: failed; files left unchanged"
-  say "removed the entries this script added; other settings are intact"
+  say "remove: finished; other settings stay"
 }
 
 status_mcp() {
@@ -543,13 +585,14 @@ cmd_status() {
   ready=$(readiness "${bin:-}" "$mcp" "$hooks")
 
   if [ "$json" -eq 1 ]; then
-    python3 - "$harness" "$source" "$adapter" "$bin" "$ver" "$mcp" "$hooks" "$keyring" "$ready" "$version" <<'PY'
+    python3 - "$harness" "$source" "$hook_adapter" "$server_adapter" "$bin" "$ver" "$mcp" "$hooks" "$keyring" "$ready" "$version" <<'PY'
 import json, sys
-harness, source, adapter, binary, ver, mcp, hooks, keyring, ready, want = sys.argv[1:11]
+harness, source, hook_adapter, server_adapter, binary, ver, mcp, hooks, keyring, ready, want = sys.argv[1:12]
 print(json.dumps({
     "harness": harness,
     "harness_source": source,
-    "context_adapter": adapter if harness == "freebuff" else None,
+    "context_adapter": hook_adapter if harness == "freebuff" else None,
+    "server_adapter": server_adapter if harness == "freebuff" else None,
     "native_adapter": False,
     "install": {"path": binary or None, "version": ver or None, "expected": want},
     "mcp": mcp,
@@ -563,7 +606,7 @@ PY
   fi
 
   say "Harness:          $harness ($source)"
-  if [ "$harness" = freebuff ]; then say "Adapter:          $adapter (compatibility shim; not native)"; fi
+  if [ "$harness" = freebuff ]; then say "Adapter:          $hook_adapter (hooks) / $server_adapter (server); not native"; fi
   if [ -n "$bin" ]; then
     say "Installed:        $ver at $bin"
   else
@@ -590,7 +633,7 @@ cmd_doctor() {
   harness=${resolved% *}
   source=${resolved#* }
   say "host:    $harness ($source)"
-  if [ "$harness" = freebuff ]; then say "adapter: $adapter (compatibility shim)"; fi
+  if [ "$harness" = freebuff ]; then say "adapter: $hook_adapter (hooks) / $server_adapter (server)"; fi
   if ! command -v node >/dev/null 2>&1; then
     say "node:    missing; Context Mode needs 24.15 or later"
   else

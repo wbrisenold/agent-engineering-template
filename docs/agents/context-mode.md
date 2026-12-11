@@ -24,11 +24,15 @@ Entry point: `./bin/tpl context <command>`. The script is
 | `./bin/tpl context install --apply` | Download, verify the sha256, extract to `~/.local/share/context-mode/<version>`, write `~/.local/bin/context-mode`. |
 | `./bin/tpl context setup --harness freebuff` | Show the config plan. No change. |
 | `./bin/tpl context setup --harness freebuff --apply` | Merge the MCP server and hook entries into `~/.agents/`. |
+| `./bin/tpl context setup --harness freebuff --apply --force` | Replace a `context-mode` entry this script did not write. |
 | `./bin/tpl context setup --harness freebuff --apply --no-hooks` | MCP only. |
 | `./bin/tpl context remove --harness freebuff --apply` | Delete only the entries this script added. |
 
 Every command that changes something needs `--apply`. Without it, the command
-prints the plan.
+prints the plan. Run `setup` inside the repository whose evidence you want
+indexed; the wrapper uses that path. The path must be absolute. Set
+`CONTEXT_MODE_PROJECT_DIR` to index another directory; a relative or missing
+path is refused.
 
 ## Freebuff is a compatibility shim, not native support
 
@@ -36,23 +40,20 @@ Upstream `2.2.12` has eleven native hosts: Claude Code, Codex, Gemini, Qwen,
 Copilot CLI, VS Code, Kiro, ZCode, Pi, OpenCode and OMP. Freebuff is not one
 of them. The word `freebuff` does not appear in the package.
 
-The script therefore does what a working Freebuff Desktop setup does:
+The script writes the two shapes that ran on Freebuff on 2026-12-11:
 
-```json
-{
-  "mcpServers": {
-    "context-mode": {
-      "command": "/home/<user>/.local/bin/context-mode",
-      "args": ["server", "--agent", "codex"]
-    }
-  }
-}
-```
+- Hooks: `context-mode hook --agent claude-code`. The `--agent` flag selects a
+  message format, not a model. Freebuff sends the same JSON shape as Claude
+  Code, so this adapter reads it.
+- MCP server: `/bin/sh -c 'cd <repo> && exec <launcher> server --agent codex'`.
+  The wrapper sets the project directory, because the server has no other way
+  to learn it.
 
-Record the two facts separately:
+Record three facts separately:
 
 - `harness=freebuff` — the real host.
-- `context_adapter=codex` — the shim that makes project resolution work.
+- `hook_adapter=claude-code` — the hook message format.
+- `server_adapter=codex` — the MCP project resolution.
 
 Do not describe this as native Codex support and do not describe it as native
 Freebuff support. Re-test after every Context Mode or Freebuff upgrade.
@@ -101,10 +102,9 @@ keeps one process. The wrapper pins one repository. `mcpServers` is a map
 keyed by name, so two `context-mode` entries cannot exist at once. To use
 another repository, change the `cd` path and restart Freebuff.
 
-The template's own plan writes `command: <launcher>` with
-`args: ["server", "--agent", "codex"]` and no `cd`. Test that shape on your
-host before you rely on it. The wrapper above is the shape that ran here. If
-the template's entry reports `NO_PROJECT`, use the wrapper.
+`setup` writes this same wrapper, with the directory of the repository it runs
+in. To point the entry at another repository, run `setup --apply --force`
+there.
 
 Restart Freebuff after you change `~/.agents/mcp.json`. Then check the route:
 
@@ -128,33 +128,31 @@ On 2026-12-11, a Freebuff Desktop session loaded the server named
 - A `Read` of a 21,843-byte file was stopped by the hook, which named the exact
   `ctx_execute` call instead. That is the deny rule working.
 - The host identified itself as `freebuff-desktop`, with agent `codex` 1.0.0.
-- The hook config that ran was `context-mode hook --agent claude-code` with an
-  unanchored matcher. The template's `setup --harness freebuff` writes
-  `hook --agent codex` with an anchored matcher. That shape is unproven.
+- The hook command and matcher are the ones `setup` now writes
+  (`hook --agent claude-code`, `Bash|Read|Grep|Edit|Write`). The entry that
+  ran was written by hand, with the same shape.
 
 This proves the MCP route, the hook round trip and the database on that
-machine, with the hook config named above. It does not prove the template's own
-hook command, another Freebuff version or another OS, and it does not prove
-that the host keeps a hook approval after a restart. Run `ctx_doctor` again
-after an upgrade.
+machine, with the config above. It does not prove another Freebuff version or
+another OS, and it does not prove that the host keeps a hook approval after a
+restart. Run `ctx_doctor` again after an upgrade.
 
 ## What setup writes
 
 | File | Change | Ownership |
 | --- | --- | --- |
-| `~/.agents/mcp.json` | Adds the `context-mode` server. All other servers, keys and values stay. | Recorded in the manifest |
-| `~/.agents/hooks.json` | Adds one `PreToolUse` and one `PostToolUse` group. Other hooks, matchers and order stay. | Recorded in the manifest |
+| `~/.agents/mcp.json` | Adds the `context-mode` server as a `sh -c` wrapper that `cd`s to this repository. All other servers, keys and values stay. | Recorded in the manifest |
+| `~/.agents/hooks.json` | Adds one `PreToolUse` and one `PostToolUse` group, with the `claude-code` adapter. Other hooks, matchers and order stay. | Recorded in the manifest |
 | `~/.local/state/agent-engineering-template/context-mode-owned.json` | The manifest: what was added, so removal is exact. | This script |
 | `~/.local/state/agent-engineering-template/backups/<stamp>/` | Timestamped copies of each file before a change. | This script |
 
-The hook matcher is `^(Bash|Read|Grep|Edit|Write)$`. That is the reported
-Freebuff set. The upstream Codex adapter matches only
-`^(Bash|apply_patch|mcp__context_mode__ctx_.*)$`, so Freebuff and Codex are not
-the same target. Read and Edit interception is therefore not proven by
-upstream tests.
+The hook matcher is `Bash|Read|Grep|Edit|Write`, unanchored, with a 10 s
+timeout. That is the set that fired on 2026-12-11. Freebuff sends its own tool
+names (`run_terminal_command`, `read_files`); the matcher still catches them.
 
 A merge is refused on invalid JSON. The file is left byte for byte. A repeat
-run is a no-op when the entries already match.
+run is a no-op when the entries already match. An existing `context-mode`
+entry with another command is refused; `--force` replaces it, after a backup.
 
 ## Readiness labels
 
@@ -172,24 +170,25 @@ run is a no-op when the entries already match.
 `configured` means the files on disk match the plan. It does not mean the host
 loaded them, ran a hook, approved it or stored the approval.
 
-`differs` is not proof of breakage. A hand-written entry, such as the wrapper
-above, does not match the plan, so `status` reports `mcp: differs` while the
-route works. `configured` is only about the files the template wrote.
+`differs` is not proof of breakage. An entry written for another repository,
+or by hand, does not match this repository's plan, so `status` reports
+`mcp: differs` while the route works there. Run `setup --apply --force` to
+point the entry at this repository.
 
 ## What a person must still check
 
-Two items passed on 2026-12-11 with the wrapper entry and the installed
-`claude-code` hook: the tools loaded (item 1) and `ctx_execute` returned `ok`
-(item 2). The hook fired, but it named `ctx_execute`, not the `ctx_search`
-pointer that item 3 expects, and no approval prompt was observed in that
-session (item 4). Item 5 is open.
+Two items passed on 2026-12-11 with the entry and hook that `setup` writes:
+the tools loaded (item 1) and `ctx_execute` returned `ok` (item 2). The hook
+fired, but it named `ctx_execute`, not the `ctx_search` pointer that item 3
+expects, and no approval prompt was observed in that session (item 4). Item 5
+is open.
 
 Inside a restarted host, with the owner present:
 
 1. The nine tools appear: `ctx_execute`, `ctx_batch`, `ctx_index`,
    `ctx_search`, `ctx_resume`, `ctx_stats`, `ctx_doctor`, `ctx_upgrade`,
    `ctx_purge`.
-2. A small `ctx_execute` call returns `OK` in the right project.
+2. A small `ctx_execute` call returns `ok` in the right project.
 3. A large read is offered with a `ctx_search` pointer instead of the full
    text, and the full text is retrievable.
 4. The pre- and post-hooks run. The approval prompt appears.
@@ -208,8 +207,8 @@ read the application's own sanitized log or its settings.
 
 This template does not rewrite launchers and does not start Freebuff with a
 password-store flag. That repair changes a desktop entry, needs the owner's
-decision and must be tested with a restart. Until then, the honest result is
-`hooks-pending-approval` and MCP-only operation.
+decision and must be tested with a restart. A host that cannot store the
+approval reports `hooks-pending-approval` and runs MCP only.
 
 ## Fallback and scope
 
@@ -226,10 +225,11 @@ decision and must be tested with a restart. Until then, the honest result is
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `NO_PROJECT` from the server | The client sent no project directory. | Use the `--agent codex` shim, and start the host in the project. |
+| `NO_PROJECT` from the server | The server started outside the project. | Run `setup --apply --force` in the project; it writes the `cd` wrapper. |
 | `checksum mismatch` | Download truncated or a different release. | Check `CONTEXT_MODE_VERSION` and the sha256 in this file. |
-| `status` says `differs` | The entry exists with another command. | Read the diff in `setup` output, then decide. The script will replace only its own entry name. |
-| Hooks never run | Not approved, or the host reads another file. | Approve in the host, then restart. Check `status`. |
+| `status` says `differs` | The entry points at another repository, or was written by hand. | Read the diff in `setup` output. Use `--force` only when the entry should point here. |
+| Hooks never run | Not approved, the adapter is wrong, or the host reads another file. | Check that the command says `--agent claude-code`, approve it, then restart. Check `status`. |
+| Two hook groups after an upgrade | An older setup wrote `hook --agent codex` with an anchored matcher. | Remove that old group in the host hooks screen. |
 | Node too old | Below 24.15. | Upgrade Node, or stay on the fallback. |
 
 ## Verification

@@ -56,7 +56,7 @@ every push and pull request.
 | Codebuff SDK adapter | Verified | C38 `scripts/check-sdk-contract.py`: 9 role rows match the role pack, read-only roles have no write tools, SDK pinned 0.10.7 |
 | Upstream credits and support | Verified | C38: `THIRD_PARTY_NOTICES.md` and README name the Apache-2.0 credit, paid plans, advertisers and Discord; no unofficial donation link |
 | No actionable lint findings | Verified | `shellcheck -S style -x bin/tpl scripts/*.sh`, `actionlint`; both clean locally and as CI steps |
-| Context Mode entry point | Verified | C39: `./bin/tpl context` help and status JSON are valid; `tests/context-mode.sh` passes 11 fixtures |
+| Context Mode entry point | Verified | C39: `./bin/tpl context` help and status JSON are valid; `tests/context-mode.sh` passes 15 fixtures |
 | RTK and Context Mode do not double-filter | Verified | C40: with Context Mode hooks `configured`, `scripts/rtk.sh hook` makes no `rtk init` call and prints the reason |
 | Context Mode licence and provenance | Verified | C41: Elastic-2.0 text in `licenses/`, notices name version 2.2.12 and its sha256, no upstream bundle in the tree |
 | Context Mode in instructions and policy | Verified | C42: `AGENTS.md`, README, agent policy, context skill, context doc and context-manager role name the tools |
@@ -148,11 +148,10 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
   session loaded the `context-mode` server, `ctx_execute` returned `ok`, all
   twelve `ctx_doctor` checks passed (including the hook round trip and
   double-fire), and a `Read` of a 21,843-byte file was stopped with the exact
-  `ctx_execute` call. The entry was a hand-written wrapper that `cd`s to the
-  project, and the hook was `hook --agent claude-code`; neither is the shape
-  `setup --harness freebuff` writes, so `status` reports `differs` while the
-  route works. The template's `--agent codex` hook, hook approval survival
-  after a restart and the credential store are still `not-tested`.
+  `ctx_execute` call. The shape that ran is the shape `setup --harness freebuff`
+  now writes: a `sh -c` wrapper that `cd`s to the project for the server, and
+  `hook --agent claude-code` for the hooks. Hook approval survival after a
+  restart and the credential store are still `not-tested`.
 - The Freebuff hook matcher is the owner-reported set
   (`Bash|Read|Grep|Edit|Write`). Upstream 2.2.12 ships a Codex matcher of
   `Bash|apply_patch|mcp__context_mode__ctx_.*`. The difference is documented, not
@@ -180,6 +179,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | GitHub Actions 48638203229 | success at `c8cf262`, SDK contract and credit gate |
 | 2026-12-10 | local, Linux x86_64 | 44 passed, 0 failed; Context Mode entry point, merge, RTK ownership, licence and docs |
 | 2026-12-11 | Freebuff Desktop, Linux x86_64 | Context Mode route ran: nine `ctx_*` tools, `ctx_execute` returned `ok`, twelve `ctx_doctor` checks passed, one read hook fired |
+| 2026-12-11 | local, Linux x86_64 | 45 passed, 0 failed; Context Mode `setup` now writes the verified wrapper and `claude-code` hooks |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull
