@@ -121,6 +121,36 @@ else
   printf '%s\n' "$out"
 fi
 
+adopt_repo="$work/adopt-child"
+copy_repo "$adopt_repo"
+before_readme=$(cksum <"$adopt_repo/README.md")
+if out=$(run_in "$adopt_repo" ./scripts/pilot.sh adopt --task "Existing app" 2>&1) &&
+  grep -q '^Mode: pilot$' "$adopt_repo/docs/automation/state.md" &&
+  grep -q '^Phase: implement$' "$adopt_repo/docs/automation/state.md" &&
+  grep -q '^Evidence: tracked files at HEAD ' "$adopt_repo/docs/automation/state.md" &&
+  grep -q '^Next: ' "$adopt_repo/docs/automation/state.md" &&
+  [ "$before_readme" = "$(cksum <"$adopt_repo/README.md")" ] &&
+  run_in "$adopt_repo" ./scripts/pilot.sh status >/dev/null 2>&1 &&
+  run_in "$adopt_repo" ./scripts/pilot.sh resume >/dev/null 2>&1; then
+  ok "adopt records an existing clean repository without rewriting docs"
+else
+  bad "adopt records an existing clean repository without rewriting docs"
+  printf '%s\n' "$out"
+fi
+
+dirty_repo="$work/adopt-dirty"
+copy_repo "$dirty_repo"
+printf '\nlocal work\n' >> "$dirty_repo/README.md"
+before_dirty=$(cksum <"$dirty_repo/README.md")
+if out=$(run_in "$dirty_repo" ./scripts/pilot.sh adopt --task "Dirty app" 2>&1) &&
+  grep -q '^Phase: implement$' "$dirty_repo/docs/automation/state.md" &&
+  [ "$before_dirty" = "$(cksum <"$dirty_repo/README.md")" ]; then
+  ok "adopt works on a dirty repository without rewriting it"
+else
+  bad "adopt works on a dirty repository without rewriting it"
+  printf '%s\n' "$out"
+fi
+
 copy_from "$repo" "$work/reused"
 if [ ! -f "$work/reused/docs/automation/state.md" ]; then
   ok "a copied fixture drops the inherited record"

@@ -12,6 +12,7 @@ usage() {
   cat <<'TXT'
 usage: pilot.sh detect [--first] TEXT
        pilot.sh start [--title TEXT] [--purpose TEXT] [--quiet]
+       pilot.sh adopt [--task TEXT] [--phase NAME]
        pilot.sh status [--brief]
        pilot.sh resume
        pilot.sh phase NAME
@@ -164,6 +165,7 @@ show_status() {
     printf 'Pilot: %s\nPhase: %s\nNext: %s\n' "${task:--}" "${phase:--}" "$next_action"
     agency=$(field Agency)
     [ -z "$agency" ] || printf 'Agency: %s\n' "$agency"
+    [ -z "$(field Evidence)" ] || printf 'Evidence: %s\n' "$(field Evidence)"
   fi
 
   head_recorded=$(field HEAD)
@@ -187,6 +189,52 @@ show_status() {
       fi
     done
   fi
+}
+
+adopt() {
+  local task="" phase=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --task) [ "$#" -ge 2 ] || fail "--task needs a value"; task=$2; shift 2 ;;
+      --phase) [ "$#" -ge 2 ] || fail "--phase needs a value"; phase=$2; shift 2 ;;
+      *) fail "unknown adopt option: $1" ;;
+    esac
+  done
+  if [ -f "$state" ] && grep -q '^Mode: pilot' "$state"; then
+    fail "A Pilot record already exists; use scripts/pilot.sh status."
+  fi
+  local evidence=""
+  if [ -n "$phase" ]; then
+    case " $phases " in *" $phase "*) ;; *) fail "unknown phase: $phase" ;; esac
+    evidence="explicit --phase"
+  elif [ -f "$(dirname "$state")/retro.md" ]; then
+    phase=retro; evidence="docs/automation/retro.md"
+  elif [ -f "$(dirname "$state")/review.md" ]; then
+    phase=review; evidence="docs/automation/review.md"
+  elif [ -f "$(dirname "$state")/spec.md" ]; then
+    phase=spec; evidence="docs/automation/spec.md"
+  elif [ -d "$(dirname "$state")/tickets" ]; then
+    phase=tickets; evidence="docs/automation/tickets"
+  elif git rev-parse --verify HEAD >/dev/null 2>&1 && [ -n "$(git ls-files | head -1)" ]; then
+    phase=implement; evidence="tracked files at HEAD $(git rev-parse --short HEAD)"
+  else
+    phase=setup; evidence="no tracked files and no Pilot artefacts"
+  fi
+  [ -n "$task" ] || task=$(sed -n '1s/^# //p' README.md 2>/dev/null | head -1 || true)
+  [ -n "$task" ] || task=$(basename "$root")
+  local files="README.md,AGENTS.md"
+  [ -f GLOSSARY.md ] && files="$files,GLOSSARY.md"
+  scripts/checkpoint.sh write \
+    --task "Pilot: $task" \
+    --mode pilot \
+    --phase "$phase" \
+    --requirements "Adopt the existing project without rewriting source or docs; keep the phase evidence and record current" \
+    --files "$files" \
+    --next "$(next_for "$phase")" \
+    --validation "pilot adopt" \
+    --notes "Adopted from $evidence" >/dev/null
+  record_field Evidence "$evidence"
+  printf 'Pilot adopted for %s.\nPhase: %s\nEvidence: %s\nNext: %s\n' "$task" "$phase" "$evidence" "$(next_for "$phase")"
 }
 
 start() {
@@ -999,6 +1047,7 @@ command=${1:-}
 case "$command" in
   detect) shift; detect "$@" ;;
   start) shift; start "$@" ;;
+  adopt) shift; adopt "$@" ;;
   status)
     shift
     brief=0

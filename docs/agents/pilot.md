@@ -15,6 +15,21 @@ The Pilot runs the existing local setup, writes the phase and next action to
 the checkpoint, and shows the first step. It accepts loose language. It refuses
 the template repository: create a child repository first.
 
+## Adopt an existing project
+
+An existing repository with commits and no Pilot record can adopt one:
+
+```bash
+./scripts/pilot.sh adopt --task "Existing app"
+```
+
+The command chooses the current phase from named evidence: retro, review,
+spec or ticket artefacts when present, otherwise tracked files at HEAD. It
+writes only the checkpoint, names the evidence in `Evidence`, and does not
+rewrite source or docs. It works with a dirty tree and without `gh`. `status`
+and `resume` work immediately. Use `--phase` only to override the evidence;
+the record then says `explicit --phase`.
+
 ## Status and resume
 
 ```bash
