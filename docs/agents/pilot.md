@@ -105,14 +105,36 @@ creates the next ADR number. Existing entries and ADRs stay unchanged. Put a
 question needing runnable evidence under `## Prototype detour`; the Pilot
 records the detour and stays in grill instead of guessing or advancing.
 
+## Spec
+
+When the grill has advanced to spec, write the spec without a second
+interview:
+
+```bash
+./scripts/pilot.sh spec --text "$(cat docs/automation/spec.md)" --title "Shift Board"
+./scripts/pilot.sh spec --approve
+```
+
+The spec needs the eight headings Problem, Objectives, Stories, Requirements,
+Constraints, Acceptance criteria, Exclusions and Risks. It must use at least
+one glossary term. The command appends a Domain references section with the
+glossary and ADR links, writes `docs/automation/spec.md`, and records `Spec`,
+`SpecTitle`, `SpecFile` and `SpecApproved` in the checkpoint.
+
+With `--publish` and a working `gh`, it runs `gh issue create` with the title
+`Spec: <title>` and the `ready-for-agent` label. Without `gh`, the local file
+is kept and the exact publish command is printed. `spec --approve` records the
+approval and moves to tickets; `phase tickets` refuses before that approval.
+
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
 validation, file digests, the Grill summary (`Grill`), round (`GrillRound`),
-frontier (`Frontier`) and the agency result (`Agency`). The full summary is in
-`docs/automation/grill-summary.md`. The Pilot
-is the only writer of the Pilot fields. An old checkpoint without them stays
-valid.
+frontier (`Frontier`), the agency result (`Agency`), the spec (`Spec`),
+`SpecTitle`, `SpecFile` and `SpecApproved`. The full summary is in
+`docs/automation/grill-summary.md`; the spec is in
+`docs/automation/spec.md`. The Pilot is the only writer of the Pilot fields.
+An old checkpoint without them stays valid.
 
 ## Session start
 

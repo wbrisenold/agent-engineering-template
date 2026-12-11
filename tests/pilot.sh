@@ -320,6 +320,72 @@ else
   printf '%s\n' "$out"
 fi
 
+spec_repo="$work/spec-child"
+copy_repo "$spec_repo"
+git -C "$spec_repo" remote add origin git@github.com:testuser/spec-project.git
+run_in "$spec_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
+run_in "$spec_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+run_in "$spec_repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" --skip >/dev/null 2>&1
+run_in "$spec_repo" ./scripts/pilot.sh phase spec >/dev/null 2>&1
+printf '| Shift board | The agreed view of upcoming shifts. |\n' >> "$spec_repo/GLOSSARY.md"
+mkdir -p "$spec_repo/docs/adr"
+printf '# Keep the schedule view local-first\n' > "$spec_repo/docs/adr/0009-keep-the-schedule-view-local-first.md"
+spec_text="$(grill_summary | sed 's/schedule view/Shift board/')"
+out=$(run_in "$spec_repo" ./scripts/pilot.sh spec --text "$spec_text" --title "Shift Board" 2>&1)
+spec_state="$spec_repo/docs/automation/state.md"
+if grep -q '^Spec: local$' "$spec_state" &&
+  grep -q '^Phase: spec$' "$spec_state" &&
+  grep -q '^## Domain references$' "$spec_repo/docs/automation/spec.md" &&
+  grep -q '0009-keep-the-schedule-view-local-first.md' "$spec_repo/docs/automation/spec.md" &&
+  grep -q 'gh issue create' <<<"$out"; then
+  ok "spec writes locally with glossary and ADR links"
+else
+  bad "spec writes locally with glossary and ADR links"
+  printf '%s\n' "$out"
+fi
+
+if out=$(run_in "$spec_repo" ./scripts/pilot.sh spec --approve 2>&1) &&
+  grep -q '^SpecApproved: yes$' "$spec_state" &&
+  grep -q '^Phase: tickets$' "$spec_state"; then
+  ok "spec approval moves to tickets"
+else
+  bad "spec approval moves to tickets"
+  printf '%s\n' "$out"
+fi
+
+publish_bin="$work/publish-bin"
+mkdir -p "$publish_bin"
+cat > "$publish_bin/gh" <<'SH'
+#!/bin/sh
+case "$1 $2" in
+  "auth status") exit 0 ;;
+  "issue create") printf 'https://github.com/testuser/spec-project/issues/42\n' ;;
+  *) exit 1 ;;
+esac
+SH
+chmod +x "$publish_bin/gh"
+run_publish_in() {
+  local dir=$1
+  shift
+  (cd "$dir" && HOME="$fake_home" PATH="$publish_bin:$PATH" "$@")
+}
+publish_repo="$work/publish-child"
+copy_repo "$publish_repo"
+git -C "$publish_repo" remote add origin git@github.com:testuser/publish-project.git
+run_in "$publish_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
+run_in "$publish_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+run_in "$publish_repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$work/missing" --skip >/dev/null 2>&1
+run_in "$publish_repo" ./scripts/pilot.sh phase spec >/dev/null 2>&1
+printf '| Shift board | The agreed view of upcoming shifts. |\n' >> "$publish_repo/GLOSSARY.md"
+out=$(run_publish_in "$publish_repo" ./scripts/pilot.sh spec --text "$spec_text" --title "Shift Board" --publish 2>&1)
+if grep -q '^Spec: https://github.com/testuser/spec-project/issues/42$' "$publish_repo/docs/automation/state.md" &&
+  grep -q 'Spec published' <<<"$out"; then
+  ok "spec publishes with the ready-for-agent label"
+else
+  bad "spec publishes with the ready-for-agent label"
+  printf '%s\n' "$out"
+fi
+
 out=$(run_in "$repo" ./scripts/pilot.sh grill-done --text "$(grill_summary)" --source "$agency_source" 2>&1)
 if grep -q 'frontend-developer' <<<"$out" &&
   grep -q '^Grill: grill-summary.md$' "$state" &&

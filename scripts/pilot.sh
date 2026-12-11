@@ -17,6 +17,8 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh phase NAME
        pilot.sh grill [--conversation PATH]
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
+       pilot.sh spec --text TEXT [--title TEXT] [--publish]
+       pilot.sh spec --approve
        pilot.sh concern TEXT
 
 TEXT must contain the eight spec sections and a source-cited Research brief.
@@ -130,7 +132,7 @@ next_for() {
   case "$1" in
     setup) printf '%s' "Follow .agents/skills/setup-matt-pocock-skills/SKILL.md, then run scripts/pilot.sh phase grill" ;;
     grill) printf '%s' "Run Grill With Docs. Ask first what kind of project this is and what the user wants to make; do not ask about keeping the template or whether setup is enough. Cover Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria, Exclusions and Risks, with a source-cited Research brief. Then run scripts/pilot.sh grill-done --text '<the full summary>'; review the matches, then rerun with --yes to install or --skip" ;;
-    spec) printf '%s' "Run To Spec; publish the spec, then run scripts/pilot.sh phase tickets" ;;
+    spec) printf '%s' "Write the spec with scripts/pilot.sh spec --text '<the eight-section spec>' [--publish]; review it, then run scripts/pilot.sh spec --approve" ;;
     tickets) printf '%s' "Run To Tickets with blocking edges, then run scripts/pilot.sh phase implement" ;;
     implement) printf '%s' "Run the first unblocked ticket with Ralph" ;;
     review) printf '%s' "Run Code Review against the spec and the standards, then run scripts/pilot.sh phase retro" ;;
@@ -251,6 +253,10 @@ set_phase() {
     *) fail "unknown phase: $target (known: $phases)" ;;
   esac
   is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  if [ "$target" = tickets ]; then
+    [ "$(field SpecApproved)" = yes ] || fail "Approve the spec with scripts/pilot.sh spec --approve before phase tickets."
+    [ -n "$(field Spec)" ] || fail "Write the spec with scripts/pilot.sh spec --text '<the eight-section spec>' before phase tickets."
+  fi
   if [ "$target" = spec ]; then
     local current agency grill
     current=$(field Phase)
@@ -581,6 +587,110 @@ PY
   set_phase spec
 }
 
+spec_command() {
+  local text="" title="" publish=0 approve=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --text) [ "$#" -ge 2 ] || fail "--text needs a value"; text=$2; shift 2 ;;
+      --title) [ "$#" -ge 2 ] || fail "--title needs a value"; title=$2; shift 2 ;;
+      --publish) publish=1; shift ;;
+      --approve) approve=1; shift ;;
+      *) fail "unknown spec option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  local spec_file spec_rel="docs/automation/spec.md"
+  spec_file="$(dirname "$state")/spec.md"
+
+  if [ "$approve" -eq 1 ]; then
+    [ "$(field Phase)" = spec ] || fail "spec --approve runs in phase spec; current phase: $(field Phase)"
+    [ -n "$(field Spec)" ] && [ -s "$spec_file" ] ||
+      fail "No recorded spec; run scripts/pilot.sh spec --text '<the eight-section spec>' first."
+    record_field SpecApproved yes
+    set_phase tickets
+    return 0
+  fi
+
+  [ "$(field Phase)" = spec ] || fail "spec runs in phase spec; current phase: $(field Phase)"
+  [ -n "$text" ] || fail "spec needs --text with the eight-section spec"
+  if ! python3 - "$text" "$root/GLOSSARY.md" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+text = sys.argv[1]
+required = [
+    "Problem", "Objectives", "Stories", "Requirements", "Constraints",
+    "Acceptance criteria", "Exclusions", "Risks",
+]
+blocks = {}
+for match in re.finditer(r"(?m)^##[ \t]+(.+?)[ \t]*$", text):
+    name = match.group(1).strip().lower()
+    start = match.end()
+    next_heading = re.search(r"(?m)^##[ \t]+", text[start:])
+    body = text[start:start + next_heading.start()] if next_heading else text[start:]
+    blocks[name] = body.strip()
+missing = [name for name in required if not blocks.get(name.lower())]
+if missing:
+    print("missing section(s): " + ", ".join(missing))
+    sys.exit(1)
+glossary = Path(sys.argv[2])
+if glossary.exists():
+    rows = re.findall(r"(?m)^\|[ \t]*([^|]+?)[ \t]*\|", glossary.read_text(encoding="utf-8"))
+    terms = [row for row in rows if row.lower() not in {"term", "---"}]
+    if terms and not any(term in text for term in terms):
+        print("spec uses none of the glossary terms")
+        sys.exit(1)
+PY
+  then
+    fail "spec refused: add every required section and use the glossary vocabulary."
+  fi
+
+  mkdir -p "$(dirname "$spec_file")"
+  printf '%s\n' "$text" > "$spec_file"
+  python3 - "$spec_file" "$root/GLOSSARY.md" "$root/docs/adr" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+glossary = Path(sys.argv[2])
+adr_dir = Path(sys.argv[3])
+text = path.read_text(encoding="utf-8").rstrip()
+if not re.search(r"(?m)^##[ \t]+Domain references[ \t]*$", text):
+    refs = ["", "## Domain references", ""]
+    if glossary.exists():
+        refs.append("- [Glossary](../../GLOSSARY.md)")
+    for adr in sorted(adr_dir.glob("*.md")) if adr_dir.exists() else []:
+        refs.append(f"- [ADR {adr.stem.split('-', 1)[0]}: {adr.stem.split('-', 1)[1].replace('-', ' ')}](../adr/{adr.name})")
+    path.write_text(text + "\n" + "\n".join(refs) + "\n", encoding="utf-8")
+PY
+
+  title=${title:-$(field Task)}
+  [ -n "$title" ] || title="Project spec"
+  record_field Spec local
+  record_field SpecTitle "$title"
+  record_field SpecFile "$spec_rel"
+  if [ "$publish" -eq 1 ]; then
+    if gh_ready; then
+      if url=$(gh issue create --title "Spec: $title" --body-file "$spec_file" --label ready-for-agent 2>&1); then
+        record_field Spec "$url"
+        printf 'Spec published: %s\n' "$url"
+      else
+        printf '%s\n' "$url" >&2
+        fail "The spec was written locally but publication failed. Fix gh, then retry."
+      fi
+    else
+      printf 'Spec written locally: %s\n' "$spec_rel"
+      printf 'Publish when gh is ready:\n  gh issue create --title "Spec: %s" --body-file %s --label ready-for-agent\n' "$title" "$spec_rel"
+    fi
+  else
+    printf 'Spec written locally: %s\n' "$spec_rel"
+    printf 'Publish with:\n  gh issue create --title "Spec: %s" --body-file %s --label ready-for-agent\n' "$title" "$spec_rel"
+  fi
+  printf 'Review the spec, then run: ./scripts/pilot.sh spec --approve\n'
+}
+
 concern() {
   [ "${1:-}" = "--" ] && shift
   local text="$*"
@@ -647,6 +757,7 @@ case "$command" in
   phase) shift; set_phase "${1:-}" ;;
   grill) shift; grill "$@" ;;
   grill-done) shift; grill_done "$@" ;;
+  spec) shift; spec_command "$@" ;;
   concern) shift; concern "$@" ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;

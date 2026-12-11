@@ -45,7 +45,9 @@ throwaway branch and is never merged as production.
 ## Phase 3 — Specification
 
 `/to-spec`: problem, objectives, stories, requirements, constraints, acceptance
-criteria, exclusions, risks. Published to the issue tracker.
+criteria, exclusions, risks. The Pilot writes and validates the draft with
+`./scripts/pilot.sh spec --text "$(cat docs/automation/spec.md)"`, publishes it
+when `gh` is ready, then moves on only after `./scripts/pilot.sh spec --approve`.
 
 ## Phase 4 — Tickets
 
