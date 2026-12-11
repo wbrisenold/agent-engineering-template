@@ -135,6 +135,11 @@ def require_licence(source):
             f"Licence check failed: {source}/LICENSE is not the MIT licence. "
             "No match is written. Check the source and retry."
         )
+    if source_commit(source) == "unknown":
+        raise SystemExit(
+            f"Source commit cannot be verified: {source} is not a Git checkout. "
+            "No match is written. Use the pinned fetch, or pass a real checkout."
+        )
 
 
 def fetch_roster(cache):

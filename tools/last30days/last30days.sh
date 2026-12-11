@@ -65,7 +65,6 @@ if [ "$mode" = fixture ]; then
 fi
 
 [ -n "$query" ] || fail "--query needs the product or market question"
-[ -n "$query" ] || fail "--query needs a value"
 
 report=$(mktemp "${TMPDIR:-/tmp}/last30days-report.XXXXXX")
 trap 'rm -f "$report"' EXIT

@@ -85,6 +85,9 @@ checks cover:
   and not public beta, names GitHub Discussions and Issues with no response
   promise, keeps the full scaffold as the default, lists all seven phases in
   one path with no fast route, and carries no 1.0 release tag.
+- C65 runs `tests/path.sh`. It runs the README seven-phase command sequence
+  in a fresh child repository, from `start` through `retro`, and fails when a
+  phase command, approval or artefact is missing.
 
 ## Rules
 

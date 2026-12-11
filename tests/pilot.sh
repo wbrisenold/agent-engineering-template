@@ -270,7 +270,11 @@ case "$1 $2" in
       77) printf 'I_child_77\n' ;;
       *) exit 1 ;;
     esac ;;
-  "api graphql") exit 0 ;;
+  "api graphql")
+    case "$*" in
+      *I_parent_12*I_child_77*|*I_child_77*I_parent_12*) exit 0 ;;
+      *) exit 1 ;;
+    esac ;;
   *) exit 1 ;;
 esac
 SH
@@ -348,6 +352,9 @@ agency_source="$work/agency-source"
 mkdir -p "$agency_source/engineering"
 printf '%s\n' '{"divisions": {"engineering": {}}}' >"$agency_source/divisions.json"
 printf 'MIT License\n\nPermission is hereby granted, free of charge.\n' >"$agency_source/LICENSE"
+git -C "$agency_source" init -q
+git -C "$agency_source" add -A
+git -C "$agency_source" -c user.name=test -c user.email=test@example.com commit -qm fixture
 cat >"$agency_source/engineering/engineering-frontend-developer.md" <<'MD'
 ---
 name: Frontend Developer

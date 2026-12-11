@@ -1039,5 +1039,15 @@ else
   fi
 fi
 
+# C65 one path: the README seven-phase command sequence runs in a child repo
+if [ ! -f tests/path.sh ] || ! grep -qF '**Status:** public template' README.md 2>/dev/null; then
+  skip "C65 one path (derived project)"
+elif tests/path.sh >"$tmpdir/path.log" 2>&1; then
+  ok "C65 one path"
+else
+  bad "C65 one path"
+  printf '     %s\n' "$(tail -5 "$tmpdir/path.log")"
+fi
+
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]

@@ -78,6 +78,15 @@ if ./bin/tpl agency find --source "$work/missing" --text "web" >/dev/null 2>&1; 
   fail 'agency finder accepted a missing source'
 fi
 
+plain_source="$work/plain-source"
+cp -R "$source_dir" "$plain_source"
+rm -rf "$plain_source/.git"
+if out=$(./bin/tpl agency find --source "$plain_source" --text "web" 2>&1); then
+  fail 'agency finder accepted a source with no verifiable commit'
+else
+  grep -q 'commit cannot be verified' <<<"$out" || fail 'unverified commit did not fail closed'
+fi
+
 bad_source="$work/bad-licence"
 cp -R "$source_dir" "$bad_source"
 printf 'GNU GENERAL PUBLIC LICENSE\n' >"$bad_source/LICENSE"

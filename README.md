@@ -107,13 +107,17 @@ A new project runs all seven phases in order:
 
 ```bash
 ./scripts/pilot.sh start                 # 1. setup
+./scripts/pilot.sh phase grill           # 2. grill
 ./scripts/pilot.sh research --query "<the product question>"
-./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"  # 2. grill
-./scripts/pilot.sh spec --text "$(cat docs/automation/spec.md)" --approve        # 3. spec
-./scripts/pilot.sh tickets --text "$(cat /tmp/tickets.md)" --approve            # 4. tickets
+./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)" --skip
+./scripts/pilot.sh phase spec            # 3. spec; write the spec first
+./scripts/pilot.sh spec --text "$(cat docs/automation/spec.md)"
+./scripts/pilot.sh spec --approve
+./scripts/pilot.sh tickets --text "$(cat /tmp/tickets.md)"  # 4. tickets
+./scripts/pilot.sh tickets --approve
 ./scripts/pilot.sh implement             # 5. implement; finish with implement --done
-./scripts/pilot.sh review --text "<findings>" --approve                          # 6. review
-./scripts/pilot.sh retro --text "<retro>" --done                                 # 7. retro
+./scripts/pilot.sh review --text "<findings>" --approve    # 6. review
+./scripts/pilot.sh retro --text "<retro>" --done           # 7. retro
 ```
 
 The commands are explained in [docs/agents/pilot.md](docs/agents/pilot.md).

@@ -302,6 +302,14 @@ start() {
     --notes "Pilot record; all start work uses this record" >/dev/null
 
   [ "$quiet" -eq 1 ] && return 0
+  if [ -x scripts/harness.sh ]; then
+    local harness_line
+    if harness_line=$(scripts/harness.sh detect 2>/dev/null); then
+      printf 'Harness: %s\n' "$harness_line"
+    else
+      printf 'Harness: ambiguous; ask the user to pick Freebuff, Claude Code or Codex, then run ./bin/tpl harness setup.\n'
+    fi
+  fi
   printf '\nPilot started for %s.\n' "$title"
   printf 'Phase: setup\n'
   printf 'Next: %s.\n' "$(next_for setup)"
@@ -581,7 +589,7 @@ research_command() {
     printf 'Unblock record: %s\n' "${unblock#"$root"/}" >&2
     if gh_ready; then
       local url
-      if url=$(gh issue create --title "Research unblock: $query" --body-file "$unblock" 2>&1); then
+      if url=$(gh issue create --title "Research unblock: $query" --body-file "$unblock" --label ready-for-agent 2>&1); then
         record_field ResearchUnblock "$url"
         printf 'Research unblock ticket: %s\n' "$url" >&2
       else
