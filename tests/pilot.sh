@@ -163,6 +163,19 @@ else
   printf '%s\n' "$out"
 fi
 
+conversation="$work/conversation.txt"
+printf '%s\n' yes 'A local schedule viewer' 'Shift workers' 'See the next shift' >"$conversation"
+out=$(run_in "$repo" ./scripts/pilot.sh grill --conversation "$conversation" 2>&1)
+if grep -q '^1\. What kind of project is this?' <<<"$out" &&
+  grep -q 'Recommended:' <<<"$out" &&
+  grep -q 'A local-first software project.' "$repo/docs/automation/grill-round-1.md" &&
+  grep -q '^Frontier: open$' "$state"; then
+  ok "grill runs one numbered question round and accepts yes"
+else
+  bad "grill runs one numbered question round and accepts yes"
+  printf '%s\n' "$out"
+fi
+
 if grep -q 'What kind of project is this?' "$root/AGENTS.md" &&
   grep -q 'What do you want to make?' "$root/AGENTS.md" &&
   grep -q 'Do not ask whether' "$root/AGENTS.md" &&
@@ -276,6 +289,34 @@ if out=$(run_in "$skip_repo" ./scripts/pilot.sh grill-done --text "$(grill_summa
   ok "an explicit skip records the finder result and advances"
 else
   bad "an explicit skip records the finder result and advances"
+  printf '%s\n' "$out"
+fi
+
+domain_summary="$(grill_summary)
+## Domain terms
+- **Shift board**: The agreed view of upcoming shifts.
+## Decisions
+### Decision: Keep the schedule view local-first
+### Context
+Workers need the schedule without a network.
+### Decision
+Store the schedule view locally.
+### Consequences
+The first version works offline.
+"
+domain_repo="$work/domain-child"
+copy_repo "$domain_repo"
+git -C "$domain_repo" remote add origin git@github.com:testuser/domain-project.git
+run_in "$domain_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
+run_in "$domain_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
+if out=$(run_in "$domain_repo" ./scripts/pilot.sh grill-done --text "$domain_summary" --source "$work/missing" --skip 2>&1) &&
+  grep -q 'Shift board' "$domain_repo/GLOSSARY.md" &&
+  [ -f "$domain_repo/docs/adr/0009-keep-the-schedule-view-local-first.md" ] &&
+  grep -q 'Store the schedule view locally.' "$domain_repo/docs/adr/0009-keep-the-schedule-view-local-first.md" &&
+  grep -q '^Phase: spec$' "$domain_repo/docs/automation/state.md"; then
+  ok "grill-done keeps glossary and records an ADR"
+else
+  bad "grill-done keeps glossary and records an ADR"
   printf '%s\n' "$out"
 fi
 

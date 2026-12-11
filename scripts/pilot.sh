@@ -15,6 +15,7 @@ usage: pilot.sh detect [--first] TEXT
        pilot.sh status [--brief]
        pilot.sh resume
        pilot.sh phase NAME
+       pilot.sh grill [--conversation PATH]
        pilot.sh grill-done --text TEXT [--source PATH] [--limit N] [--yes|--skip]
        pilot.sh concern TEXT
 
@@ -364,6 +365,96 @@ record_grill() {
   record_field Grill "grill-summary.md"
 }
 
+grill() {
+  local conversation="" answer round_file
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --conversation) [ $# -ge 2 ] || fail "--conversation needs a path"; conversation=$2; shift 2 ;;
+      *) fail "unknown grill option: $1" ;;
+    esac
+  done
+  is_pilot || fail "no active Pilot record; run scripts/pilot.sh start first"
+  [ "$(field Phase)" = grill ] || fail "grill runs in phase grill; current phase: $(field Phase)"
+  [ -z "$conversation" ] || [ -f "$conversation" ] || fail "conversation not found: $conversation"
+  round_file="$(dirname "$state")/grill-round-1.md"
+  python3 - "$conversation" "$round_file" <<'PY'
+import sys
+from pathlib import Path
+
+conversation = Path(sys.argv[1]) if sys.argv[1] else None
+questions = [
+    ("What kind of project is this?", "A local-first software project."),
+    ("What do you want to make?", "One small useful vertical slice."),
+    ("Who is the target user?", "The person with the problem described."),
+    ("What is the first useful outcome?", "A user can complete the smallest valuable task."),
+]
+provided = [line.strip() for line in conversation.read_text(encoding="utf-8").splitlines() if line.strip()] if conversation else []
+answers = []
+for index, (question, recommendation) in enumerate(questions):
+    print(f"{index + 1}. {question}")
+    print(f"   Recommended: {recommendation}")
+    answer = provided[index] if index < len(provided) else input("   Answer (yes accepts recommendation): ").strip()
+    answer = recommendation if answer.lower() == "yes" else answer
+    if not answer:
+        raise SystemExit("answer cannot be empty")
+    answers.append((question, recommendation, answer))
+out = ["# Grill round 1", "", "Settled answers:", ""]
+for index, (question, recommendation, answer) in enumerate(answers, 1):
+    out += [f"{index}. {question}", f"   Recommended: {recommendation}", f"   Answer: {answer}", ""]
+Path(sys.argv[2]).write_text("\n".join(out), encoding="utf-8")
+PY
+  record_field GrillRound "grill-round-1.md"
+  record_field Frontier "open"
+  printf 'Grill round 1 recorded: %s\n' "$round_file"
+}
+
+record_domain_docs() {
+  local summary=$1
+  python3 - "$summary" "$root/GLOSSARY.md" "$root/docs/adr" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+summary = Path(sys.argv[1]).read_text(encoding="utf-8")
+glossary = Path(sys.argv[2])
+adr_dir = Path(sys.argv[3])
+
+def section(name):
+    match = re.search(rf"(?ms)^##[ \t]+{re.escape(name)}[ \t]*$\n(.*?)(?=^##[ \t]+|\Z)", summary)
+    return match.group(1).strip() if match else ""
+
+terms = re.findall(r"(?m)^[-*][ \t]+\*\*(.+?)\*\*:[ \t]*(.+)$", section("Domain terms"))
+if terms:
+    current = glossary.read_text(encoding="utf-8") if glossary.exists() else "# Glossary\n\n| Term | Meaning |\n| --- | --- |\n"
+    rows = []
+    for term, meaning in terms:
+        if re.search(rf"(?m)^\|[ \t]*{re.escape(term)}[ \t]*\|", current):
+            continue
+        rows.append(f"| {term.strip()} | {meaning.strip()} |")
+    if rows:
+        glossary.write_text(current.rstrip() + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+
+decisions = section("Decisions")
+if decisions:
+    adr_dir.mkdir(parents=True, exist_ok=True)
+    existing = []
+    for path in adr_dir.glob("[0-9][0-9][0-9][0-9]-*.md"):
+        match = re.match(r"(\d{4})-", path.name)
+        if match:
+            existing.append(int(match.group(1)))
+    number = max(existing, default=0)
+    for block in re.split(r"(?m)^###[ \t]+Decision:[ \t]*", decisions)[1:]:
+        title, _, body = block.partition("\n")
+        if not title.strip():
+            continue
+        number += 1
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "decision"
+        target = adr_dir / f"{number:04d}-{slug}.md"
+        target.write_text(f"# {title.strip()}\n\n{body.strip()}\n", encoding="utf-8")
+        print(f"ADR recorded: {target}")
+PY
+}
+
 grill_done() {
   local text="" source_arg="" limit=5 confirm=0 skip=0
   while [ $# -gt 0 ]; do
@@ -416,6 +507,20 @@ PY
     fail "grill-done refused: $grill_error. Phase stays grill."
   fi
   record_grill "$text"
+  record_domain_docs "$(dirname "$state")/grill-summary.md"
+
+  local prototype=""
+  prototype=$(python3 - "$(dirname "$state")/grill-summary.md" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+match = re.search(r"(?ms)^##[ \t]+Prototype detour[ \t]*$\n(.*?)(?=^##[ \t]+|\Z)", text)
+print(match.group(1).strip() if match else "")
+PY
+  )
+  if [ -n "$prototype" ]; then
+    record_field Prototype pending
+    record_field Frontier prototype
+  fi
 
   local -a find_args=(--text "$text" --limit "$limit")
   [ -n "$source_arg" ] && find_args+=(--source "$source_arg")
@@ -446,6 +551,11 @@ PY
   if [ "$skip" -eq 1 ]; then
     record_agency "skipped"
     printf 'Agency finder recorded: skipped.\n'
+    if [ "$(field Prototype)" = pending ]; then
+      printf 'Prototype detour required; phase stays grill.\n'
+      return 0
+    fi
+    record_field Frontier empty
     set_phase spec
     return 0
   fi
@@ -463,6 +573,11 @@ PY
     record_agency "installed:$slugs"
     printf 'Agency finder recorded: installed %s.\n' "$slugs"
   fi
+  if [ "$(field Prototype)" = pending ]; then
+    printf 'Prototype detour required; phase stays grill.\n'
+    return 0
+  fi
+  record_field Frontier empty
   set_phase spec
 }
 
@@ -530,6 +645,7 @@ case "$command" in
     printf 'Resuming.\n'
     show_status ;;
   phase) shift; set_phase "${1:-}" ;;
+  grill) shift; grill "$@" ;;
   grill-done) shift; grill_done "$@" ;;
   concern) shift; concern "$@" ;;
   help|-h|--help) usage ;;

@@ -56,6 +56,17 @@ template and setup are already decided. A setup-only run is the user's
 decision, not the opening question; if the user says it, record it and run
 `./scripts/pilot.sh phase done`.
 
+Run the first round interactively or from a stub conversation:
+
+```bash
+./scripts/pilot.sh grill
+./scripts/pilot.sh grill --conversation /path/to/answers.txt
+```
+
+The script prints one numbered question set at a time. Each question has a
+recommended answer. `yes` accepts it. The round is saved in
+`docs/automation/grill-round-1.md`, and the checkpoint keeps its frontier.
+
 The grill ends only with a complete summary. Use these exact headings:
 
 ```text
@@ -87,11 +98,19 @@ of those flags; `phase spec` refuses while no finder result is recorded. Use
 `AGENCY_AGENTS_SOURCE`. If no checkout exists, give the documented clone
 command; do not invent a match.
 
+Add settled terms under `## Domain terms` as `- **Term**: definition`. Add a
+hard-to-reverse choice under `## Decisions` with `### Decision: Title`, followed
+by Context, Decision and Consequences text. `grill-done` appends new glossary rows and
+creates the next ADR number. Existing entries and ADRs stay unchanged. Put a
+question needing runnable evidence under `## Prototype detour`; the Pilot
+records the detour and stays in grill instead of guessing or advancing.
+
 ## Record
 
 The checkpoint contains the task, phase, next action, important files,
-validation, file digests, the Grill summary (`Grill`) and the agency result
-(`Agency`). The full summary is in `docs/automation/grill-summary.md`. The Pilot
+validation, file digests, the Grill summary (`Grill`), round (`GrillRound`),
+frontier (`Frontier`) and the agency result (`Agency`). The full summary is in
+`docs/automation/grill-summary.md`. The Pilot
 is the only writer of the Pilot fields. An old checkpoint without them stays
 valid.
 
