@@ -144,10 +144,15 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 - Freebuff has no official donation page as of 2026-12-10. The template links
   its official paid plans, advertisers and community instead of inventing a
   donation URL.
-- The Freebuff Context Mode route was configured, not run. This workspace has
-  no Freebuff Desktop, no `~/.agents` and no keyring, so the MCP handshake,
-  hook execution, user approval and encrypted storage are `not-tested`. Only a
-  machine with the host and the owner present can prove them.
+- The Freebuff Context Mode route ran on 2026-12-11. A Freebuff Desktop
+  session loaded the `context-mode` server, `ctx_execute` returned `ok`, all
+  twelve `ctx_doctor` checks passed (including the hook round trip and
+  double-fire), and a `Read` of a 21,843-byte file was stopped with the exact
+  `ctx_execute` call. The entry was a hand-written wrapper that `cd`s to the
+  project, and the hook was `hook --agent claude-code`; neither is the shape
+  `setup --harness freebuff` writes, so `status` reports `differs` while the
+  route works. The template's `--agent codex` hook, hook approval survival
+  after a restart and the credential store are still `not-tested`.
 - The Freebuff hook matcher is the owner-reported set
   (`Bash|Read|Grep|Edit|Write`). Upstream 2.2.12 ships a Codex matcher of
   `Bash|apply_patch|mcp__context_mode__ctx_.*`. The difference is documented, not
@@ -174,6 +179,7 @@ the checkpoint script, the captured Ralph prompt, the smoke build and the gate.
 | 2026-12-10 | GitHub Actions 48636923508 | success at `1449287`, 38 checks plus both linters |
 | 2026-12-10 | GitHub Actions 48638203229 | success at `c8cf262`, SDK contract and credit gate |
 | 2026-12-10 | local, Linux x86_64 | 44 passed, 0 failed; Context Mode entry point, merge, RTK ownership, licence and docs |
+| 2026-12-11 | Freebuff Desktop, Linux x86_64 | Context Mode route ran: nine `ctx_*` tools, `ctx_execute` returned `ok`, twelve `ctx_doctor` checks passed, one read hook fired |
 
 `./bin/tpl check` prints `N checks passed, 0 failed` and exits non-zero on any
 failure. The GitHub workflow runs the same script on every push and pull

@@ -57,6 +57,87 @@ Record the two facts separately:
 Do not describe this as native Codex support and do not describe it as native
 Freebuff support. Re-test after every Context Mode or Freebuff upgrade.
 
+## Use it from the upstream repository
+
+The template ships no copy. Get Context Mode from its own repository:
+<https://github.com/mksglu/context-mode>.
+
+- Needs Node 24.15 or later, with `node:sqlite`.
+- The npm package and the command are both named `context-mode`.
+
+```bash
+npm i -g context-mode          # latest, or pin: context-mode@2.2.12
+context-mode --version         # 2.2.12
+```
+
+Upstream writes the host config for the hosts on its list:
+
+```bash
+context-mode setup --agents codex    # prints a plan, then applies it
+context-mode doctor --agents codex   # one PASS or one fix per check
+```
+
+Freebuff is not on that list. Point Freebuff at the server by hand in
+`~/.agents/mcp.json`. This is the entry that ran on 2026-12-11:
+
+```json
+{
+  "mcpServers": {
+    "context-mode": {
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "cd /path/to/repo && exec /home/<user>/.local/bin/context-mode server --agent codex"
+      ],
+      "env": { "HOME": "/home/<user>" }
+    }
+  }
+}
+```
+
+Why the `sh -c` wrapper: when the host does not start the server in the
+project, the server answers `NO_PROJECT`. `cd` sets the directory; `exec`
+keeps one process. The wrapper pins one repository. `mcpServers` is a map
+keyed by name, so two `context-mode` entries cannot exist at once. To use
+another repository, change the `cd` path and restart Freebuff.
+
+The template's own plan writes `command: <launcher>` with
+`args: ["server", "--agent", "codex"]` and no `cd`. Test that shape on your
+host before you rely on it. The wrapper above is the shape that ran here. If
+the template's entry reports `NO_PROJECT`, use the wrapper.
+
+Restart Freebuff after you change `~/.agents/mcp.json`. Then check the route:
+
+| Check | Call | Expected |
+| --- | --- | --- |
+| Sandbox | `ctx_execute({language:"shell", code:"printf ok"})` | `ok` |
+| Hook | read one file over 16 KB | the hook stops it and names `ctx_execute` |
+| Install | `ctx_doctor({})` | one `PASS` or one fix per check |
+| Saving | `ctx_stats({})` | the bytes kept out of the chat |
+
+## What ran on Freebuff
+
+On 2026-12-11, a Freebuff Desktop session loaded the server named
+`context-mode` and reported these facts from `ctx_doctor` and the calls above:
+
+- `ctx_execute` with `printf ok` returned `ok`.
+- All twelve `ctx_doctor` checks passed: version 2.2.12, Node 26.13.1, host
+  config, old entries, hook round trip, double-fire, MCP, project and worktree,
+  `context.db`, index (158 sources, 32,211 chunks), enforcement mode
+  `deny-reason`, and shell.
+- A `Read` of a 21,843-byte file was stopped by the hook, which named the exact
+  `ctx_execute` call instead. That is the deny rule working.
+- The host identified itself as `freebuff-desktop`, with agent `codex` 1.0.0.
+- The hook config that ran was `context-mode hook --agent claude-code` with an
+  unanchored matcher. The template's `setup --harness freebuff` writes
+  `hook --agent codex` with an anchored matcher. That shape is unproven.
+
+This proves the MCP route, the hook round trip and the database on that
+machine, with the hook config named above. It does not prove the template's own
+hook command, another Freebuff version or another OS, and it does not prove
+that the host keeps a hook approval after a restart. Run `ctx_doctor` again
+after an upgrade.
+
 ## What setup writes
 
 | File | Change | Ownership |
@@ -91,7 +172,17 @@ run is a no-op when the entries already match.
 `configured` means the files on disk match the plan. It does not mean the host
 loaded them, ran a hook, approved it or stored the approval.
 
+`differs` is not proof of breakage. A hand-written entry, such as the wrapper
+above, does not match the plan, so `status` reports `mcp: differs` while the
+route works. `configured` is only about the files the template wrote.
+
 ## What a person must still check
+
+Two items passed on 2026-12-11 with the wrapper entry and the installed
+`claude-code` hook: the tools loaded (item 1) and `ctx_execute` returned `ok`
+(item 2). The hook fired, but it named `ctx_execute`, not the `ctx_search`
+pointer that item 3 expects, and no approval prompt was observed in that
+session (item 4). Item 5 is open.
 
 Inside a restarted host, with the owner present:
 
