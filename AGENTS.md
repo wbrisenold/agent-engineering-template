@@ -203,6 +203,7 @@ not happen.
 | `./bin/tpl capabilities` | Report harness level and tools |
 | `./bin/tpl context` | Report, configure or remove the Freebuff Context Mode entries |
 | `./bin/tpl skill-hooks` | Merge the skill activation hooks into Claude, Codex or Freebuff |
+| `./bin/tpl session-hook` | Install or remove the opt-in session-start hook |
 | `./bin/tpl hooks` | Install the local pre-push guard |
 | `./bin/tpl ralph` | Run the bounded ticket queue; `--all` drains every ready ticket; `--inline` prepares one ticket for the current agent and `--finish` commits it |
 | `./bin/tpl eval` | Run a portable eval scenario with any agent command |

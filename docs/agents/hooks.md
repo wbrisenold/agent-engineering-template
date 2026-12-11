@@ -9,27 +9,26 @@ neither.
 `scripts/session-start.sh` shows the active Pilot record, checks a normal
 checkpoint, or says there is no checkpoint. It writes nothing.
 
-For Claude Code, add this to `.claude/settings.json` if you use it:
+The session-start hook is opt-in. Use the installer, which merges with other
+hooks and removes only its own entry:
 
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          { "type": "command", "command": "./scripts/session-start.sh" }
-        ]
-      }
-    ]
-  }
-}
+```bash
+./bin/tpl session-hook install --harness claude --apply
+./bin/tpl session-hook status --harness claude
+./bin/tpl session-hook remove --harness claude --apply
 ```
 
-The template does not merge this session-start entry automatically. Hook
-formats differ, and a bad hook can block a session.
+Claude Code uses `.claude/settings.json`, Codex uses `.codex/hooks.json`, and
+Freebuff uses `$HOME/.agents/hooks.json`. The command runs
+`scripts/session-hook-run.sh` through a five-second timeout and always exits 0,
+so a slow, missing or failing `session-start.sh` cannot block or fail a session.
+Install and remove are idempotent; foreign hooks stay in place. The command
+string carries the `pilot-session-start` marker, which is what removal matches.
+No secret values are read or written.
 
-For other harnesses, run `scripts/session-start.sh` at the start of the session,
-or read `docs/automation/state.md` and `AGENTS.md` first.
+For harnesses without a hook, run `scripts/session-start.sh` at the start of the
+session, or read `docs/automation/state.md` and `AGENTS.md` first. The canonical
+instructions carry the same reminder.
 
 ## Skill activation
 

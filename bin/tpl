@@ -40,7 +40,9 @@ The one command interface. Project commands come from config/project.env.
   role           list, show or check model-neutral roles
   capabilities   report harness capability level and tools
   context        report, configure or remove the Freebuff Context Mode entries
-  skill-hooks    merge the skill activation hooks into a harness
+    skill-hooks  merge the skill activation hooks into a harness
+  session-hook install or remove the opt-in session-start hook
+
   core           remove the extra layers from a derived project
   blank          remove template credits and empty the README
   agency         find or install agency-agents as Freebuff skills
@@ -121,6 +123,7 @@ case "$command" in
   skill-hooks)
     [ -x "$root/scripts/skill-hooks.sh" ] || { say "skill-hooks: not installed"; exit 2; }
     exec "$root/scripts/skill-hooks.sh" "$@" ;;
+  session-hook) exec "$root/scripts/session-hook.sh" "$@" ;;
   core)         exec "$root/scripts/core-profile.sh" "$@" ;;
   blank)        exec "$root/scripts/blank-template.sh" "$@" ;;
   agency)       exec "$root/scripts/agency-agents.py" "$@" ;;

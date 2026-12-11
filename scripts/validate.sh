@@ -958,5 +958,15 @@ else
   printf '     %s\n' "$(tail -5 "$tmpdir/skill-hooks.log")"
 fi
 
+# C60 session-start hook: scoped install, foreign hooks, fail-open
+if [ ! -f scripts/session-hook.sh ] || [ ! -f tests/session-hook.sh ]; then
+  skip "C60 session-start hook (removed)"
+elif tests/session-hook.sh >"$tmpdir/session-hook.log" 2>&1; then
+  ok "C60 session-start hook"
+else
+  bad "C60 session-start hook"
+  printf '     %s\n' "$(tail -5 "$tmpdir/session-hook.log")"
+fi
+
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]
