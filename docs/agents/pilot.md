@@ -85,9 +85,10 @@ product and market questions:
 It runs `tools/last30days/last30days.sh`, extracts the source URLs and writes
 `docs/automation/research-brief.md`. It records `Research`, `ResearchStatus` and
 `ResearchTool` in the checkpoint. `--fixture FILE` uses a prepared brief and
-`--mock` uses the pinned engine offline. The tool, its MIT licence notice, its
-wrapper and its prerequisites live under `tools/last30days/`. It is not an
-`.agents` skill, and nothing installs software.
+`--mock` uses the pinned engine offline. The pin, MIT licence notice, wrapper
+and prerequisites live under `tools/last30days/`; the engine is fetched at the
+pin on first use into an ignored cache. It is not an `.agents` skill, and
+nothing installs software.
 
 A missing or failed tool records `ResearchStatus: blocked`, writes
 `docs/automation/research-unblock.md`, opens a research unblock ticket when

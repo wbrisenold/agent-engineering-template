@@ -13,7 +13,8 @@ make_fixture() {
   local dir=$1
   rm -rf "$dir"
   mkdir -p "$dir/scripts" "$dir/docs/agents" "$dir/config"
-  cp "$root/scripts/pilot.sh" "$root/scripts/init-repo.sh" "$dir/scripts/"
+  cp "$root/scripts/pilot.sh" "$root/scripts/pilot-commands.sh" \
+    "$root/scripts/init-repo.sh" "$dir/scripts/"
   cp "$root/docs/agents/pilot.md" "$dir/docs/agents/"
   cp "$root/AGENTS.md" "$root/README.md" "$dir/"
   cp "$root/docs/getting-started.md" "$root/docs/beginner-guide.md" "$dir/docs/"

@@ -91,14 +91,16 @@ BUSL-1.1. See <https://github.com/rtk-ai/rtk>.
 ## last30days (pinned copy)
 
 - Source: <https://github.com/mvanhorn/last30days-skill>
-- Installed: `tools/last30days/upstream/`, pinned in `tools/last30days/PIN`
-  at commit `3c8e96b510eff2d42de2b87468ea3210670a10b9` (v4.10.0)
+- Fetched at first use into `tools/last30days/.cache/`, pinned in
+  `tools/last30days/PIN` at commit
+  `3c8e96b510eff2d42de2b87468ea3210670a10b9` (v4.10.0)
 - Licence: MIT, Copyright (c) 2026 Matt Van Horn
 - Text: `tools/last30days/LICENSE`
 - Use: `./scripts/pilot.sh research` runs the pinned engine through
-  `tools/last30days/last30days.sh` to write a source-cited brief. The copy is
-  under `tools/`, not `.agents`, so no skill loader reads it. No installer
-  runs. Assets and test-only scripts are not vendored.
+  `tools/last30days/last30days.sh` to write a source-cited brief. The wrapper
+  fetches the engine at the pin, checks the commit and the MIT licence, and
+  keeps a local cache under `tools/`, not `.agents`, so no skill loader reads
+  it. No installer runs. The cache is ignored by Git.
 
 ## Support the upstream projects
 

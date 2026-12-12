@@ -985,10 +985,11 @@ if [ ! -f tools/last30days/PIN ] || [ ! -f tests/research.sh ]; then
 else
   research_bad=0
   for f in tools/last30days/PIN tools/last30days/LICENSE tools/last30days/README.md \
-    tools/last30days/last30days.sh tools/last30days/upstream/SKILL.md \
-    tools/last30days/upstream/scripts/last30days.py; do
+    tools/last30days/last30days.sh; do
     [ -s "$f" ] || { printf '     missing %s\n' "$f"; research_bad=1; }
   done
+  [ ! -e tools/last30days/upstream ] || { printf '     the vendored upstream copy must be gone\n'; research_bad=1; }
+  grep -q 'fetch -q --depth 1 origin \$commit' tools/last30days/last30days.sh || { printf '     wrapper has no pinned fetch\n'; research_bad=1; }
   grep -q '^source: https://github.com/mvanhorn/last30days-skill$' tools/last30days/PIN || { printf '     PIN has no source\n'; research_bad=1; }
   grep -Eq '^commit: [0-9a-f]{40}$' tools/last30days/PIN || { printf '     PIN has no commit\n'; research_bad=1; }
   grep -qi 'MIT License' tools/last30days/LICENSE || { printf '     LICENSE is not MIT\n'; research_bad=1; }

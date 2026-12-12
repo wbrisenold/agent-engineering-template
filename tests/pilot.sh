@@ -484,7 +484,12 @@ fi
 blocked_repo="$work/blocked-child"
 copy_repo "$blocked_repo"
 git -C "$blocked_repo" remote add origin git@github.com:testuser/blocked-project.git
-rm -f "$blocked_repo/tools/last30days/upstream/scripts/last30days.py"
+cat >"$blocked_repo/tools/last30days/last30days.sh" <<'SH'
+#!/bin/sh
+printf 'last30days: pinned engine is missing (test fixture)\n' >&2
+exit 2
+SH
+chmod +x "$blocked_repo/tools/last30days/last30days.sh"
 run_in "$blocked_repo" ./scripts/pilot.sh start --quiet >/dev/null 2>&1
 run_in "$blocked_repo" ./scripts/pilot.sh phase grill >/dev/null 2>&1
 if out=$(run_in "$blocked_repo" ./scripts/pilot.sh research --query "shift scheduling" 2>&1); then

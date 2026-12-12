@@ -48,3 +48,4 @@ debug/
 .claude/settings.local.json
 .claude/tsc-cache/
 .codex/hooks/state/
+tools/last30days/.cache/

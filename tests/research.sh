@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline tests for the pinned last30days copy under tools/.
+# Offline tests for the pinned last30days fetch under tools/.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tool="$root/tools/last30days/last30days.sh"
@@ -24,12 +24,11 @@ fi
 
 if [ -s "$root/tools/last30days/LICENSE" ] && grep -qi 'MIT License' "$root/tools/last30days/LICENSE" &&
   grep -q 'Matt Van Horn' "$root/tools/last30days/LICENSE" &&
-  [ -s "$root/tools/last30days/upstream/scripts/last30days.py" ] &&
-  [ -d "$root/tools/last30days/upstream/scripts/lib" ] &&
-  [ -s "$root/tools/last30days/upstream/SKILL.md" ]; then
-  ok "the licence and the runtime copy live under tools/last30days"
+  [ ! -e "$root/tools/last30days/upstream" ] &&
+  grep -q 'fetch -q --depth 1 origin \$commit' "$tool"; then
+  ok "the licence and pin live under tools/; the engine is fetched, not vendored"
 else
-  bad "the licence and the runtime copy live under tools/last30days"
+  bad "the licence and pin live under tools/; the engine is fetched, not vendored"
 fi
 
 if [ ! -e "$root/.agents/skills/last30days" ] &&
@@ -40,47 +39,97 @@ else
   bad "the tool is not a .agents skill and the wrapper runs no installer"
 fi
 
-out=$("$tool" --check 2>&1)
-if grep -q '^last30days 4.10.0 ready' <<<"$out" &&
-  grep -q "$pin_commit" <<<"$out"; then
-  ok "the wrapper checks the pinned version and Python"
+mkdir -p "$work/bin"
+cat >"$work/bin/git" <<'SH'
+#!/bin/sh
+printf 'called\n' >>"${GIT_MARKER:?}"
+exit 99
+SH
+chmod +x "$work/bin/git"
+if out=$(PATH="$work/bin:$PATH" GIT_MARKER="$work/git.called" LAST30DAYS_CACHE="$work/no-cache" \
+  "$tool" --check 2>&1) &&
+  grep -q '^last30days 4.10.0 ready' <<<"$out" &&
+  grep -q "$pin_commit" <<<"$out" &&
+  grep -q 'engine missing' <<<"$out" &&
+  [ ! -e "$work/git.called" ]; then
+  ok "check reports the pin and Python without a fetch"
 else
-  bad "the wrapper checks the pinned version and Python"
+  bad "check reports the pin and Python without a fetch"
   printf '%s\n' "$out"
 fi
 
 printf '# Brief\n\nSource: https://example.com/fixture\nA prepared fixture.\n' >"$work/fixture.md"
 if out=$("$tool" --fixture "$work/fixture.md" 2>&1) &&
   grep -q 'example.com/fixture' <<<"$out"; then
-  ok "a fixture brief passes the prerequisite check"
+  ok "a fixture brief needs no engine fetch"
 else
-  bad "a fixture brief passes the prerequisite check"
+  bad "a fixture brief needs no engine fetch"
   printf '%s\n' "$out"
 fi
 
-mkdir -p "$work/missing"
-cp -R "$root/tools/last30days/." "$work/missing/"
-rm -f "$work/missing/upstream/scripts/last30days.py"
-if out=$("$work/missing/last30days.sh" --check 2>&1); then
-  bad "a missing engine fails visibly"
+# A stub git writes a tiny engine into the cache path it is given.
+engine_src="$work/engine-src"
+mkdir -p "$engine_src/scripts"
+cat >"$engine_src/scripts/last30days.py" <<'PY'
+import sys
+path = sys.argv[sys.argv.index("--output") + 1]
+with open(path, "w", encoding="utf-8") as handle:
+    handle.write("# last30days stub\nSource: https://example.com/mock\n")
+PY
+printf 'MIT License\n\nPermission is hereby granted, free of charge.\n' >"$engine_src/LICENSE"
+cat >"$work/bin/git" <<'SH'
+#!/bin/sh
+dir=""
+[ "${1:-}" = "-C" ] && dir=$2
+case "$*" in
+  *rev-parse*) printf '%s\n' "${FAKE_COMMIT:?}" ;;
+  *init*) mkdir -p "$dir"; cp -R "${FAKE_ENGINE:?}/." "$dir/" ;;
+  *) : ;;
+esac
+exit 0
+SH
+chmod +x "$work/bin/git"
+
+cache="$work/cache"
+if out=$(PATH="$work/bin:$PATH" LAST30DAYS_CACHE="$cache" FAKE_COMMIT="$pin_commit" \
+  FAKE_ENGINE="$engine_src" "$tool" --mock --query "shift scheduling" 2>"$work/fetch.err") &&
+  grep -q '# last30days stub' <<<"$out" &&
+  grep -q "$pin_commit" "$cache/fetch.lock"; then
+  ok "a missing engine is fetched at the pin and run"
 else
-  if grep -q 'pinned engine is missing' <<<"$out"; then
-    ok "a missing engine fails visibly"
+  bad "a missing engine is fetched at the pin and run"
+  tail -5 "$work/fetch.err"
+fi
+
+bad_engine="$work/bad-engine"
+cp -R "$engine_src" "$bad_engine"
+printf 'GNU GENERAL PUBLIC LICENSE\n' >"$bad_engine/LICENSE"
+bad_cache="$work/bad-cache"
+if out=$(PATH="$work/bin:$PATH" LAST30DAYS_CACHE="$bad_cache" FAKE_COMMIT="$pin_commit" \
+  FAKE_ENGINE="$bad_engine" "$tool" --query "web" 2>&1); then
+  bad "a fetched engine with a bad licence fails closed"
+else
+  if grep -q 'licence check failed' <<<"$out" && [ ! -e "$bad_cache" ]; then
+    ok "a fetched engine with a bad licence fails closed"
   else
-    bad "a missing engine fails visibly"
+    bad "a fetched engine with a bad licence fails closed"
     printf '%s\n' "$out"
   fi
 fi
 
-mkdir -p "$work/home"
-if out=$(HOME="$work/home" "$tool" --mock --query "shift scheduling" 2>"$work/mock.err") &&
-  grep -q '^# last30days' <<<"$out" &&
-  grep -Eq 'https?://' <<<"$out" &&
-  ! grep -q 'Traceback' "$work/mock.err"; then
-  ok "the pinned engine runs offline with mock data and cites sources"
+moved_cache="$work/moved-cache"
+mkdir -p "$moved_cache"
+cp -R "$engine_src/." "$moved_cache/"
+if out=$(PATH="$work/bin:$PATH" LAST30DAYS_CACHE="$moved_cache" FAKE_COMMIT="deadbeef" \
+  FAKE_ENGINE="$engine_src" "$tool" --query "web" 2>&1); then
+  bad "a moved engine source fails closed"
 else
-  bad "the pinned engine runs offline with mock data and cites sources"
-  tail -5 "$work/mock.err"
+  if grep -q 'engine source moved' <<<"$out"; then
+    ok "a moved engine source fails closed"
+  else
+    bad "a moved engine source fails closed"
+    printf '%s\n' "$out"
+  fi
 fi
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
