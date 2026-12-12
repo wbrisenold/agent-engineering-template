@@ -1029,6 +1029,13 @@ else
     phase=${entry#* }
     grep -q "# $number\. $phase" README.md || { printf '     README path lacks phase %s\n' "$phase"; position_bad=1; }
   done
+  readme_path=$(sed -n '/A new project runs all seven phases in order:/,/^```$/p' README.md |
+    sed -n 's/.*pilot\.sh \([a-z-]*\).*/\1/p' | paste -sd' ' -)
+  expected_path='start phase research grill-done phase spec spec tickets tickets implement review retro'
+  if [ "$readme_path" != "$expected_path" ]; then
+    printf '     README path order differs: %s\n' "$readme_path"
+    position_bad=1
+  fi
   if git tag 2>/dev/null | grep -Eq '^v?1\.0'; then
     printf '     a 1.0 release tag exists\n'
     position_bad=1

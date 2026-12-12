@@ -117,11 +117,15 @@ run_in "$repo" ./scripts/pilot.sh review --text "README.md:1 low: Add the path t
 run_in "$repo" ./scripts/pilot.sh retro --text "The path drifted; the path test is now a gate check that runs every command." --done >/dev/null 2>&1 &&
   steps=$((steps + 1))
 
-if [ "$steps" -eq 13 ] && [ "$(sed -n 's/^Phase: //p' "$state")" = done ]; then
+readme_path=$(sed -n '/A new project runs all seven phases in order:/,/^```$/p' "$root/README.md" |
+  sed -n 's/.*pilot\.sh \([a-z-]*\).*/\1/p' | paste -sd' ' -)
+executed_path='start phase research grill-done phase spec spec tickets tickets implement review retro'
+if [ "$steps" -eq 13 ] && [ "$readme_path" = "$executed_path" ] &&
+  [ "$(sed -n 's/^Phase: //p' "$state")" = done ]; then
   ok "the documented seven-phase path runs in order"
 else
   bad "the documented seven-phase path runs in order"
-  printf 'steps=%s/13\n' "$steps"
+  printf 'steps=%s/13\nreadme=%s\nexecuted=%s\n' "$steps" "$readme_path" "$executed_path"
   sed -n '1,12p' "$state" 2>/dev/null
 fi
 
