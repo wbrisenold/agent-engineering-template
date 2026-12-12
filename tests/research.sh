@@ -25,7 +25,8 @@ fi
 if [ -s "$root/tools/last30days/LICENSE" ] && grep -qi 'MIT License' "$root/tools/last30days/LICENSE" &&
   grep -q 'Matt Van Horn' "$root/tools/last30days/LICENSE" &&
   [ ! -e "$root/tools/last30days/upstream" ] &&
-  grep -q 'fetch -q --depth 1 origin \$commit' "$tool"; then
+  grep -q 'skills/last30days/scripts/last30days.py' "$tool" &&
+  grep -q 'sparse-checkout' "$tool"; then
   ok "the licence and pin live under tools/; the engine is fetched, not vendored"
 else
   bad "the licence and pin live under tools/; the engine is fetched, not vendored"
@@ -59,18 +60,28 @@ else
 fi
 
 printf '# Brief\n\nSource: https://example.com/fixture\nA prepared fixture.\n' >"$work/fixture.md"
-if out=$("$tool" --fixture "$work/fixture.md" 2>&1) &&
+if out=$(LAST30DAYS_ALLOW_FIXTURE=1 "$tool" --fixture "$work/fixture.md" 2>&1) &&
   grep -q 'example.com/fixture' <<<"$out"; then
   ok "a fixture brief needs no engine fetch"
 else
   bad "a fixture brief needs no engine fetch"
   printf '%s\n' "$out"
 fi
+if out=$("$tool" --fixture "$work/fixture.md" 2>&1); then
+  bad "a fixture needs the explicit test switch"
+else
+  if grep -q 'test seam' <<<"$out"; then
+    ok "a fixture needs the explicit test switch"
+  else
+    bad "a fixture needs the explicit test switch"
+    printf '%s\n' "$out"
+  fi
+fi
 
 # A stub git writes a tiny engine into the cache path it is given.
 engine_src="$work/engine-src"
-mkdir -p "$engine_src/scripts"
-cat >"$engine_src/scripts/last30days.py" <<'PY'
+mkdir -p "$engine_src/skills/last30days/scripts"
+cat >"$engine_src/skills/last30days/scripts/last30days.py" <<'PY'
 import sys
 path = sys.argv[sys.argv.index("--output") + 1]
 with open(path, "w", encoding="utf-8") as handle:
@@ -83,6 +94,7 @@ dir=""
 [ "${1:-}" = "-C" ] && dir=$2
 case "$*" in
   *rev-parse*) printf '%s\n' "${FAKE_COMMIT:?}" ;;
+  *status*) [ "${FAKE_DIRTY:-0}" = 1 ] && printf ' M skills/last30days/scripts/last30days.py\n' ;;
   *init*) mkdir -p "$dir"; cp -R "${FAKE_ENGINE:?}/." "$dir/" ;;
   *) : ;;
 esac
@@ -90,15 +102,30 @@ exit 0
 SH
 chmod +x "$work/bin/git"
 
-cache="$work/cache"
+cache="$work/cache space"
 if out=$(PATH="$work/bin:$PATH" LAST30DAYS_CACHE="$cache" FAKE_COMMIT="$pin_commit" \
   FAKE_ENGINE="$engine_src" "$tool" --mock --query "shift scheduling" 2>"$work/fetch.err") &&
   grep -q '# last30days stub' <<<"$out" &&
-  grep -q "$pin_commit" "$cache/fetch.lock"; then
-  ok "a missing engine is fetched at the pin and run"
+  grep -q "$pin_commit" "$cache/fetch.lock" &&
+  PATH="$work/bin:$PATH" LAST30DAYS_CACHE="$cache" FAKE_COMMIT="$pin_commit" \
+    "$tool" --check | grep -q 'engine cached'; then
+  ok "a missing engine is fetched at the pin and run from a path with a space"
 else
-  bad "a missing engine is fetched at the pin and run"
+  bad "a missing engine is fetched at the pin and run from a path with a space"
   tail -5 "$work/fetch.err"
+fi
+
+printf '\n# local edit\n' >>"$cache/skills/last30days/scripts/last30days.py"
+if out=$(PATH="$work/bin:$PATH" LAST30DAYS_CACHE="$cache" FAKE_COMMIT="$pin_commit" FAKE_DIRTY=1 \
+  "$tool" --query "web" 2>&1); then
+  bad "a modified engine cache fails closed"
+else
+  if grep -q 'local changes' <<<"$out"; then
+    ok "a modified engine cache fails closed"
+  else
+    bad "a modified engine cache fails closed"
+    printf '%s\n' "$out"
+  fi
 fi
 
 bad_engine="$work/bad-engine"

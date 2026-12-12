@@ -989,7 +989,8 @@ else
     [ -s "$f" ] || { printf '     missing %s\n' "$f"; research_bad=1; }
   done
   [ ! -e tools/last30days/upstream ] || { printf '     the vendored upstream copy must be gone\n'; research_bad=1; }
-  grep -q 'fetch -q --depth 1 origin \$commit' tools/last30days/last30days.sh || { printf '     wrapper has no pinned fetch\n'; research_bad=1; }
+  grep -q 'skills/last30days/scripts/last30days.py' tools/last30days/last30days.sh || { printf '     wrapper has the wrong engine path\n'; research_bad=1; }
+  grep -q 'sparse-checkout' tools/last30days/last30days.sh || { printf '     wrapper has no sparse fetch\n'; research_bad=1; }
   grep -q '^source: https://github.com/mvanhorn/last30days-skill$' tools/last30days/PIN || { printf '     PIN has no source\n'; research_bad=1; }
   grep -Eq '^commit: [0-9a-f]{40}$' tools/last30days/PIN || { printf '     PIN has no commit\n'; research_bad=1; }
   grep -qi 'MIT License' tools/last30days/LICENSE || { printf '     LICENSE is not MIT\n'; research_bad=1; }

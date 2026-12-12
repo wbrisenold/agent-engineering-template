@@ -29,7 +29,8 @@ loader reads it, and nothing in this folder installs software.
 is cached. It makes no network call. A live run fetches the engine if needed,
 checks the commit and the MIT licence, then prints Markdown with ranked
 evidence and source URLs. `--mock` is the engine's offline self-test.
-`--fixture FILE` prints a prepared brief and needs no engine; the tests use it.
+`--fixture FILE` prints a prepared brief and needs no engine. It is a test
+seam and needs `LAST30DAYS_ALLOW_FIXTURE=1`; the tests set it.
 
 The Pilot records the brief, not the raw tool:
 

@@ -5,19 +5,21 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 pin_file="$here/PIN"
 cache=${LAST30DAYS_CACHE:-$here/.cache}
-engine="$cache/scripts/last30days.py"
+engine_rel="skills/last30days/scripts/last30days.py"
+engine="$cache/$engine_rel"
 python_bin=${LAST30DAYS_PYTHON:-python3}
+source_url="https://github.com/mvanhorn/last30days-skill"
 
 usage() {
   cat <<'TXT'
 usage: last30days.sh --check
        last30days.sh --query TEXT [--mock]
-       last30days.sh --fixture FILE
+       last30days.sh --fixture FILE   (tests only)
 
   --check        print the pin, Python and cache state; no network call
   --query TEXT   fetch the pinned engine if needed, then print its report
   --mock         use the engine's offline fixture data
-  --fixture FILE print a prepared brief; no engine fetch
+  --fixture FILE print a prepared brief; needs LAST30DAYS_ALLOW_FIXTURE=1
 TXT
 }
 
@@ -42,14 +44,24 @@ licence_ok() {
     grep -q 'Permission is hereby granted' "$1/LICENSE"
 }
 
+cache_commit() {
+  git -C "$cache" rev-parse HEAD 2>/dev/null || true
+}
+
+cache_dirty() {
+  [ -n "$(git -C "$cache" status --porcelain --untracked-files=no 2>/dev/null)" ]
+}
+
 ensure_engine() {
   if [ -d "$cache" ]; then
     [ -f "$engine" ] ||
-      fail "engine cache is incomplete at $cache; remove the folder and retry"
+      fail "engine cache is incomplete at $cache (missing $engine_rel); remove the folder and retry"
     local found
-    found=$(git -C "$cache" rev-parse HEAD 2>/dev/null || true)
+    found=$(cache_commit)
     [ "$found" = "$commit" ] ||
       fail "engine source moved: $cache is at ${found:-unknown}, pinned at $commit. Remove the folder and retry."
+    cache_dirty &&
+      fail "engine cache has local changes at $cache; remove the folder and retry"
     licence_ok "$cache" || fail "engine licence check failed at $cache/LICENSE"
     return 0
   fi
@@ -60,31 +72,42 @@ ensure_engine() {
   tmp="$cache.tmp.$$"
   rm -rf "$tmp"
   mkdir -p "$tmp"
-  local -a steps=(
-    "git -C $tmp init -q"
-    "git -C $tmp remote add origin https://github.com/mvanhorn/last30days-skill"
-    "git -C $tmp fetch -q --depth 1 origin $commit"
-    "git -C $tmp checkout -q --detach FETCH_HEAD"
-  )
-  local step
-  for step in "${steps[@]}"; do
-    if ! eval "$step" >/dev/null 2>&1; then
+  if ! git -C "$tmp" init -q; then
+    rm -rf "$tmp"
+    fail "engine fetch failed: cannot initialize git in $tmp"
+  fi
+  if ! git -C "$tmp" remote add origin "$source_url"; then
+    rm -rf "$tmp"
+    fail "engine fetch failed: cannot add the source remote"
+  fi
+  git -C "$tmp" sparse-checkout init --cone >/dev/null 2>&1 || true
+  git -C "$tmp" sparse-checkout set skills/last30days >/dev/null 2>&1 || true
+  if ! git -C "$tmp" fetch -q --depth 1 --filter=blob:none origin "$commit" 2>/dev/null; then
+    if ! git -C "$tmp" fetch -q --depth 1 origin "$commit"; then
       rm -rf "$tmp"
-      fail "engine fetch failed at: $step. Check the network and retry."
+      fail "engine fetch failed at the pinned commit. Check the network and retry."
     fi
-  done
+  fi
+  if ! git -C "$tmp" checkout -q --detach FETCH_HEAD; then
+    rm -rf "$tmp"
+    fail "engine fetch failed: cannot check out the pinned commit"
+  fi
   found=$(git -C "$tmp" rev-parse HEAD 2>/dev/null || true)
   if [ "$found" != "$commit" ]; then
     rm -rf "$tmp"
     fail "engine source moved: fetched ${found:-unknown}, pinned at $commit. No engine used."
+  fi
+  if [ ! -f "$tmp/$engine_rel" ]; then
+    rm -rf "$tmp"
+    fail "engine fetch failed: $engine_rel is missing at the pinned commit. No engine used."
   fi
   if ! licence_ok "$tmp"; then
     rm -rf "$tmp"
     fail "engine licence check failed: the fetched source is not MIT. No engine used."
   fi
   mv "$tmp" "$cache"
-  printf '{"source": "https://github.com/mvanhorn/last30days-skill", "commit": "%s", "licence": "MIT"}\n' \
-    "$commit" >"$cache/fetch.lock"
+  printf '{"source": "%s", "commit": "%s", "licence": "MIT"}\n' \
+    "$source_url" "$commit" >"$cache/fetch.lock"
 }
 
 mode=run
@@ -105,13 +128,21 @@ done
 
 if [ "$mode" = check ]; then
   state=missing
-  [ -f "$engine" ] && state=cached
+  if [ -f "$engine" ]; then
+    if [ "$(cache_commit)" = "$commit" ] && ! cache_dirty; then
+      state=cached
+    else
+      state=stale
+    fi
+  fi
   printf 'last30days %s ready (pinned %s, python %s, engine %s)\n' \
     "$version" "$commit" "$("$python_bin" -c 'import sys; print(sys.version.split()[0])')" "$state"
   exit 0
 fi
 
 if [ "$mode" = fixture ]; then
+  [ "${LAST30DAYS_ALLOW_FIXTURE:-0}" = "1" ] ||
+    fail "--fixture is a test seam; set LAST30DAYS_ALLOW_FIXTURE=1 to use it"
   [ -f "$fixture" ] || fail "fixture is missing at $fixture"
   cat "$fixture"
   exit 0

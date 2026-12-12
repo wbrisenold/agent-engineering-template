@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Offline fixtures for scripts/pilot.sh. No network, no real HOME.
 set -uo pipefail
+export LAST30DAYS_ALLOW_FIXTURE=1
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

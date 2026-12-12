@@ -67,7 +67,7 @@ research_command() {
       printf '## Options\n\n'
       printf '1. Fix the prerequisites in `tools/last30days/README.md`, then rerun `./scripts/pilot.sh research --query %s`.\n' "$(printf '%q' "$query")"
       printf '2. Open the research unblock ticket:\n\n'
-      printf '   `gh issue create --title "Research unblock: %s" --body-file %s`\n\n' "$query" "${unblock#"$root"/}"
+      printf '   `gh issue create --title "Research unblock: %s" --body-file %s --label ready-for-agent`\n\n' "$query" "${unblock#"$root"/}"
       printf '3. Ask the user which path to take.\n'
     } >"$unblock"
     record_field Research ""
