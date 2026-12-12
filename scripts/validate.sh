@@ -958,5 +958,105 @@ else
   printf '     %s\n' "$(tail -5 "$tmpdir/skill-hooks.log")"
 fi
 
+# C60 session-start hook: scoped install, foreign hooks, fail-open
+if [ ! -f scripts/session-hook.sh ] || [ ! -f tests/session-hook.sh ]; then
+  skip "C60 session-start hook (removed)"
+elif tests/session-hook.sh >"$tmpdir/session-hook.log" 2>&1; then
+  ok "C60 session-start hook"
+else
+  bad "C60 session-start hook"
+  printf '     %s\n' "$(tail -5 "$tmpdir/session-hook.log")"
+fi
+
+# C61 Pilot drift: phase list, start entry point and start docs agree
+if [ ! -f tests/pilot-drift.sh ] || [ ! -f docs/agents/pilot.md ] || \
+  [ ! -f docs/getting-started.md ] || [ ! -f docs/beginner-guide.md ]; then
+  skip "C61 Pilot drift (blank profile)"
+elif tests/pilot-drift.sh >"$tmpdir/pilot-drift.log" 2>&1; then
+  ok "C61 Pilot drift"
+else
+  bad "C61 Pilot drift"
+  printf '     %s\n' "$(tail -5 "$tmpdir/pilot-drift.log")"
+fi
+
+# C62 pinned research tool: vendored, licensed, no skill loading, no installer
+if [ ! -f tools/last30days/PIN ] || [ ! -f tests/research.sh ]; then
+  skip "C62 pinned research tool (removed)"
+else
+  research_bad=0
+  for f in tools/last30days/PIN tools/last30days/LICENSE tools/last30days/README.md \
+    tools/last30days/last30days.sh; do
+    [ -s "$f" ] || { printf '     missing %s\n' "$f"; research_bad=1; }
+  done
+  [ ! -e tools/last30days/upstream ] || { printf '     the vendored upstream copy must be gone\n'; research_bad=1; }
+  grep -q 'skills/last30days/scripts/last30days.py' tools/last30days/last30days.sh || { printf '     wrapper has the wrong engine path\n'; research_bad=1; }
+  grep -q 'sparse-checkout' tools/last30days/last30days.sh || { printf '     wrapper has no sparse fetch\n'; research_bad=1; }
+  grep -q '^source: https://github.com/mvanhorn/last30days-skill$' tools/last30days/PIN || { printf '     PIN has no source\n'; research_bad=1; }
+  grep -Eq '^commit: [0-9a-f]{40}$' tools/last30days/PIN || { printf '     PIN has no commit\n'; research_bad=1; }
+  grep -qi 'MIT License' tools/last30days/LICENSE || { printf '     LICENSE is not MIT\n'; research_bad=1; }
+  [ -x tools/last30days/last30days.sh ] || { printf '     wrapper is not executable\n'; research_bad=1; }
+  [ ! -e .agents/skills/last30days ] || { printf '     .agents/skills/last30days must not exist\n'; research_bad=1; }
+  grep -Eq 'npx|npm install|pip install|skills add' tools/last30days/last30days.sh && { printf '     wrapper names an installer\n'; research_bad=1; }
+  if tests/research.sh >"$tmpdir/research.log" 2>&1; then
+    [ "$research_bad" -eq 0 ] && ok "C62 pinned research tool" || bad "C62 pinned research tool"
+  else
+    bad "C62 pinned research tool"
+    printf '     %s\n' "$(tail -5 "$tmpdir/research.log")"
+  fi
+fi
+
+# C63 harness detection: explicit flag, documented markers, consent, no restart
+if [ ! -f scripts/harness.sh ] || [ ! -f tests/harness.sh ]; then
+  skip "C63 harness detection (removed)"
+elif tests/harness.sh >"$tmpdir/harness.log" 2>&1; then
+  ok "C63 harness detection"
+else
+  bad "C63 harness detection"
+  printf '     %s\n' "$(tail -5 "$tmpdir/harness.log")"
+fi
+
+# C64 public-template positioning: no product claim and one seven-phase path
+if ! grep -qF '**Status:** public template' README.md 2>/dev/null; then
+  skip "C64 public-template positioning (derived project)"
+else
+  position_bad=0
+  for phrase in 'public template' 'GitHub Discussions' 'no response promise' \
+    'full scaffold is the default' 'no second fast route' 'OpenInterpreter'; do
+    grep -qi "$phrase" README.md || { printf '     README lacks: %s\n' "$phrase"; position_bad=1; }
+  done
+  grep -qi 'public beta' README.md && { printf '     README still says public beta\n'; position_bad=1; }
+  for entry in '1 setup' '2 grill' '3 spec' '4 tickets' '5 implement' '6 review' '7 retro'; do
+    number=${entry%% *}
+    phase=${entry#* }
+    grep -q "# $number\. $phase" README.md || { printf '     README path lacks phase %s\n' "$phase"; position_bad=1; }
+  done
+  readme_path=$(sed -n '/A new project runs all seven phases in order:/,/^```$/p' README.md |
+    sed -n 's/.*pilot\.sh \([a-z-]*\).*/\1/p' | paste -sd' ' -)
+  expected_path='start phase research grill-done phase spec spec tickets tickets implement review retro'
+  if [ "$readme_path" != "$expected_path" ]; then
+    printf '     README path order differs: %s\n' "$readme_path"
+    position_bad=1
+  fi
+  if git tag 2>/dev/null | grep -Eq '^v?1\.0'; then
+    printf '     a 1.0 release tag exists\n'
+    position_bad=1
+  fi
+  if [ "$position_bad" -eq 0 ]; then
+    ok "C64 public-template positioning"
+  else
+    bad "C64 public-template positioning"
+  fi
+fi
+
+# C65 one path: the README seven-phase command sequence runs in a child repo
+if [ ! -f tests/path.sh ] || ! grep -qF '**Status:** public template' README.md 2>/dev/null; then
+  skip "C65 one path (derived project)"
+elif tests/path.sh >"$tmpdir/path.log" 2>&1; then
+  ok "C65 one path"
+else
+  bad "C65 one path"
+  printf '     %s\n' "$(tail -5 "$tmpdir/path.log")"
+fi
+
 printf '\n%s checks passed, %s failed, %s skipped\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]

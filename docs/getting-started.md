@@ -21,7 +21,8 @@ prints secret values.
 
 ## 3. Initialize the project
 
-Ask your agent: **initialize this repository**. It will:
+Start with the [Pilot](agents/pilot.md). Say "hello" or "start", or ask your
+agent: **initialize this repository**. It will:
 
 1. read `AGENTS.md` and `docs/agents/`;
 2. replace the template identity in `README.md` and `docs/agents/issue-tracker.md`;

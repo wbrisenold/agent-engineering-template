@@ -8,10 +8,10 @@ the supported harnesses.
 
 - **Repository:** <https://github.com/wbrisenold/agent-engineering-template>
 - **Licence:** MIT
-- **Status:** public beta of a personal scaffold. The core is tested locally
-  and in Linux CI; the macOS CI job and a wider eval sample are still open.
-  The honest scoreboard is in
-  [docs/engineering/readiness.md](docs/engineering/readiness.md).
+- **Status:** public template. The full scaffold is the default; the core
+  profile is an explicit trim. Community support runs through GitHub
+  Discussions and Issues, with no response promise. The internal scoreboard is
+  in [docs/engineering/readiness.md](docs/engineering/readiness.md).
 - **Security:** [SECURITY.md](SECURITY.md); new projects install the push guard
   in init/bootstrap, and existing checkouts run `./bin/tpl hooks`.
 - **Skills:** 28 installed, pinned in `skills-lock.json` (`mattpocock/skills`, Ponytail, Caveman), plus 6 repository-specific skills in `.agents/custom-skills/`
@@ -21,9 +21,16 @@ the supported harnesses.
 Start with [docs/beginner-guide.md](docs/beginner-guide.md). It goes from an
 empty machine to a first working project, one step at a time, in plain words.
 
-The guide suggests [Freebuff](https://freebuff.com/) as the free agent.
-Freebuff stays free; there is no referral parameter. Any harness with one of
-the supported instruction files also works.
+The guide and the demo use [Freebuff](https://freebuff.com/) as the default
+path. Freebuff stays free; there is no referral parameter. Claude Code and
+Codex are first-class harnesses: `AGENTS.md` is canonical, `CLAUDE.md` points
+to it, and `.codex/` carries the hook adapter. [OpenInterpreter](https://github.com/OpenInterpreter/open-interpreter)
+is an optional fourth harness; it runs `scripts/session-start.sh` manually and
+does not use the hook installer. Other adapters stay best effort.
+
+There is one path, not a fast route: setup, grill, spec, tickets, implement,
+review and retro. An experienced user can skip the beginner explanation. The
+same intensive Grill still applies.
 
 ## Why
 
@@ -54,8 +61,8 @@ initialization, the issue workflow and the push guard. The rest is default-on:
 the Pilot, Ralph, the nine roles, the eval suite, the output policy, the
 context engine, the tmux helper and the SDK adapter note.
 
-They are part of the scaffold, not a menu. A derived project can remove them
-with `./bin/tpl core --yes`. That deletes the files and their references, and
+They are part of the scaffold, not a menu. The full scaffold is the default. A
+derived project can trim it explicitly with `./bin/tpl core --yes`. That deletes the files and their references, and
 the gate skips a layer when its files are absent. The template checkout refuses
 the command unless you pass `--force`.
 
@@ -94,6 +101,29 @@ profile after init, run `./bin/tpl blank --yes`. The template checkout refuses
 `./bin/tpl blank` unless you pass `--force`; run the init command in a derived
 project.
 
+## The one path
+
+A new project runs all seven phases in order:
+
+```bash
+./scripts/pilot.sh start                 # 1. setup
+./scripts/pilot.sh phase grill           # 2. grill
+./scripts/pilot.sh research --query "<the product question>"
+./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)" --skip
+./scripts/pilot.sh phase spec            # 3. spec; write the spec first
+./scripts/pilot.sh spec --text "$(cat docs/automation/spec.md)"
+./scripts/pilot.sh spec --approve
+./scripts/pilot.sh tickets --text "$(cat /tmp/tickets.md)"  # 4. tickets
+./scripts/pilot.sh tickets --approve
+./scripts/pilot.sh implement             # 5. implement; finish with implement --done
+./scripts/pilot.sh review --text "<findings>" --approve    # 6. review
+./scripts/pilot.sh retro --text "<retro>" --done           # 7. retro
+```
+
+The commands are explained in [docs/agents/pilot.md](docs/agents/pilot.md).
+There is no second fast route; the work and the gate are the same for a
+beginner and an experienced user.
+
 ## Create a project from it
 
 1. GitHub → **Use this template** → **Create a new repository**.
@@ -104,6 +134,18 @@ project.
    triage labels and the domain docs. It runs `./bin/tpl check` last.
 
 Initialization is idempotent; running it twice changes nothing that exists.
+The first milestone is a clean Pilot start and Grill. Adoption proof is one
+checked change in an outside user's repository, not a star count or a release.
+
+## Community support
+
+Use [GitHub Discussions](https://github.com/wbrisenold/agent-engineering-template/discussions)
+for questions, ideas and show-and-tell. Use
+[GitHub Issues](https://github.com/wbrisenold/agent-engineering-template/issues)
+for a bug or a concrete request. This is community support with no response
+promise. Report a security problem through [SECURITY.md](SECURITY.md), not a
+public issue. There is no release tag and no 1.0 claim; the GitHub template is
+the distribution.
 
 ## Try it locally
 
@@ -162,19 +204,29 @@ To use the
 selected agents as skills:
 
 ```bash
-git clone https://github.com/msitarzewski/agency-agents /tmp/agency-agents
-git -C /tmp/agency-agents checkout <pinned-commit>
-./bin/tpl agency --source /tmp/agency-agents --division engineering --yes
+./bin/tpl agency --division engineering --yes
 ```
 
-At the end of Grill, the Pilot runs:
+With no local checkout, the finder fetches the roster at the pinned commit and
+verifies its MIT licence first. A moved or unverified source fails closed, and
+the source installer never runs. For an offline checkout, pass
+`--source /path/to/agency-agents`.
+
+Before the summary, the Pilot records the product research:
+
+```bash
+./scripts/pilot.sh research --query "what people want in shift scheduling"
+```
+
+The pinned tool is under `tools/last30days/`, with its MIT licence. At the end
+of Grill, the Pilot runs:
 
 ```bash
 ./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"
 ```
 
 The summary needs the eight spec sections and a Research brief with a source
-URL. It runs the finder, records the result, and advances to spec only after
+URL. `grill-done` refuses without the recorded research brief. It runs the finder, records the result, and advances to spec only after
 you rerun with `--yes` to install the matches or `--skip` to choose no agents.
 The finder alone is read-only:
 
@@ -299,7 +351,9 @@ config/                project toolchain configuration
 
 Discovery → prototype → specification → tickets → implementation → review →
 retrospective. Each phase names the skill that does it and the artefact it
-leaves behind. Small changes skip phases; the workflow says which.
+leaves behind. Start with the [Pilot](docs/agents/pilot.md), which owns the
+seven-phase route and its record. Small changes skip phases; the workflow says
+which.
 
 ## Local warm builds
 

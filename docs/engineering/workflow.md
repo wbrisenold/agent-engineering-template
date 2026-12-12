@@ -45,29 +45,41 @@ throwaway branch and is never merged as production.
 ## Phase 3 — Specification
 
 `/to-spec`: problem, objectives, stories, requirements, constraints, acceptance
-criteria, exclusions, risks. Published to the issue tracker.
+criteria, exclusions, risks. The Pilot writes and validates the draft with
+`./scripts/pilot.sh spec --text "$(cat docs/automation/spec.md)"`, publishes it
+when `gh` is ready, then moves on only after `./scripts/pilot.sh spec --approve`.
 
 ## Phase 4 — Tickets
 
-`/to-tickets`: vertical slices with acceptance criteria and blocking edges,
-published as issues. Each ticket must be independently verifiable.
+`/to-tickets`: vertical slices with acceptance criteria and blocking edges.
+The Pilot validates the plan with `./scripts/pilot.sh tickets --text "$(cat /tmp/tickets.md)"`,
+rejects cycles, publishes issues with the `ready-for-agent` label, and moves on
+only after `./scripts/pilot.sh tickets --approve`. Each ticket must be
+independently verifiable.
 
 ## Phase 5 — Implementation
 
 `/implement` for one ticket, `/implement-spec` for a coordinated spec,
-`/tdd` where tests fit, `/codebase-design` before a structural change. One
-slice at a time; land working software.
+`/tdd` where tests fit, `/codebase-design` before a structural change. The
+Pilot prepares the frontier ticket with
+`./scripts/pilot.sh implement`, and commits it with
+`./scripts/pilot.sh implement --done`. One slice at a time; land working
+software.
 
 ## Phase 6 — Review
 
 `/code-review` against the ticket and these standards. Use an independent
 reviewer when the harness supports one; otherwise run a separate read-only pass
-and label it `self-review`. Then `/pr` for a reviewable pull request with
-evidence. The post-execution audit checks that every requirement is covered.
+and label it `self-review`. The Pilot records findings with
+`./scripts/pilot.sh review --text '<path:line severity: finding>' --approve`.
+Then `/pr` for a reviewable pull request with evidence. The post-execution audit
+checks that every requirement is covered.
 
 ## Phase 7 — Retrospective
 
-`/retro`: turn recurring mistakes into checks, docs or tickets.
+`/retro`: turn recurring mistakes into checks, docs or tickets. The Pilot
+records the result and completes with
+`./scripts/pilot.sh retro --text '<cause and conversion>' --done`.
 
 ## Supporting skills
 

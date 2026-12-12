@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from datetime import date
@@ -18,6 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "msitarzewski/agency-agents"
 SOURCE_URL = "https://github.com/msitarzewski/agency-agents"
+SOURCE_PIN = "dca2ec4dfad654e7e0b355786aa79566ecdeb7d1"
+FETCH_LOCK = "agency-fetch.lock"
 
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "build", "by", "can",
@@ -117,6 +120,87 @@ def source_commit(source):
         return "unknown"
 
 
+def licence_ok(source):
+    path = source / "LICENSE"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return "MIT License" in text and "Permission is hereby granted" in text
+
+
+def require_licence(source):
+    if not licence_ok(source):
+        raise SystemExit(
+            f"Licence check failed: {source}/LICENSE is not the MIT licence. "
+            "No match is written. Check the source and retry."
+        )
+    if source_commit(source) == "unknown":
+        raise SystemExit(
+            f"Source commit cannot be verified: {source} is not a Git checkout. "
+            "No match is written. Use the pinned fetch, or pass a real checkout."
+        )
+
+
+def fetch_roster(cache):
+    cache = cache.expanduser().resolve()
+    if (cache / "divisions.json").is_file():
+        commit = source_commit(cache)
+        require_licence(cache)
+        if commit != SOURCE_PIN:
+            raise SystemExit(
+                f"Roster source moved: {cache} is at {commit}, pinned at {SOURCE_PIN}. "
+                "No match is written. Delete the cache and retry, or pass --source."
+            )
+        return cache
+    if cache.exists() and any(cache.iterdir()):
+        raise SystemExit(
+            f"Roster cache is not an agency checkout: {cache}. "
+            "No match is written. Fix or remove it, or pass --source."
+        )
+    created = not cache.exists()
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.mkdir(parents=True, exist_ok=True)
+    commands = [
+        ["git", "-C", str(cache), "init", "-q"],
+        ["git", "-C", str(cache), "remote", "add", "origin", SOURCE_URL],
+        ["git", "-C", str(cache), "fetch", "-q", "--depth", "1", "origin", SOURCE_PIN],
+        ["git", "-C", str(cache), "checkout", "-q", "--detach", "FETCH_HEAD"],
+    ]
+    for command in commands:
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode != 0:
+            if created:
+                shutil.rmtree(cache, ignore_errors=True)
+            detail = (result.stderr or result.stdout).strip().splitlines()
+            raise SystemExit(
+                "Roster fetch failed: "
+                + (detail[-1] if detail else "git returned an error")
+                + ". No match is written. Check the network and retry."
+            )
+    if not licence_ok(cache):
+        shutil.rmtree(cache, ignore_errors=True)
+        raise SystemExit(
+            "Licence check failed: the fetched roster is not MIT licensed. "
+            "No match is written."
+        )
+    commit = source_commit(cache)
+    if commit != SOURCE_PIN:
+        shutil.rmtree(cache, ignore_errors=True)
+        raise SystemExit(
+            f"Roster source moved: fetched {commit}, pinned at {SOURCE_PIN}. "
+            "No match is written."
+        )
+    lock = {
+        "source": SOURCE_URL,
+        "commit": commit,
+        "licence": "MIT",
+        "fetched": date.today().isoformat(),
+    }
+    (cache / FETCH_LOCK).write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+    return cache
+
+
 def load_agents(source):
     try:
         data = json.loads((source / "divisions.json").read_text(encoding="utf-8"))
@@ -182,15 +266,16 @@ def query_terms(text):
 def resolve_source(value):
     source_arg = value or os.environ.get("AGENCY_AGENTS_SOURCE")
     if not source_arg:
-        default_source = Path("/tmp/agency-agents")
-        if default_source.is_dir():
-            source_arg = str(default_source)
-    if not source_arg:
+        cache = Path(os.environ.get("AGENCY_AGENTS_CACHE", "/tmp/agency-agents"))
+        return fetch_roster(cache)
+    source = Path(source_arg).expanduser().resolve()
+    if not source.is_dir():
         raise SystemExit(
-            "Pass --source or set AGENCY_AGENTS_SOURCE. Clone the roster first: "
-            f"git clone {SOURCE_URL} /tmp/agency-agents"
+            f"Agency source not found: {source}. No match is written. "
+            "Pass --source, or omit it to fetch the pinned roster."
         )
-    return Path(source_arg).expanduser().resolve()
+    require_licence(source)
+    return source
 
 
 def find_main(argv):

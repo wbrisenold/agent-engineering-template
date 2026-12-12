@@ -4,32 +4,59 @@ The template has two optional hook families: the session-start reminder and
 the skill-activation hooks. They are separate. A harness can use one, both or
 neither.
 
+## Detect the harness
+
+`scripts/init-repo.sh` and the first `scripts/pilot.sh start` report the
+detected harness through the same detector. Run the detector yourself before
+setup:
+
+```bash
+./bin/tpl harness detect
+./bin/tpl harness setup
+./bin/tpl harness setup --yes
+```
+
+Precedence is `--harness`, then `AGENT_HARNESS`, then one documented marker:
+
+| Harness | Marker | Hook file | Adapter |
+| --- | --- | --- | --- |
+| Freebuff | `FREEBUFF_SESSION` or `FREEBUFF_BUN` | `~/.agents/hooks.json` | Claude-compatible JSON hook entry |
+| Claude Code | `CLAUDECODE` or `CLAUDE_CODE` | `.claude/settings.json` | Claude hook format |
+| Codex | `CODEX_THREAD_ID` or `CODEX_SANDBOX` | `.codex/hooks.json` | Codex adapter |
+| OpenInterpreter | `OPENINTERPRETER` | none | optional fourth harness; no hook installer |
+
+A directory such as `.claude` or `.codex` alone never selects a harness. If no
+marker exists, the command asks the user and exits 3. `setup` proposes the
+session-start hook and the matching skill-hook command. It installs only with
+`--yes`, then prints the exact restart step. It never restarts or kills the
+harness. OpenInterpreter is documented as the optional fourth harness; it runs
+`scripts/session-start.sh` manually and does not use the hook installer.
+
 ## Session start
 
 `scripts/session-start.sh` shows the active Pilot record, checks a normal
 checkpoint, or says there is no checkpoint. It writes nothing.
 
-For Claude Code, add this to `.claude/settings.json` if you use it:
+The session-start hook is opt-in. Use the installer, which merges with other
+hooks and removes only its own entry:
 
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          { "type": "command", "command": "./scripts/session-start.sh" }
-        ]
-      }
-    ]
-  }
-}
+```bash
+./bin/tpl session-hook install --harness claude --apply
+./bin/tpl session-hook status --harness claude
+./bin/tpl session-hook remove --harness claude --apply
 ```
 
-The template does not merge this session-start entry automatically. Hook
-formats differ, and a bad hook can block a session.
+Claude Code uses `.claude/settings.json`, Codex uses `.codex/hooks.json`, and
+Freebuff uses `$HOME/.agents/hooks.json`. The command runs
+`scripts/session-hook-run.sh` through a five-second timeout and always exits 0,
+so a slow, missing or failing `session-start.sh` cannot block or fail a session.
+Install and remove are idempotent; foreign hooks stay in place. The command
+string carries the `pilot-session-start` marker, which is what removal matches.
+No secret values are read or written.
 
-For other harnesses, run `scripts/session-start.sh` at the start of the session,
-or read `docs/automation/state.md` and `AGENTS.md` first.
+For harnesses without a hook, run `scripts/session-start.sh` at the start of the
+session, or read `docs/automation/state.md` and `AGENTS.md` first. The canonical
+instructions carry the same reminder.
 
 ## Skill activation
 

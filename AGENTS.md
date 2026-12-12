@@ -59,6 +59,11 @@ Problem, Objectives, Stories, Requirements, Constraints, Acceptance criteria,
 Exclusions and Risks. It must also include a Research brief with at least one
 source URL. Do not guess an unknown fact or continue to the spec on a guess.
 
+Before the summary, run `./scripts/pilot.sh research --query "<the product
+question>"`. It records a source-cited brief from the pinned tool under
+`tools/last30days/`. If it fails, keep the research unblock ticket or ask the
+user; do not guess. `grill-done` refuses without the recorded brief.
+
 The summary is recorded in `docs/automation/grill-summary.md` and the Pilot
 record. Run:
 `./scripts/pilot.sh grill-done --text "$(cat docs/automation/grill-summary.md)"`.
@@ -203,8 +208,9 @@ not happen.
 | `./bin/tpl capabilities` | Report harness level and tools |
 | `./bin/tpl context` | Report, configure or remove the Freebuff Context Mode entries |
 | `./bin/tpl skill-hooks` | Merge the skill activation hooks into Claude, Codex or Freebuff |
+| `./bin/tpl session-hook` | Install or remove the opt-in session-start hook |
 | `./bin/tpl hooks` | Install the local pre-push guard |
-| `./bin/tpl ralph` | Run the bounded ticket queue; `--all` drains every ready ticket |
+| `./bin/tpl ralph` | Run the bounded ticket queue; `--all` drains every ready ticket; `--inline` prepares one ticket for the current agent and `--finish` commits it |
 | `./bin/tpl eval` | Run a portable eval scenario with any agent command |
 | `./bin/tpl core` | Remove the extra layers from a derived project |
 | `./bin/tpl blank` | Remove template credits and empty the README |

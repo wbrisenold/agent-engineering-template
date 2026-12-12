@@ -16,6 +16,25 @@ prompt; the harness choice is yours. The Freebuff CLI opens an interactive TUI
 and the desktop app has no headless stdin command; neither can be this shell
 command. Use a harness with a headless mode.
 
+## Inline mode
+
+Use inline mode when the current agent, not a separate process, must do the
+work. It selects one ticket and writes its prompt; it never starts Codex, a
+Freebuff TUI or another external session.
+
+```bash
+./bin/tpl ralph --inline
+# Implement the printed ticket in this session.
+./bin/tpl ralph --finish
+```
+
+`--inline` refuses a dirty tree and writes the ticket and prompt under
+`.git/ralph-inline/`. The current agent implements the ticket and runs the
+focused checks. `--finish` runs the full gate, commits, closes the ticket,
+appends progress and removes the inline state. It preserves the same safety
+rules: no push, merge, rebase or reset. Run `--inline` again for the next
+ticket. The prompt file is local and is not committed.
+
 ## All ticket work
 
 `--all` drains the ready queue. It selects the lowest-numbered open issue that
@@ -28,6 +47,12 @@ fail. The default cap in all mode is 100 iterations; `--iterations` narrows it.
 An umbrella spec is a plan, not a ticket, so all mode skips titles that start
 with `Spec:` and prints `skip: #N is a spec, not a ticket`. Use `--ticket N` to
 run one deliberately. Use `--exclude 2,3` for other umbrellas.
+
+An all-blocked queue is not an empty queue. Ralph prints every blocked ticket
+with its open blockers, marks a blocker whose title starts with `Human:` as
+needing a human, and exits 1. An empty ready queue exits 0. Use
+`./scripts/pilot.sh unblock --text "<one unknown>" --parent N` to add a linked
+unblock ticket; the parent becomes ready only after that ticket closes.
 
 A finished ticket that is still open blocks its children. Close it. `--exclude`
 only hides a ticket; it does not unblock its children. If the agent makes no
@@ -80,6 +105,7 @@ Its progress line uses the caveman voice; commit messages do not.
 | Clean tree | required | Refuses to start with uncommitted changes |
 | All queue | off | `--all` drains ready tickets; `--exclude N[,N]` skips more |
 | Branch | `ralph/<stamp>` | Review before merge; `--branch NAME` overrides |
+| Inline | off | `--inline` prepares one prompt; `--finish` commits it |
 | Exit status | - | Non-zero when any iteration failed |
 
 It never pushes, merges, rebases or resets. It commits locally only.

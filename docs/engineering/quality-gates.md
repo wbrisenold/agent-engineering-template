@@ -63,6 +63,32 @@ checks cover:
   merge into Claude, Codex and Freebuff configs, keep unrelated and Context
   Mode hooks, are idempotent, remove only their own entries, refuse invalid
   JSON without a write and fail open when Node is missing.
+- C60 runs `tests/session-hook.sh`. It proves the opt-in session-start hook
+  merges into a harness config, keeps foreign hooks, is idempotent, removes
+  only its own entry, and returns control when the status command fails or is
+  slow.
+- C61 runs `tests/pilot-drift.sh`. It proves the Pilot phase line, the
+  canonical start entry point and the README, getting-started and beginner
+  links agree; a missing phase, an extra phase, a missing trigger, a missing
+  entry point, a missing link and a missing manual path each fail the check.
+- C62 runs `tests/research.sh`. It proves the pinned last30days copy, its MIT
+  licence, wrapper and prerequisites live under `tools/last30days/`, that the
+  pin names the upstream commit, that no `.agents` skill loads it and no
+  installer runs, that the offline engine cites sources, and that a missing
+  engine fails visibly.
+- C63 runs `tests/harness.sh`. It proves the explicit flag and `AGENT_HARNESS`
+  win over markers, each documented marker selects its harness, a directory
+  guess alone asks and exits 3, a declined setup writes nothing, an accepted
+  setup installs only the matching hook and prints the restart step, and the
+  detector never restarts or kills a harness.
+- C64 checks the public-template positioning: the README says public template
+  and not public beta, names GitHub Discussions and Issues with no response
+  promise, keeps the full scaffold as the default, lists all seven phases in
+  one path with no fast route, and carries no 1.0 release tag. It also
+  compares the README command order with the path the test runs.
+- C65 runs `tests/path.sh`. It runs the README seven-phase command sequence
+  in a fresh child repository, from `start` through `retro`, and fails when a
+  phase command, approval or artefact is missing.
 
 ## Rules
 

@@ -12,7 +12,9 @@ The public surface is not yet best-in-class. The template is **not ready for a
 public 1.0**: G-04 (macOS CI unverified) is the only open P1. G-06 is Done
 (small sample): a fresh Freebuff CLI session recorded the model and CLI
 version. G-07 is Done (opt-in), not a default hook. It is a strong public beta
-candidate. Five Freebuff runs are recorded, including one fresh CLI session
+template candidate. The README now calls the repository a public template,
+not a product, with community support and no response promise. Five Freebuff runs
+are recorded, including one fresh CLI session
 and two harder Desktop tasks; the sample is still small, not a broad
 benchmark.
 

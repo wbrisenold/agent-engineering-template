@@ -36,6 +36,20 @@ The command prints the role file. A harness with a system-prompt option can
 load it directly. A harness without one can paste it into the session or read
 it as a file. A native subagent uses the role text as its brief.
 
+## Record the role in the Pilot
+
+The agent chooses the role for the work. It records the role and its reason in
+the Pilot checkpoint:
+
+```bash
+./scripts/pilot.sh role --name researcher --reason "The answer needs primary sources and citations."
+./scripts/pilot.sh status
+```
+
+`status` prints `Role` and `Role reason`, so a later session can audit the
+choice. A missing reason is refused. If the user names a role, use that role;
+do not show a menu. An old checkpoint without the fields stays valid.
+
 ## Role contract
 
 Each file has frontmatter with `role`, `purpose`, `inputs`, `outputs`, `tools`
